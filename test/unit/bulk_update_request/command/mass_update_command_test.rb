@@ -327,6 +327,22 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         assert_equal("Imageboard", @post.reload.source)
       end
 
+      should "work for a pool with an arrow in its name when the name is written without spaces" do
+        post = create(:post, tag_string: "aaa")
+        create(:pool, name: "foo -> bar", post_ids: [post.id])
+        create_bur!("mass update pool:foo_->_bar -> xxx", @admin)
+
+        assert_equal("aaa xxx", post.reload.tag_string)
+      end
+
+      should "update deleted posts in a mass update" do
+        post = create(:post, tag_string: "aaa", is_deleted: true)
+
+        create_bur!("mass update aaa -> bbb", @admin)
+
+        assert_equal("aaa bbb", post.reload.tag_string)
+      end
+
       context "with a pool" do
         setup do
           @post1 = create(:post, tag_string: "bar")
@@ -379,6 +395,13 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
           assert_equal("approved", bur.reload.status)
           assert_equal("bar foo", @post1.reload.tag_string)
           assert_equal("bar", @post2.reload.tag_string)
+        end
+
+        should "update a pool whose posts were retagged by an earlier line" do
+          @pool.update!(description: "no links")
+          create_bur!("rename bar -> zzz\nupdate pool:cute_pool -> newtag", @admin)
+
+          assert_equal("newtag zzz", @post1.reload.tag_string)
         end
       end
 

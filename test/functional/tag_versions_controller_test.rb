@@ -40,6 +40,28 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "td a", text: "other", count: 0
       end
 
+      should "show the versions of every tag matching a wildcard" do
+        create(:tag_version, name: "hatsune_miku", tag: create(:tag, name: "hatsune_miku"))
+        create(:tag_version, name: "hatsune_x", tag: create(:tag, name: "hatsune_x"))
+        get tag_versions_path(search: { name_matches: "hatsune*" })
+
+        assert_response :success
+        assert_select "h1", text: "Tag History"
+        assert_select ".tag-column a", text: "hatsune_miku"
+        assert_select ".tag-column a", text: "hatsune_x"
+        assert_select ".tag-column a", text: "test", count: 0
+      end
+
+      should "find no versions for an updater that doesn't exist" do
+        get tag_versions_path(search: { updater_name: "does_not_exist" })
+        assert_response :success
+        assert_select "tbody tr", count: 0
+
+        get tag_versions_path(search: { updater_name: "does_not_exist" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
       should "render for a json response" do
         get tag_versions_path, as: :json
 

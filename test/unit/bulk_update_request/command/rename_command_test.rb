@@ -193,6 +193,16 @@ class RenameCommandTest < ActiveSupport::TestCase
           assert_equal(true, user.reload.blacklisted_tags.split.include?("new_tag"))
         end
 
+        should "only change the renamed tag in blacklists when its name has regex characters" do
+          create(:tag, name: "foo.bar")
+          create(:tag, name: ":)")
+          user = create(:user, blacklisted_tags: "foozbar foozbar_x foo.bar\nccc -:)")
+          create_bur!("rename foo.bar -> xxx", @admin)
+          create_bur!("rename :) -> yyy", @admin)
+
+          assert_equal([%w[foozbar foozbar_x xxx], %w[ccc -yyy]], user.reload.blacklisted_tags.lines.map(&:split))
+        end
+
         should "not fail if the user has too many blacklisted tags" do
           create(:tag, name: "tag0")
           user = build(:user, blacklisted_tags: User::MAX_BLACKLIST_TAGS.succ.times.map { |n| "tag#{n}" }.join("\n"))
@@ -211,6 +221,14 @@ class RenameCommandTest < ActiveSupport::TestCase
           create_bur!("rename old_tag -> new_tag", @admin)
 
           assert_equal(true, ss.reload.query.split.include?("new_tag"))
+        end
+
+        should "only change the renamed tag in saved searches when the names have regex characters" do
+          create(:tag, name: "foo_(bar)")
+          ss = create(:saved_search, query: "-foo_(bar) foo_bar")
+          create_bur!('rename foo_(bar) -> \0_\1', @admin)
+
+          assert_equal(['-\0_\1', "foo_bar"], ss.reload.query.split)
         end
 
         should "not fail if the saved search has too many tags" do

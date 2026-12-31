@@ -243,6 +243,15 @@ class ConvertCommandTest < ActiveSupport::TestCase
           assert_equal("This pool has been moved to [[cute]].", @pool.description)
         end
 
+        should "convert a pool to a tag when both names are quoted and have spaces" do
+          create_bur!('convert pool:"cute pool" -> char:"foo bar"', @admin)
+
+          assert_equal(true, @pool.reload.is_deleted?)
+          assert_equal(@description, WikiPage.find_by_title("foo_bar").body)
+          assert_equal("bar foo_bar", @post.reload.tag_string)
+          assert_equal(true, Tag.find_by_name("foo_bar").character?)
+        end
+
         should "convert a pool to an existing tag and change its category" do
           tag = create(:tag, name: "cute", category: Tag.categories.general)
 

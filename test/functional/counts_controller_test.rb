@@ -35,6 +35,20 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("1", response.parsed_body.at_xpath("/counts/posts").text)
       end
 
+      should "count each post once when a metatag is repeated" do
+        user = create(:gold_user)
+        posts = create_list(:post, 2)
+        posts.each { |post| create(:favorite, post: post, user: user) }
+        create(:favorite, post: posts.first)
+        create(:comment, post: posts.first)
+
+        get_auth posts_counts_path(format: :json, tags: "ordfav:#{user.name} ordfav:#{user.name}"), user
+        assert_equal(2, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: "comment_count:1 comment_count:1"), user
+        assert_equal(1, response.parsed_body.dig("counts", "posts"))
+      end
+
       should "return 400 for a tags param that isn't a string" do
         get posts_counts_path(format: :json, tags: ["aaa"])
         assert_response 400

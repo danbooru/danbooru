@@ -284,6 +284,23 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
           @bur = create(:bulk_update_request, script: @script)
           assert_equal(true, @bur.valid?)
         end
+
+        should "accept full-width spaces and tabs between words" do
+          create_bur!("alias\u3000aaa\u3000->\u3000bbb\nalias\tccc\t->\tddd", @admin)
+
+          assert_equal([%w[aaa bbb], %w[ccc ddd]], TagAlias.active.pluck(:antecedent_name, :consequent_name).sort)
+        end
+      end
+
+      context "a script with a # inside a tag name" do
+        should "not read the # as a comment" do
+          post = create(:post, tag_string: "foo_#")
+          tag = create(:tag, name: "a#b", category: Tag.categories.artist)
+          create_bur!("rename foo_# -> bar\ncategory a#b -> general", @admin)
+
+          assert_equal("bar", post.reload.tag_string)
+          assert_equal(true, tag.reload.general?)
+        end
       end
 
       context "a bulk update request that is too long" do

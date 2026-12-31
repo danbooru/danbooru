@@ -222,6 +222,12 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
         assert_equal(true, @implication.active?)
         assert_equal(Tag.categories.character, Tag.find_by_name("daniel_booru").category)
       end
+
+      should "let later lines remove and reverse a new implication" do
+        create_bur!("imply aaa -> bbb\nremove implication aaa -> bbb\nimply bbb -> aaa", @admin)
+
+        assert_equal([%w[bbb aaa]], TagImplication.active.pluck(:antecedent_name, :consequent_name))
+      end
     end
   end
 end

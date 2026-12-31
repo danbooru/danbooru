@@ -70,6 +70,30 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_select "form input[name='search[tags]']"
         end
 
+        should "link to the table view when there's a chart" do
+          get_auth report_path("posts", search: { period: "day" }), @user
+
+          assert_response :success
+          assert_select ".line-chart"
+          assert_select "a", text: "Table", count: 1
+        end
+
+        should "keep the report's options when switching between the chart and the table" do
+          get_auth report_path("posts", search: { mode: "chart", period: "day", tags: "touhou" }), @user
+          assert_response :success
+          assert_select ".line-chart"
+
+          get css_select("a").find { |link| link.text == "Table" }["href"]
+          assert_response :success
+          assert_select ".line-chart", count: 0
+          assert_equal({ "mode" => "table", "period" => "day", "tags" => "touhou" }, request.query_parameters["search"])
+
+          get css_select("a").find { |link| link.text == "Chart" }["href"]
+          assert_response :success
+          assert_select ".line-chart"
+          assert_equal({ "mode" => "chart", "period" => "day", "tags" => "touhou" }, request.query_parameters["search"])
+        end
+
         context "with posts by several uploaders" do
           setup do
             @alice = create(:user, name: "alice")
@@ -137,6 +161,16 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
             assert_equal([{ "posts" => 1 }], response.parsed_body)
           end
 
+          should "only count the named uploader's posts when grouping by uploader level" do
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader.level", uploader_name: "alice" }), @user
+            assert_response :success
+            assert_equal([{ "level" => "Member", "posts" => 2 }], response.parsed_body)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, group: "uploader.level", period: "month", uploader_name: "alice" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2020-02-01", "Member" => 0 }, { "date" => "2020-01-01", "Member" => 2 }], response.parsed_body)
+          end
+
           should "not show any groups when no posts match the search" do
             get_auth report_path("posts", format: :json, search: { **@dates, tags: "does_not_exist", group: "uploader" }), @user
 
@@ -159,6 +193,22 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 422
           assert_select "p", text: "Error: The date range can't be longer than 2000 days. Choose a longer period or a shorter date range."
+        end
+
+        should "work for the first and last dates" do
+          get_auth report_path("posts", format: :json, search: { from: "0000-01-01", to: "9999-12-31" }), @user
+          assert_response :success
+          assert_equal([{ "posts" => 1 }], response.parsed_body)
+
+          get_auth report_path("posts", format: :json, search: { from: "9999-12-31", to: "9999-12-31", period: "day" }), @user
+          assert_response :success
+
+          get_auth report_path("posts", format: :json, search: { from: "0000-01-01", to: "0000-12-31", period: "month" }), @user
+          assert_response :success
+
+          get_auth report_path("posts", format: :json, search: { from: "0000-01-01", to: "9999-12-31", period: "year" }), @user
+          assert_response 422
+          assert_match(/date range can't be longer/, response.parsed_body["message"])
         end
 
         should "ignore params that aren't strings" do
@@ -234,6 +284,54 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(31, response.parsed_body.size)
           assert_equal({ "date" => "2020-01-01", "posts" => 1 }, response.parsed_body.last)
+        end
+
+        should "count the posts in each period grouped by a true/false attribute" do
+          create(:post, created_at: Time.utc(2026, 5, 9, 12))
+          create_list(:post, 2, created_at: Time.utc(2026, 5, 9, 12), is_deleted: true)
+          get_auth report_path("posts", format: :json, search: { group: "is_deleted", period: "day", from: "2026-05-08", to: "2026-05-10" }), @user
+
+          assert_response :success
+          assert_equal([
+            { "date" => "2026-05-10", "true" => 0, "false" => 0 },
+            { "date" => "2026-05-09", "true" => 2, "false" => 1 },
+            { "date" => "2026-05-08", "true" => 0, "false" => 0 },
+          ], response.parsed_body)
+        end
+
+        should "count the posts in each period and group for searches with an order: or ordfav: metatag" do
+          alice = create(:user, name: "alice")
+          favorite = create(:post, uploader: alice, created_at: Time.utc(2026, 5, 9, 12))
+          create(:post, uploader: alice, created_at: Time.utc(2026, 5, 10, 12))
+          create(:favorite, post: favorite, user: alice)
+          search = { group: "uploader", period: "month", from: "2026-05-01", to: "2026-05-31" }
+
+          get_auth report_path("posts", format: :json, search: { **search, tags: "order:score" }), @user
+          assert_response :success
+          assert_equal([{ "date" => "2026-05-01", "alice" => 2 }], response.parsed_body)
+
+          get_auth report_path("posts", format: :json, search: { **search, tags: "order:comment_bumped" }), @user
+          assert_response :success
+          assert_equal([{ "date" => "2026-05-01", "alice" => 2 }], response.parsed_body)
+
+          get_auth report_path("posts", format: :json, search: { **search, tags: "ordfav:alice" }), @user
+          assert_response :success
+          assert_equal([{ "date" => "2026-05-01", "alice" => 1 }], response.parsed_body)
+        end
+
+        should "work with searches by comment count" do
+          post = create(:post, uploader: create(:gold_user), created_at: Time.utc(2020, 1, 15, 12))
+          create(:post, uploader: @user, created_at: Time.utc(2020, 1, 15, 12))
+          create(:comment, post: post)
+          search = { from: "2020-01-01", to: "2020-01-31", period: "month", group: "uploader.level" }
+
+          get_auth report_path("posts", format: :json, search: { **search, tags: "comment_count:>0" }), @user
+          assert_response :success
+          assert_equal([{ "date" => "2020-01-01", "Gold" => 1 }], response.parsed_body)
+
+          get_auth report_path("posts", format: :json, search: { **search, tags: "order:comment_count" }), @user
+          assert_response :success
+          assert_equal([{ "date" => "2020-01-01", "Gold" => 1, "Member" => 1 }], response.parsed_body)
         end
 
         should "fail for an invalid period" do
@@ -312,6 +410,43 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(3, rows.values.pluck("posts").sum)
           end
         end
+
+        context "for a user in Eastern Time" do
+          setup do
+            @user.update!(time_zone: "Eastern Time (US & Canada)")
+            @zone = Time.find_zone!("Eastern Time (US & Canada)")
+          end
+
+          should "count every post on the last day in reports by day" do
+            create(:post, created_at: @zone.local(2026, 12, 14, 9, 30))
+            create(:post, created_at: @zone.local(2026, 12, 14, 11, 30))
+            create(:post, created_at: @zone.local(2026, 12, 15, 10, 30))
+
+            get_auth report_path("posts", format: :json, search: { period: "day", from: "2026-12-14", to: "2026-12-15" }), @user
+
+            assert_response :success
+            assert_equal([{ "date" => "2026-12-15", "posts" => 1 }, { "date" => "2026-12-14", "posts" => 2 }], response.parsed_body)
+          end
+
+          should "include posts from the current day in UTC when it's still the day before for the user" do
+            travel_to(Time.utc(2026, 3, 21, 1)) do
+              create(:post, created_at: Time.utc(2026, 3, 21, 0, 30))
+
+              get_auth report_path("posts", format: :json, search: { period: "day" }), @user
+              assert_response :success
+              assert_equal({ "date" => "2026-03-20", "posts" => 1 }, response.parsed_body.first)
+            end
+          end
+
+          should "count posts from neighboring hours separately in hourly reports" do
+            create(:post, created_at: Time.utc(2026, 11, 1, 6, 30)) # 1:30 EST
+            create(:post, created_at: Time.utc(2026, 11, 1, 7, 30)) # 2:30 EST
+
+            get_auth report_path("posts", format: :json, search: { period: "hour", from: "2026-10-31", to: "2026-11-02" }), @user
+            assert_response :success
+            assert_equal([1, 1], response.parsed_body.pluck("posts").select(&:positive?))
+          end
+        end
       end
 
       context "post approvals report" do
@@ -362,6 +497,14 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal([{ "votes" => 1, "posts" => 1 }], response.parsed_body)
         end
+
+        should "count the voters" do
+          create(:post_vote, user: @user)
+          get_auth report_path("post_votes", format: :json, search: { columns: "voters" }), @user
+
+          assert_response :success
+          assert_equal([{ "voters" => 1 }], response.parsed_body)
+        end
       end
 
       context "media assets report" do
@@ -371,6 +514,25 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_equal([{ "assets" => 1, "size" => 1_000_000 }], response.parsed_body)
+        end
+
+        should "show the total duration" do
+          create(:media_asset, duration: 10)
+          create(:media_asset, duration: 20)
+          get_auth report_path("media_assets", format: :json, search: { columns: "duration" }), @user
+
+          assert_response :success
+          assert_equal([{ "duration" => 30.0 }], response.parsed_body)
+        end
+
+        should "choose the top groups by the selected column without a period" do
+          create(:media_asset, file_ext: "jpg", file_size: 100)
+          create(:media_asset, file_ext: "jpg", file_size: 100)
+          create(:media_asset, file_ext: "mp4", file_size: 5000)
+
+          get_auth report_path("media_assets", format: :json, search: { group: "file_ext", columns: "size", group_limit: 1 }), @user
+          assert_response :success
+          assert_equal([{ "file_ext" => "mp4", "size" => 5000 }], response.parsed_body)
         end
       end
 
@@ -401,6 +563,14 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_equal([{ "votes" => 1, "comments" => 1 }], response.parsed_body)
+        end
+
+        should "count the voters" do
+          create(:comment_vote, user: @user)
+          get_auth report_path("comment_votes", format: :json, search: { columns: "voters" }), @user
+
+          assert_response :success
+          assert_equal([{ "voters" => 1 }], response.parsed_body)
         end
       end
 

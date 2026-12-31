@@ -210,6 +210,87 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         post_auth bulk_update_requests_path, @user, params: { bulk_update_request: attributes_for(:bulk_update_request).merge(script: "create alis gray -> grey") }
         assert_rate_limit("bulk_update_requests:write:invalid", per_minute: 60, burst: 1)
       end
+
+      should "keep the title and reason when the script is invalid" do
+        post_auth bulk_update_requests_path, @user, params: { bulk_update_request: { title: "My title", reason: "My reason", script: "blah" }}
+
+        assert_select "form[action='#{bulk_update_requests_path}'] textarea[name='bulk_update_request[script]']", text: "blah"
+        assert_select "input[name='bulk_update_request[title]'][value='My title']"
+        assert_select "textarea[name='bulk_update_request[reason]']", text: "My reason"
+      end
+
+      should "not create anything when the topic is deleted" do
+        topic = as(@admin) { create(:forum_topic, is_deleted: true) }
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumPost.count"]) do
+          post_auth bulk_update_requests_path(format: :json), @user, params: { bulk_update_request: { forum_topic_id: topic.id, reason: "bar", script: "alias aaa -> bbb" }}
+        end
+
+        assert_response 422
+      end
+
+      should "accept a script that was rejected earlier once it becomes valid" do
+        params = { bulk_update_request: { title: "foo", reason: "bar", script: "remove alias aaa -> bbb" }}
+
+        post_auth bulk_update_requests_path(format: :json), @builder, params: params
+        assert_response 422
+        assert_equal(["Can't remove alias [[aaa]] -> [[bbb]] (alias doesn't exist)"], response.parsed_body.dig("errors", "base"))
+
+        create(:tag_alias, antecedent_name: "aaa", consequent_name: "bbb")
+        post_auth bulk_update_requests_path(format: :json), @builder, params: params
+        assert_response 201
+      end
+
+      should "say that the reason is too long when a bulk update request's reason has too many lines" do
+        params = attributes_for(:bulk_update_request).merge(reason: "a\r\n" * 1001)
+        assert_no_difference(["BulkUpdateRequest.count", "ForumTopic.count"]) do
+          post_auth bulk_update_requests_path, @user, params: { bulk_update_request: params }
+        end
+
+        assert_select ".bulk_update_request_reason .error, .bulk_update_request_reason.field_with_errors, #notice", text: /can't be more than 1000 lines long/
+      end
+
+      should "send mention dmails once for the reason, and not again when the request is edited or rejected" do
+        author = create(:user)
+        bobby = create(:user, name: "bobby")
+        post_auth bulk_update_requests_path, author, params: { bulk_update_request: { title: "foo", script: "create alias aaa -> bbb", reason: "hey @bobby" }}
+        bur = BulkUpdateRequest.last
+        assert_equal(1, bobby.dmails.count)
+
+        put_auth bulk_update_request_path(bur), author, params: { bulk_update_request: { script: "create alias aaa -> ccc" }}
+        assert_equal("create alias aaa -> ccc", bur.reload.script)
+
+        delete_auth bulk_update_request_path(bur), @admin
+        assert_equal("rejected", bur.reload.status)
+        assert_match(/rejected by @#{@admin.name}/, bur.forum_topic.forum_posts.last.body)
+        assert_equal(1, bobby.dmails.count)
+        assert_equal(0, @admin.dmails.count)
+      end
+
+      should "not mark the new topic as unread for the user who created the request" do
+        user, other_user = create_list(:gold_user, 2, last_forum_read_at: Time.zone.now)
+        post_auth bulk_update_requests_path, user, params: { bulk_update_request: { title: "foo", script: "create alias aaa -> bbb", reason: "test" }}
+        follow_redirect!
+        follow_redirect!
+        assert_response :success
+        assert_equal(forum_topic_path(ForumTopic.last), path)
+
+        get_auth forum_topics_path, user
+        assert_select "a.topic-status.new", count: 0
+        assert_select "#nav a", text: "Forum"
+        assert_select "#nav a.forum-updated", count: 0
+
+        get_auth forum_topics_path, other_user
+        assert_select "a.topic-status.new", count: 1
+        assert_select "#nav a.forum-updated", count: 1
+      end
+
+      should "show an error for an alias of a very long tag" do
+        post_auth bulk_update_requests_path(format: :json), @user, params: { bulk_update_request: { title: "x", reason: "x", script: "alias #{"a" * 9000} -> bar" }}
+
+        assert_response 422
+        assert_match(/cannot be more than 170 characters long/, response.parsed_body.dig("errors", "base").to_s)
+      end
     end
 
     context "#update" do
@@ -236,6 +317,14 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         put_auth bulk_update_request_path(@bulk_update_request.id), @user, params: { bulk_update_request: { script: "create alias zzz -> 222" }}
         assert_redirected_to bulk_update_request_path(@bulk_update_request)
         assert_equal("create alias zzz -> 222", @bulk_update_request.reload.script)
+      end
+
+      should "let the request's forum post be found by the tags in the new script" do
+        put_auth bulk_update_request_path(@bulk_update_request), @user, params: { bulk_update_request: { script: "create alias yyy -> zzz" }}
+
+        get forum_posts_path(search: { linked_to: "yyy" }), as: :json
+        assert_response :success
+        assert_equal([@bulk_update_request.forum_post_id], response.parsed_body.pluck("id"))
       end
 
       should "not allow users to update their own request when it has 5 votes or more" do
@@ -439,6 +528,29 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         get_auth bulk_update_requests_path(search: { id: deleted_bur.id, score: 1 }), @mod, as: :json
         assert_response :success
         assert_equal([deleted_bur.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return nothing for a status that doesn't exist" do
+        get bulk_update_requests_path(format: :json, search: { status: "foo" })
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "return an error for an array or hash in search[score]" do
+        get bulk_update_requests_path(format: :json, search: { score: ["1"] })
+        assert_response 422
+
+        get bulk_update_requests_path(format: :json, search: { score: { x: "1" }})
+        assert_response 422
+      end
+
+      should "not find unapproved bulk update requests by the name of a missing approver" do
+        get bulk_update_requests_path(search: { approver_name: @admin.name }), as: :json
+        assert_equal([@approved_bur.id], response.parsed_body.pluck("id"))
+
+        get bulk_update_requests_path(search: { approver_name: "does_not_exist" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
       end
     end
 
@@ -1006,6 +1118,34 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 403
           assert_equal(@mod, @bulk_update_request.reload.approver)
+        end
+
+        should "return the error as JSON and leave the request pending when another request for the same tag is processing" do
+          processing_bur = create(:bulk_update_request, script: "category aaa -> meta")
+          bur = create(:bulk_update_request, script: "create alias aaa -> bbb")
+          processing_bur.update!(status: "processing")
+          post_auth approve_bulk_update_request_path(bur, format: :json), @admin
+
+          assert_response 422
+          assert_equal(["Can't approve this request while BUR ##{processing_bur.id} is still being processed"], response.parsed_body.dig("errors", "base"))
+          assert_equal("pending", bur.reload.status)
+          assert_nil(bur.approver)
+        end
+
+        should "update the posts from the approver's day when a mass update searches by date" do
+          approver = create(:admin_user, time_zone: "Asia/Tokyo")
+          # 2026-11-21 05:00 in Tokyo, 2026-11-20 in the site's time zone.
+          post = create(:post, created_at: Time.utc(2026, 11, 20, 20, 0))
+          # 2026-11-22 05:00 in Tokyo, 2026-11-21 in the site's time zone.
+          other_post = create(:post, created_at: Time.utc(2026, 11, 21, 20, 0))
+          bur = create(:bulk_update_request, script: "mass update date:2026-11-21 -> foo")
+
+          post_auth approve_bulk_update_request_path(bur), approver
+          Time.use_zone(Time.zone_default) { perform_enqueued_jobs } # Jobs run in a process that doesn't have the request's time zone.
+
+          assert_equal("approved", bur.reload.status)
+          assert_includes(post.reload.tag_array, "foo")
+          assert_not_includes(other_post.reload.tag_array, "foo")
         end
       end
     end

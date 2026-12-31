@@ -36,6 +36,31 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         assert_equal([cat_alias.id, dog_alias.id, @tag_alias.id, @unrelated_alias.id], response.parsed_body.pluck("id"))
       end
 
+      should "find tags with a backslash in the name" do
+        tag_alias = create(:tag_alias, antecedent_name: "\\m/", consequent_name: "horns_sign")
+        create(:tag_alias, antecedent_name: "m/", consequent_name: "foo")
+
+        get tag_aliases_path(search: { name_matches: "\\m/" }), as: :json
+        assert_equal([tag_alias.id], response.parsed_body.pluck("id"))
+
+        get tag_aliases_path(search: { antecedent_name_ilike: "\\m/" }), as: :json
+        assert_equal([tag_alias.id], response.parsed_body.pluck("id"))
+      end
+
+      should "find an alias with a backslash in its name through the link in the listing" do
+        tag_alias = create(:tag_alias, antecedent_name: "\\o/", consequent_name: "banzai")
+        create(:tag_alias, antecedent_name: "xo/", consequent_name: "foo")
+
+        get tag_aliases_path
+        assert_response :success
+        link = css_select("#tag-alias-#{tag_alias.id} td:first-child a").find { |node| node.text == "»" }
+
+        get link["href"]
+        assert_response :success
+        assert_select "tbody tr", count: 1
+        assert_select "#tag-alias-#{tag_alias.id}"
+      end
+
       should "return 422 for a name_matches param that isn't a string" do
         get tag_aliases_path, params: { search: { name_matches: ["a", "b"] }}, as: :json
         assert_response 422
@@ -49,6 +74,13 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         get tag_aliases_path, params: { search: { category: { a: "1" }}}, as: :json
         assert_response 422
         assert_equal("category must be a list of integers", response.parsed_body["message"])
+      end
+
+      should "return 422 for an antecedent_tag param that isn't a hash" do
+        get tag_aliases_path(search: { antecedent_tag: "foo" })
+
+        assert_response 422
+        assert_select "#page", text: /antecedent_tag has an invalid value/
       end
 
       setup do

@@ -20,6 +20,47 @@ class RelatedTagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["touhou"], response.parsed_body["related_tags"].map { |related| related["tag"]["name"] })
       end
 
+      should "return the tags of the matching posts, with similarities of at most 100%" do
+        user = create(:user)
+        post = create(:post, tag_string: "solo")
+        create(:post, tag_string: "solo bbb")
+        create(:comment, post: post)
+        as(user) { create(:note, post: post) }
+        create(:favorite, post: post, user: user)
+        as(user) { create(:pool, name: "test_pool", post_ids: [post.id]) }
+
+        # The tag is on one matching post out of one, and on two posts in total.
+        expected_tags = [{ "cosine_similarity" => 1 / Math.sqrt(2), "jaccard_similarity" => 0.5, "overlap_coefficient" => 1.0, "frequency" => 1.0 }]
+
+        get related_tag_path(format: :json), params: { query: "comment_count:>0" }
+        assert_response :success
+        assert_equal(["solo"], response.parsed_body["related_tags"].map { |related_tag| related_tag.dig("tag", "name") })
+        assert_equal(expected_tags, response.parsed_body["related_tags"].map { |related_tag| related_tag.except("tag") })
+
+        get related_tag_path(format: :json), params: { query: "ordfav:#{user.name}" }
+        assert_response :success
+        assert_equal(["solo"], response.parsed_body["related_tags"].map { |related_tag| related_tag.dig("tag", "name") })
+        assert_equal(expected_tags, response.parsed_body["related_tags"].map { |related_tag| related_tag.except("tag") })
+
+        get related_tag_path(format: :json), params: { query: "ordpool:test_pool" }
+        assert_response :success
+        assert_equal(["solo"], response.parsed_body["related_tags"].map { |related_tag| related_tag.dig("tag", "name") })
+        assert_equal(expected_tags, response.parsed_body["related_tags"].map { |related_tag| related_tag.except("tag") })
+      end
+
+      should "return the tags of a search that combines a count with an image size" do
+        post1 = create(:post, tag_string: "aaa bbb")
+        post2 = create(:post, tag_string: "aaa")
+        create(:post, tag_string: "ccc")
+        create(:comment, post: post1)
+        create(:comment, post: post2)
+
+        get_auth related_tag_path(format: :json, search: { query: "width:>1 comments:>0" }), create(:user)
+        assert_response :success
+        assert_equal(2, response.parsed_body["post_count"])
+        assert_equal(%w[aaa bbb], response.parsed_body["related_tags"].map { it.dig("tag", "name") }.sort)
+      end
+
       should "ignore array and hash sample size params" do
         get related_tag_path(format: :json), params: { query: "touhou", search_sample_size: ["10"], tag_sample_size: { a: "10" }}
         assert_response :success

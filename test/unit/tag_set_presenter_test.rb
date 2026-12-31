@@ -42,6 +42,14 @@ class TagSetPresenterTest < ActiveSupport::TestCase
         assert_equal("cirno (touhou) drawn by bkub", post_title)
       end
 
+      should "leave out several qualifiers and nested qualifiers" do
+        create(:tag, name: "foo_(a)_(b)", category: Tag.categories.character)
+        create(:tag, name: "bar_(a_(b))", category: Tag.categories.copyright)
+
+        post_title = TagSetPresenter.new(%w[foo_(a)_(b) bar_(a_(b))]).humanized_essential_tag_string
+        assert_equal("foo (bar)", post_title)
+      end
+
       should "work without a copyright tag" do
         post_title = TagSetPresenter.new(%w[bkub cirno cirno_(tanned)]).humanized_essential_tag_string
         assert_equal("cirno drawn by bkub", post_title)
