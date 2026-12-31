@@ -271,12 +271,15 @@ class UserTest < ActiveSupport::TestCase
         freeze_time
       end
 
-      should "allow 10 attempts, then 1 per 30 minutes" do
+      should "allow 10 attempts, then 1 per 10 minutes" do
         RateLimit.uncached do
           10.times { assert_nothing_raised { @user.limit_2fa_attempts! } }
           assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
 
-          travel 61.minutes
+          travel 5.minutes
+          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+
+          travel 16.minutes
           assert_nothing_raised { @user.limit_2fa_attempts! }
         end
       end

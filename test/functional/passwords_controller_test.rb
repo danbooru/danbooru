@@ -89,6 +89,28 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/password was changed/, ActionMailer::Base.deliveries.last.subject)
       end
 
+      should "limit password changes to 10, then 1 per 5 minutes" do
+        login_as(@user)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        10.times do
+          put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+          assert_response :success
+        end
+
+        put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+        assert_response 429
+
+        travel 4.minutes
+        put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+        assert_response 429
+
+        travel 9.minutes
+        put user_password_path(@user), params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+        assert_response :success
+      end
+
       should "limit the number of password change emails sent to an account" do
         create(:email_address, user: @user, is_verified: false)
         login_as(@user)

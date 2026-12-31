@@ -1281,6 +1281,28 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.totp_failed_login.exists?(login_session_id: nil))
       end
 
+      should "limit 2FA attempts to 20 per IP, then 1 per 5 minutes" do
+        users = create_list(:user_with_2fa, 3, password: "password")
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        20.times do |n|
+          post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(users[n / 10]), code: "wrong", url: users_path }}
+          assert_response :success
+        end
+
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(users[2]), code: "wrong", url: users_path }}
+        assert_response 429
+
+        travel 4.minutes
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(users[2]), code: "wrong", url: users_path }}
+        assert_response 429
+
+        travel 9.minutes
+        post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(users[2]), code: "wrong", url: users_path }}
+        assert_response :success
+      end
+
       should "not log the user in if the account has made too many 2FA attempts" do
         @user = create(:user_with_2fa, password: "password")
         User.any_instance.stubs(:limit_2fa_attempts!).raises(RateLimiter::RateLimitError)

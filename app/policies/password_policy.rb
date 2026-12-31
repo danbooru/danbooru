@@ -10,6 +10,6 @@ class PasswordPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_update(**_options)
-    { rate: 1.0 / 10.minutes, burst: 20 }
+    { rate: 1.0 / 5.minutes, burst: 10 }
   end
 end
