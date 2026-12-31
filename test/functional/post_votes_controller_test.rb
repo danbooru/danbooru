@@ -165,6 +165,22 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_select "tbody tr", 2
         end
       end
+
+      should "let banned users remove their own votes from the list of votes" do
+        banned_user = create(:banned_user)
+        vote = create(:post_vote, post: @post, user: banned_user, score: 1)
+        other_vote = create(:post_vote, post: @post, score: 1)
+
+        get_auth post_votes_path, banned_user
+        assert_response :success
+        assert_select "a[data-method=delete][href='#{post_vote_path(vote, variant: "listing")}']", text: "Remove"
+        assert_select "a[data-method=delete][href='#{post_vote_path(other_vote, variant: "listing")}']", count: 0
+
+        delete_auth post_vote_path(vote, variant: "listing"), banned_user, xhr: true
+        assert_response :success
+        assert_equal(true, vote.reload.is_deleted?)
+        assert_equal(1, @post.reload.score)
+      end
     end
 
     context "show action" do
@@ -299,6 +315,29 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(-1, @post.reload.score)
       end
 
+      should "not count a malformed score as a post vote" do
+        post = create(:post)
+        post_auth post_post_votes_path(post_id: post.id), create(:gold_user), params: { score: "1abc" }, as: :json
+
+        assert_response 422
+        assert_equal(0, post.reload.score)
+      end
+
+      should "not vote on a post when the score is missing or blank" do
+        post = create(:post)
+
+        assert_no_difference("PostVote.count") do
+          post_auth post_post_votes_path(post, format: :json), @user, params: {}, as: :json
+          assert_response 400
+
+          post_auth post_post_votes_path(post, format: :json), @user, params: { score: nil }, as: :json
+          assert_response 400
+
+          post_auth post_post_votes_path(post, format: :json), @user, params: { score: "" }, as: :json
+          assert_response 400
+        end
+      end
+
       should "not allow anonymous users to vote" do
         post post_post_votes_path(post_id: @post.id, score: 1), xhr: true
 
@@ -411,6 +450,20 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(1, @post.votes.negative.active.count)
           assert_equal(1, @post.votes.positive.deleted.count)
           assert_equal(true, vote.reload.is_deleted?)
+        end
+
+        should "count voting the same way twice as one vote" do
+          user = create(:user)
+          post = create(:post)
+
+          post_auth post_post_votes_path(post_id: post.id, score: 1), user, as: :json
+          post_auth post_post_votes_path(post_id: post.id, score: 1), user, as: :json
+
+          assert_response 201
+          assert_equal(1, post.reload.score)
+          assert_equal(1, post.up_score)
+          assert_equal(1, post.votes.active.count)
+          assert_equal(1, post.votes.deleted.count)
         end
       end
 

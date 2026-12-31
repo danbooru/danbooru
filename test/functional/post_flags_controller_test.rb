@@ -192,6 +192,19 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(1, @post.flags.count)
       end
 
+      should "let an approver flag a post that was deleted and then reapproved" do
+        post = create(:post, created_at: 4.weeks.ago)
+        travel_to(1.week.ago) do
+          post.delete!("bad quality", user: create(:approver))
+          create(:post_approval, post: post)
+        end
+
+        post_auth post_flags_path, create(:approver), params: { post_flag: { post_id: post.id, reason: "duplicate" }}, as: :json
+
+        assert_response 201
+        assert_equal(true, post.reload.is_flagged?)
+      end
+
       should "not allow flagging a flagged post" do
         @post = create(:flagged_post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true

@@ -13,6 +13,15 @@ class PostPrunerTest < ActiveSupport::TestCase
         assert_equal(1, @post.flags.size)
         assert_equal("Unapproved in three days", @post.flags.last.reason)
       end
+
+      should "prune expired posts that are banned and have restricted tags" do
+        @post = create(:pending_post, created_at: 5.days.ago, is_banned: true, tag_string: "loli")
+        PostPruner.prune!
+
+        assert_equal(true, @post.reload.is_deleted?)
+        assert_equal(false, @post.is_pending?)
+        assert_equal(["Unapproved in three days"], @post.flags.pluck(:reason))
+      end
     end
 
     context "for a flagged post" do

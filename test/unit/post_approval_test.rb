@@ -27,6 +27,19 @@ class PostApprovalTest < ActiveSupport::TestCase
           assert_equal(["You have previously approved this post and cannot approve it again"], @approval2.errors[:base])
         end
 
+        should "prevent another approver from approving it again from an old copy of the post" do
+          stale_post = Post.find(@post.id)
+          create(:post_approval, post: @post, user: @approver)
+          points = @user.reload.upload_points
+
+          approval = build(:post_approval, post: stale_post, user: create(:approver))
+          assert_equal(false, approval.save)
+          assert_equal(["Post is already active and cannot be approved"], approval.errors.full_messages)
+          assert_equal([@approver], @post.reload.approvals.map(&:user))
+          assert_equal(@approver, @post.approver)
+          assert_equal(points, @user.reload.upload_points)
+        end
+
         should "allow an admin to approve the same post twice" do
           @approver = create(:admin_user)
 

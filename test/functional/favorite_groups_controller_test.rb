@@ -117,6 +117,36 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         get_auth favorite_group_path(@private_favgroup), create(:admin_user)
         assert_response 403
       end
+
+      should "only show private favgroups to the creator in the API" do
+        get favorite_group_path(@private_favgroup, format: :json)
+        assert_response 403
+
+        get_auth favorite_group_path(@private_favgroup, format: :json), create(:admin_user)
+        assert_response 403
+
+        get_auth favorite_group_path(@private_favgroup, format: :json), @user
+        assert_response :success
+        assert_equal(@private_favgroup.id, response.parsed_body["id"])
+      end
+
+      # Delete it when the XML API is removed.
+      should "not show private favgroups to other users in XML" do
+        get_auth favorite_group_path(@private_favgroup, format: :xml), create(:admin_user)
+        assert_response 403
+
+        get_auth favorite_groups_path(format: :xml), create(:admin_user)
+        assert_response :success
+        assert_equal([@favgroup.id.to_s], response.parsed_body.xpath("favorite-groups/favorite-group/id").map(&:text))
+      end
+
+      should "link to the order page when the favgroup has up to 100 posts" do
+        favgroup = build(:favorite_group, creator: @user, post_ids: (1..100).to_a).tap { |group| group.save!(validate: false) }
+        get_auth favorite_group_path(favgroup), @user
+
+        assert_response :success
+        assert_select "a[href='#{edit_favorite_group_order_path(favgroup)}']", text: "Order"
+      end
     end
 
     context "new action" do
@@ -173,6 +203,26 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("my_favorites", favgroup.name)
         assert_equal(@user, favgroup.creator)
         assert_equal([post.id], favgroup.post_ids)
+      end
+
+      should "allow Gold users to create private favgroups" do
+        post_auth favorite_groups_path(format: :json), @user, params: { favorite_group: { name: "foo", is_private: true }}, as: :json
+
+        assert_response 201
+        assert_equal(true, @user.favorite_groups.find_by(name: "foo").is_private?)
+      end
+
+      should "not allow Members to create private favgroups" do
+        user = create(:user)
+
+        post_auth favorite_groups_path(format: :json), user, params: { favorite_group: { name: "foo", is_private: true }}, as: :json
+        assert_response 422
+        assert_equal(["Can't enable privacy without a Gold account"], response.parsed_body.dig("errors", "base"))
+
+        post_auth favorite_groups_path(format: :json), user, params: { favorite_group: { name: "foo", is_public: false }}, as: :json
+        assert_response 422
+        assert_equal(["Can't enable privacy without a Gold account"], response.parsed_body.dig("errors", "base"))
+        assert_equal(0, user.favorite_groups.count)
       end
 
       should "not allow banned or restricted users to create favgroups" do
@@ -242,6 +292,15 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @favgroup
         assert_equal("foo", @favgroup.reload.name)
         assert_equal(@posts.map(&:id), @favgroup.post_ids)
+      end
+
+      should "accept post IDs separated by commas or new lines" do
+        posts = create_list(:post, 3)
+
+        put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { post_ids_string: "#{posts[2].id},#{posts[0].id}\r\n#{posts[1].id}" }}
+
+        assert_redirected_to @favgroup
+        assert_equal([posts[2].id, posts[0].id, posts[1].id], @favgroup.reload.post_ids)
       end
 
       should "show an error for a nonexistent post" do
@@ -372,6 +431,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_equal([], @favgroup.reload.post_ids)
+      end
+
+      should "keep the other posts when removing a post that isn't in the group" do
+        posts = create_list(:post, 2)
+        favgroup = create(:favorite_group, creator: @user, post_ids: [posts.first.id])
+
+        put_auth remove_post_favorite_group_path(favgroup), @user, params: { post_id: posts.second.id }, xhr: true
+
+        assert_response :success
+        assert_equal([posts.first.id], favgroup.reload.post_ids)
       end
 
       should "not remove posts from favgroups belonging to other users" do

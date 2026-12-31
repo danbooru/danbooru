@@ -51,6 +51,16 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         get search_post_versions_path(search: { post: ["foo"] })
         assert_response :success
       end
+
+      should "keep whether uploads are included selected" do
+        get search_post_versions_path(search: { is_new: "false" })
+        assert_response :success
+        assert_select "select[name='search[is_new]'] option[selected]", text: "No", count: 1
+
+        get search_post_versions_path(search: { is_new: "true" })
+        assert_response :success
+        assert_select "select[name='search[is_new]'] option[selected]", text: "Only", count: 1
+      end
     end
 
     context "index action" do
@@ -71,6 +81,15 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth post_versions_path, @user, params: { search: { tag_matches: { a: "tagme" }}}, as: :json
         assert_response 422
+      end
+
+      should "combine a search by changed tags with other filters" do
+        post = create(:post, tag_string: "aaa bbb")
+        create(:post, tag_string: "aaa bbb")
+
+        get post_versions_path(search: { any_changed_tags: "aaa bbb", post_id: post.id }), as: :json
+        assert_response :success
+        assert_equal([post.id], response.parsed_body.pluck("post_id"))
       end
 
       should "return 422 for an updater_name param that isn't a string" do
@@ -225,6 +244,21 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a", text: "Revert to", count: 0
       end
 
+      should "show the revert links for a single post, but not for a list or range of posts" do
+        get_auth post_versions_path(search: { post_id: @post.id }), @user
+        assert_response :success
+        assert_select "#p-revert-listing a", text: "Revert to", count: 3
+
+        get_auth post_versions_path(search: { post_id: "#{@post.id},#{@post.id + 1}" }), @user
+        assert_response :success
+        assert_select "#p-standard-listing a", text: /tagme/, minimum: 1
+        assert_select "a", text: "Revert to", count: 0
+
+        get_auth post_versions_path(search: { post_id: ">=#{@post.id}" }), @user
+        assert_response :success
+        assert_select "a", text: "Revert to", count: 0
+      end
+
       should "not let banned users undo edits or revert to a version" do
         get_auth post_versions_path(search: { post_id: @post.id }), create(:banned_user)
 
@@ -287,6 +321,15 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         get_auth post_versions_path(search: { post_id: @post.id }), @user
         assert_response :success
         assert_select "#post-version-#{version.id}"
+      end
+
+      should "show the history of a post that no longer exists" do
+        Post.where(id: @post.id).delete_all
+
+        get_auth post_versions_path(search: { post_id: @post.id }), @user
+        assert_response :success
+        assert_select "#post-versions-table tbody tr", count: 3
+        assert_select "a", text: "Revert to", count: 0
       end
 
       should "list a post's versions by version number when their IDs and timestamps are out of order" do
@@ -398,6 +441,37 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(%w[source:http://blah.com tagme], response.parsed_body[0]["removed_tags"].sort)
         end
       end
+
+      should "render an empty post history for a post that doesn't exist" do
+        get_auth post_versions_path(search: { post_id: 0 }), create(:user)
+
+        assert_response :success
+        assert_select "h1", text: "Post History"
+        assert_select "#post-versions-table", count: 0
+      end
+
+      should "find a tag with one backslash" do
+        as(create(:user)) { create(:post_version, tags: "tagme \\\\o/") }
+        version = as(create(:user)) { create(:post_version, tags: "tagme \\o/") }
+
+        get post_versions_path(format: :json, search: { tag_matches: "\\o/" })
+        assert_response :success
+        assert_equal([version.id], response.parsed_body.pluck("id"))
+      end
+
+      should "link to a search that finds the post for sources that aren't URLs" do
+        user = create(:gold_user)
+
+        post = create(:post, source: "https://www.example.com")
+        as(user) { post.update!(source: "file provided by the artist") }
+
+        get_auth post_versions_path(search: { post_id: post.id }), user
+        assert_response :success
+        link = css_select("ins a").find { |a| a.text.include?("file provided") }
+
+        get_auth link["href"], user
+        assert_select "#post_#{post.id}"
+      end
     end
 
     context "undo action" do
@@ -430,6 +504,22 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :redirect
         assert_equal(@post2.id, @post.reload.parent_id)
         assert_equal("2 3", @post.tag_string)
+      end
+
+      should "show the validation errors when undoing the removal of a parent that no longer exists" do
+        parent = create(:post)
+        as(@user) do
+          travel(6.hours) { @post.update!(parent_id: parent.id) }
+          travel(8.hours) { @post.update!(parent_id: nil) }
+        end
+        version = @post.versions.order(:version).last
+        parent.destroy!
+
+        put_auth undo_post_version_path(version, format: :json), @user
+
+        assert_response 422
+        assert_equal(["post does not exist"], response.parsed_body["errors"].values.flatten.map(&:downcase).uniq)
+        assert_nil(@post.reload.parent_id)
       end
 
       should "show the validation errors if undoing the edit would make the post invalid" do
@@ -498,6 +588,82 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         put undo_post_version_path(@post.versions.first)
         assert_response 403
         assert_equal("2 3", @post.reload.tag_string)
+      end
+
+      should "restore a removed tag under its new name if it has been aliased since" do
+        post = as(@user) { create(:post, tag_string: "aaa old_name") }
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: "aaa") }
+        create(:tag_alias, antecedent_name: "old_name", consequent_name: "new_name")
+
+        put_auth undo_post_version_path(post.versions.second), @user
+
+        assert_response :redirect
+        assert_equal("aaa new_name", post.reload.tag_string)
+      end
+
+      should "restore tags with symbols and a text source with quotes" do
+        post = as(@user) { create(:post, tag_string: 'aaa foo_(bar) c++ :) \m/ ^_^', source: 'File provided by artist "x"') }
+        tag_string = post.tag_string
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: "aaa", source: "https://a.com/1") }
+
+        put_auth undo_post_version_path(post.versions.second), @user
+
+        assert_response :redirect
+        assert_equal(tag_string, post.reload.tag_string)
+        assert_equal(%w[:) \m/ ^_^ aaa c++ foo_(bar) non-web_source], post.tag_array.sort)
+        assert_equal('File provided by artist "x"', post.source)
+      end
+
+      should "restore a text source that looks like a metatag" do
+        post = as(@user) { create(:post, tag_string: "aaa", source: "source: foo rating:e") }
+        travel(2.hours)
+        as(create(:user)) { post.update!(source: "https://a.com/1") }
+
+        put_auth undo_post_version_path(post.versions.second), @user
+
+        assert_response :redirect
+        assert_equal("source: foo rating:e", post.reload.source)
+        assert_equal("q", post.rating)
+      end
+
+      should "remove added tags with symbols" do
+        post = as(@user) { create(:post, tag_string: "aaa") }
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: 'aaa foo_(bar) c++ :) \m/ ^_^') }
+
+        put_auth undo_post_version_path(post.versions.second), @user
+
+        assert_response :redirect
+        assert_equal("aaa", post.reload.tag_string)
+      end
+
+      should "keep the rating when the previous version doesn't have one" do
+        post = as(@user) { create(:post, tag_string: "aaa", rating: "s") }
+        post.versions.first.update_columns(rating: nil) # rubocop:disable Rails/SkipsModelValidations
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: "bbb", rating: "q") }
+
+        put_auth undo_post_version_path(post.versions.second), @user
+
+        assert_response :redirect
+        assert_nil(flash[:notice])
+        assert_equal("aaa", post.reload.tag_string)
+        assert_equal("q", post.rating)
+      end
+
+      should "say how many changes were undone" do
+        user = create(:user)
+        post = as(user) { create(:post, tag_string: "aaa bbb") }
+        travel(2.hours)
+        as(create(:user)) { post.update!(tag_string: "aaa bbb ccc") }
+
+        put_auth undo_post_version_path(post.versions.find_by!(version: 2)), user, xhr: true
+
+        assert_response :success
+        assert_equal("aaa bbb", post.reload.tag_string)
+        assert_match(/1 change undone/, response.body)
       end
     end
   end

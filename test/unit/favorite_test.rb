@@ -44,6 +44,19 @@ class FavoriteTest < ActiveSupport::TestCase
         assert_equal(true, PostVote.deleted.positive.exists?(post: @p1, user: @user))
       end
 
+      should "only subtract the favorite from the counts once if it was already removed" do
+        @user = create(:gold_user)
+        favorite = Favorite.create!(post: @p1, user: @user)
+        stale_favorite = Favorite.find(favorite.id)
+        assert_equal([1, 1, 1], [@p1.reload.fav_count, @p1.score, @user.reload.favorite_count])
+
+        favorite.destroy
+        assert_equal([0, 0, 0], [@p1.reload.fav_count, @p1.score, @user.reload.favorite_count])
+
+        stale_favorite.destroy
+        assert_equal([0, 0, 0], [@p1.reload.fav_count, @p1.score, @user.reload.favorite_count])
+      end
+
       should "not subtract the upvote twice if the vote was deleted concurrently" do
         @user = create(:gold_user)
         favorite = Favorite.create!(post: @p1, user: @user)

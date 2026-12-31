@@ -101,6 +101,23 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("breaks_rules", @disapproval.reload.reason)
       end
 
+      should "keep the message of an existing disapproval when only the reason is given" do
+        disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "poor_quality", message: "bad anatomy")
+        post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }}, xhr: true
+
+        assert_response :success
+        assert_equal("breaks_rules", disapproval.reload.reason)
+        assert_equal("bad anatomy", disapproval.message)
+      end
+
+      should "allow disapproving appealed posts" do
+        post = create(:post_appeal, post: create(:deleted_post)).post
+        post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: post.id, reason: "poor_quality" }}, as: :json
+
+        assert_response 201
+        assert_equal(["poor_quality"], post.disapprovals.pluck(:reason))
+      end
+
       should "re-render the form on an html request with a missing post" do
         assert_no_difference("PostDisapproval.count") do
           post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: 0, reason: "breaks_rules" }}

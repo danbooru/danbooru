@@ -92,6 +92,16 @@ class FavoriteGroupTest < ActiveSupport::TestCase
       assert_equal([post.id], @fav_group.reload.post_ids)
     end
 
+    should "not add a post twice from an old copy of the favorite group" do
+      post = create(:post)
+      stale_fav_group = FavoriteGroup.find(@fav_group.id)
+
+      assert_equal(true, @fav_group.add(post))
+      assert_equal(false, stale_fav_group.add(post))
+      assert_equal(["Favgroup already contains post #{post.id}"], stale_fav_group.errors.full_messages)
+      assert_equal([post.id], @fav_group.reload.post_ids)
+    end
+
     should "not allow adding nonexistent posts" do
       @fav_group.update(post_ids: [0])
 
