@@ -86,6 +86,14 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_select "form[action*='upgrade_type=gold']", count: 0
       end
 
+      should "redirect from the old links" do
+        get "/user_upgrades/new"
+        assert_redirected_to new_user_upgrade_path
+
+        get "/user_upgrade/new"
+        assert_redirected_to new_user_upgrade_path
+      end
+
       should "return 400 for a user_id param that is an array or hash" do
         get new_user_upgrade_path(user_id: [create(:user).id])
         assert_response 400

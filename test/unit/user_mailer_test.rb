@@ -78,6 +78,15 @@ class UserMailerTest < ActionMailer::TestCase
         assert_equal([Routes.post_url(1), Routes.posts_url, Routes.posts_url], html.css(".prose a").pluck("href"))
       end
 
+      should "use the canonical domain for links to an alternate domain" do
+        Danbooru.config.stubs(:alternate_domains).returns(["betabooru.example.com"])
+        dmail = create(:dmail, owner: @user, to: @user, body: "https://betabooru.example.com/posts/1 https://betabooru.example.com/wiki_pages/touhou")
+        links = UserMailer.dmail_notice(dmail).body.to_s.parse_html.css(".prose a")
+
+        assert_equal([Routes.post_url(1), Routes.wiki_page_url("touhou")], links.pluck("href"))
+        assert_equal(["post #1", "touhou"], links.map(&:text))
+      end
+
       should "use full URLs for artist links and links inside tag request embeds" do
         create(:tag, name: "bkub", category: Tag.categories.artist)
         tag_alias = create(:tag_alias, antecedent_name: "foo", consequent_name: "bar")

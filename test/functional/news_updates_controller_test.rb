@@ -61,6 +61,14 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[name='news_update[message]'][value='#{@news_update.message}']"
       end
 
+      should "select the news update's duration when it was given in seconds" do
+        post_auth news_updates_path, @admin, params: { news_update: { message: "foo", duration: 1_209_600 }}, as: :json
+        assert_equal(14.days, NewsUpdate.last.duration)
+
+        get_auth edit_news_update_path(NewsUpdate.last), @admin
+        assert_select "select[name='news_update[duration]'] option[selected]", count: 1, text: "14 days"
+      end
+
       should "not render for a regular user" do
         @news_update = create(:news_update, creator: @admin)
         get_auth edit_news_update_path(@news_update), create(:user)
@@ -113,6 +121,25 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
         assert_equal(["Can't have more than one active news update at a time"], response.parsed_body.dig("errors", "base"))
         assert_equal(7.days, @news_update.reload.duration)
+      end
+
+      should "let an expired news update be edited while another one is active" do
+        expired_news = create(:news_update, creator: @admin, created_at: 20.days.ago, duration: 14.days, message: "old")
+        create(:news_update, creator: @admin, message: "current")
+        put_auth news_update_path(expired_news), @admin, params: { news_update: { message: "fixed typo" }}
+
+        assert_redirected_to(news_updates_path)
+        assert_equal("fixed typo", expired_news.reload.message)
+
+        get_auth posts_path, @admin
+        assert_select "#news-updates > div", count: 1, text: "current"
+      end
+
+      should "return 422 for a news update when the duration isn't in the list" do
+        put_auth news_update_path(create(:news_update), format: :json), create(:admin_user), params: { news_update: { duration: 3 }}, as: :json
+
+        assert_response 422
+        assert_equal(["is not a valid duration"], response.parsed_body.dig("errors", "duration"))
       end
 
       should "not work for a regular user" do

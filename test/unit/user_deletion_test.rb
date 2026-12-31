@@ -287,6 +287,22 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal("new_name", @user.reload.name)
     end
 
+    should "not work if someone else has taken their old name" do
+      @user = create(:user, name: "fumimi")
+      @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user), password: "hunter22")
+      @deletion.delete!
+
+      other_user = create(:user)
+      create(:user_name_change_request, user: other_user, original_name: other_user.name, desired_name: "fumimi", updater: create(:moderator_user))
+
+      error = assert_raises(ActiveRecord::RecordInvalid) { @deletion.undelete! }
+      assert_equal(["Desired name already taken"], error.record.errors.full_messages)
+      assert_equal(true, @user.reload.is_deleted)
+      assert_equal("user_#{@user.id}", @user.name)
+      assert_equal(false, @user.authenticate_password("hunter22"))
+      assert_equal(false, ModAction.user_undelete.exists?)
+    end
+
     should "not work without a new password" do
       @user = create(:user, name: "fumimi")
       @deletion = UserDeletion.new(user: @user, deleter: create(:superadmin_user))

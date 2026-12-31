@@ -340,6 +340,16 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#p-list-listing a[title='2405:8100:8000::1']", text: "2405:8100:8000::/64"
         end
 
+        should "be found when the Proxy label of an ordinary proxy is clicked" do
+          event = create(:user_event, user: @user3, ip_addr: "8.8.8.8")
+          create(:ip_geolocation, ip_addr: "8.8.8.8", is_proxy: true)
+          get_auth user_events_path(mode: "table", search: { user_id: @user3.id }), @mod, reauthenticate: true
+          get css_select("td.ip-address-column a").find { |link| link.text == "Proxy" }["href"]
+
+          assert_response :success
+          assert_select "tr[data-id='#{event.id}']", count: 1
+        end
+
         should "link to other events with the same browser and OS" do
           event = create(:user_event, user: @user3, user_agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
           create(:user_event, user: @user3, user_agent: "curl/7.61.1")

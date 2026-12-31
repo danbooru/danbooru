@@ -51,6 +51,19 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["user@gmail.com"], response.parsed_body.pluck("address"))
       end
 
+      should "treat underscores literally in the links that search for an address" do
+        email = create(:email_address, address: "foo_bar@example.com")
+        create(:email_address, address: "fooxbar@example.com")
+        login_as(create(:superadmin_user), reauthenticate: true)
+
+        get emails_path
+        assert_select "#email-address-#{email.id} a[href=?]", emails_path(search: { address_ilike: "foo_bar@example.com" })
+
+        get emails_path(search: { address_ilike: "foo_bar@example.com" }, format: :json)
+        assert_response :success
+        assert_equal(["foo_bar@example.com"], response.parsed_body.pluck("address"))
+      end
+
       should "require superadmins to confirm their password" do
         superadmin = create(:superadmin_user)
 
@@ -878,6 +891,18 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(false, @restricted_user.is_member?)
           end
         end
+
+        should "tell restricted users with a verified address that bounced to change it, not to resend the confirmation" do
+          Danbooru.config.stubs(:self_verification_enabled?).returns(true)
+          user = create(:restricted_user, email_address: build(:email_address, address: "test@gmail.com", is_verified: true, is_deliverable: false))
+
+          get_auth verify_user_email_path(user), user
+
+          assert_response :success
+          assert_select "#a-verify p", text: /can't send email to test@gmail\.com/
+          assert_select "#a-verify a[href=?]", edit_user_email_path(user), text: "Change email address"
+          assert_select "#a-verify form", count: 0
+        end
       end
 
       context "for a Gold user" do
@@ -985,6 +1010,15 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
 
           assert_redirected_to @user
           assert_enqueued_emails 1
+        end
+
+        should "send the confirmation email to a deliverable address" do
+          perform_enqueued_jobs(only: MailDeliveryJob) do
+            post_auth send_confirmation_user_email_path(@user), @user
+          end
+
+          assert_equal(1, ActionMailer::Base.deliveries.size)
+          assert_match(/Confirmation email sent/, flash[:notice])
         end
 
         should "be rate limited" do

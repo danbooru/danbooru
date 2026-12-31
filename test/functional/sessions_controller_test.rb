@@ -148,6 +148,22 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.login.exists?(login_session_id: session[:login_id]))
       end
 
+      should "ignore spaces around the username" do
+        user = create(:user)
+        post session_path, params: { session: { name: " #{user.name} ", password: user.password }}
+
+        assert_redirected_to root_path
+        assert_equal(user.id, session[:user_id])
+      end
+
+      should "work when logging in with a numeric name" do
+        user = create(:user, name: "123456789", password: "987654321")
+        post session_path(format: :html), params: { session: { name: 123_456_789, password: 987_654_321 }}, as: :json
+
+        assert_redirected_to root_path
+        assert_equal(user.id, session[:user_id])
+      end
+
       should "not log the user in when given an incorrect username + password combination" do
         post session_path, params: { session: { name: @user.name, password: "wrong" }}
 
@@ -194,6 +210,38 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:user_id])
         assert_nil(session[:login_id])
         assert_nil(session[:last_authenticated_at])
+      end
+
+      should "fail like a wrong password when the name and password aren't strings" do
+        user = create(:user)
+
+        post session_path, params: { session: { name: [user.name], password: { a: user.password }}}
+        assert_response 401
+        assert_match(/Incorrect username or password/, response.body)
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: { a: user.name }, password: [user.password] }}
+        assert_response 401
+        assert_match(/Incorrect username or password/, response.body)
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: user.name, password: [user.password] }}
+        assert_response 401
+        assert_match(/Incorrect username or password/, response.body)
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: user.name, password: { a: user.password }}}
+        assert_response 401
+        assert_match(/Incorrect username or password/, response.body)
+        assert_nil(session[:user_id])
+      end
+
+      should "fail like a wrong password when there's no session param" do
+        post session_path
+
+        assert_response 401
+        assert_match(/Incorrect username or password/, response.body)
+        assert_nil(session[:user_id])
       end
 
       should "not allow approvers without 2FA to login from a proxy" do
@@ -421,6 +469,18 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(@ip_ban.last_hit_at)
       end
 
+      should "return to the same search and page the user was on after using the navbar's Login link" do
+        user = create(:user)
+        get "/posts?tags=1girl+100%25&page=2"
+        assert_response :success
+
+        get css_select("#nav-login").sole["href"]
+        post session_path, params: { session: { name: user.name, password: user.password, url: css_select("#session_url").sole["value"] }}
+
+        assert_equal(user.id, session[:user_id])
+        assert_redirected_to "/posts?tags=1girl+100%25&page=2"
+      end
+
       context "for a builder" do
         context "with 2FA and with an email address" do
           should "not send a login verification email when logging in from a new IP address" do
@@ -587,6 +647,25 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           post session_path, params: @login_params, headers: { REMOTE_ADDR: "1.2.3.4" }
           assert_response 401
           assert_nil(session[:user_id])
+        end
+
+        should "not accept a login verified for another account in the same browser" do
+          other_approver = create(:approver_user, :with_email)
+
+          get login_path
+          post session_path, params: { session: { name: @approver.name, password: "password" }}
+          assert_response 401
+          signed_login_event = @approver.user_events.login_pending_verification.last.generate_token_for(:login_verification)
+          open_session.post login_verification_path, params: { signed_login_event: signed_login_event }
+
+          post session_path, params: { session: { name: other_approver.name, password: "password" }}
+          assert_response 401
+          assert_match(/Check your email to verify this login/, response.body)
+          assert_nil(session[:user_id])
+
+          post session_path, params: { session: { name: @approver.name, password: "password" }}
+          assert_redirected_to root_path
+          assert_equal(@approver.id, session[:user_id])
         end
 
         should "not accept the same verified login twice" do
@@ -1253,6 +1332,18 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.totp_failed_login.exists?(login_session_id: nil))
       end
 
+      should "not log in a user without backup codes when the 2FA code is wrong" do
+        user = create(:user_with_2fa, password: "password", backup_codes: nil)
+        post session_path, params: { session: { name: user.name, password: "password" }}
+        token = css_select("input[name='totp[user_id]']").first["value"]
+
+        post verify_totp_session_path, params: { totp: { user_id: token, code: "12345678", url: users_path }}
+
+        assert_response :success
+        assert_nil(session[:user_id])
+        assert_equal(true, user.user_events.totp_failed_login.exists?)
+      end
+
       should "not log the user in if they enter a 2FA code that was generated more than a minute ago" do
         @user = create(:user_with_2fa, password: "password")
         code = travel_to(65.seconds.ago) { @user.totp.code }
@@ -1344,6 +1435,20 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:last_authenticated_at])
           assert_equal(true, @user.user_events.totp_failed_login.exists?(login_session_id: nil))
         end
+
+        should "not log the user in or use up the code if they enter a backup code with extra characters" do
+          user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
+          post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(user), code: "11111111abc", url: users_path }}
+          assert_nil(session[:user_id])
+
+          post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(user), code: "11111111.9", url: users_path }}
+          assert_nil(session[:user_id])
+          assert_equal([1111_1111, 2222_2222, 3333_3333], user.reload.backup_codes)
+
+          post verify_totp_session_path, params: { totp: { user_id: verify_totp_token(user), code: " 11111111 ", url: users_path }}
+          assert_equal(user.id, session[:user_id])
+          assert_not_includes(user.reload.backup_codes, 1111_1111)
+        end
       end
     end
 
@@ -1403,6 +1508,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_match(/has already been used/, response.body)
           assert_select "link[rel=canonical][href=?]", reauthenticate_session_url
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
+        end
+
+        should "say that a wrong 2FA code is incorrect, not already used" do
+          login_as(@user)
+          post reauthenticate_session_path, params: { session: { password: "password", verification_code: "wrong" }}
+
+          assert_response :success
+          assert_match(/is incorrect/, response.body)
+          assert_no_match(/has already been used/, response.body)
         end
 
         should "succeed if the user enters the right password and backup code" do

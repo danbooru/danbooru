@@ -44,6 +44,25 @@ class LoginSessionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "[data-id='#{@other_session.id}']", text: /1\.2\.3\.4\s+\(Chicago, US\)/
       end
 
+      should "show where a session that was started by signing up came from" do
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"
+        post users_path, params: { user: { name: "new_user", password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}, headers: { REMOTE_ADDR: "1.2.3.4", HTTP_USER_AGENT: user_agent }
+        get login_sessions_path
+
+        assert_response :success
+        assert_select ".login-session", count: 1, text: /Firefox 146 on Windows.*from 1\.2\.3\.4/m
+      end
+
+      should "show where a session that was started by resetting a password came from" do
+        user = create(:user)
+        user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0"
+        put password_reset_path, params: { user: { signed_id: user.generate_token_for(:password_reset), password: "xxxxxxx1", password_confirmation: "xxxxxxx1" }}, headers: { REMOTE_ADDR: "1.2.3.4", HTTP_USER_AGENT: user_agent }
+        get login_sessions_path
+
+        assert_response :success
+        assert_select ".login-session", count: 1, text: /Firefox 146 on Windows.*from 1\.2\.3\.4/m
+      end
+
       should "show sessions without a login event as an unknown device" do
         get_auth login_sessions_path, @user
 

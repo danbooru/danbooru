@@ -371,6 +371,15 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, @session.reload.active?)
       end
 
+      should "fail for a blank password" do
+        @user.update!(password: "password123")
+        _, stderr, success = booructl("user", "set-password", "alice", "--password-stdin", "--yes", stdin: "\n")
+
+        assert_equal(false, success)
+        assert_match(/Password is too short/, stderr)
+        assert_equal(@user, @user.reload.authenticate_password("password123"))
+      end
+
       should "fail for a password that was in a data breach" do
         Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
 
@@ -623,6 +632,18 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(false, @user.bans.active.exists?)
         assert_equal("user_unban", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)
+      end
+
+      should "unban a user whose ban has expired, but who is still marked as banned" do
+        create(:ban, user: @user, duration: 1.day)
+        travel(3.days)
+        assert_equal(true, @user.reload.is_banned?)
+
+        stdout, _, success = booructl("user", "unban", "alice")
+
+        assert_equal(true, success)
+        assert_match(/Unbanned alice/, stdout)
+        assert_equal(false, @user.reload.is_banned?)
       end
 
       should "fail if the user isn't banned" do
@@ -1104,6 +1125,15 @@ class DanbooruCLITest < ActiveSupport::TestCase
 
         assert_equal(true, success)
         assert_raises(Errno::ENOENT) { @asset.variant(:"180x180").open_file! }
+      end
+
+      should "not regenerate deleted or unfinished assets when the search is negated" do
+        skipped = %w[deleted expunged processing].map { |status| create(:media_asset, file_ext: "jpg", status: status) }
+        stdout, _, success = booructl("media", "regenerate", "-filetype:mp4", "--dry-run")
+
+        assert_equal(true, success)
+        assert_match(/^media asset ##{@asset.id}$/, stdout)
+        skipped.each { |asset| assert_no_match(/^media asset ##{asset.id}$/, stdout) }
       end
 
       should "not change anything in dry run mode" do

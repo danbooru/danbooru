@@ -86,6 +86,13 @@ class WebhooksControllerTest < ActionDispatch::IntegrationTest
           assert_equal(true, @user.reload.receive_email_notifications)
         end
 
+        should "process the rest of the batch after an event for an address with an empty name" do
+          post_sparkpost([sparkpost_event("bounce", "+@gmail.com", bounce_class: "10"), sparkpost_event("bounce", "foo.bar@gmail.com", bounce_class: "10")])
+
+          assert_response 200
+          assert_equal(false, @user.email_address.reload.is_deliverable)
+        end
+
         should "ignore events for other addresses that normalize to the user's address" do
           yahoo_user = create(:user, receive_email_notifications: true, email_address: build(:email_address, address: "foo@yahoo.com"))
 

@@ -153,11 +153,36 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='#{comment_path(other_comment)}']", count: 0
       end
 
+      should "find no user actions for a user that doesn't exist" do
+        admin = create(:admin_user)
+        comment = create(:comment)
+
+        get_auth user_actions_path(search: { user_name: comment.creator.name }), admin, reauthenticate: true, as: :json
+        assert_includes(response.parsed_body.pluck("model_type"), "Comment")
+
+        get_auth user_actions_path(search: { user_name: "does_not_exist" }), admin, reauthenticate: true, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth user_actions_path(search: { user_name: "does_not_exist" }), admin, reauthenticate: true
+        assert_response :success
+        assert_select "tbody tr", count: 0
+      end
+
       should "render for /user/:id/actions" do
         get_auth user_user_actions_path(@user, limit: 1000), create(:moderator_user), reauthenticate: true
 
         assert_response :success
         assert_select "h1", text: "User Actions: #{@user.pretty_name}"
+      end
+
+      should "keep the user in the URL when clicking a category" do
+        user = create(:user)
+        create(:post_appeal, creator: user)
+        get_auth user_user_actions_path(user), create(:moderator_user), reauthenticate: true
+
+        assert_response :success
+        assert_select "td.category-column a[href='#{user_user_actions_path(user, search: { model_type: "PostAppeal" })}']", text: "Post Appeal"
       end
 
       should "link saved searches to their search" do

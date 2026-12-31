@@ -15,6 +15,18 @@ class IpAddressesControllerTest < ActionDispatch::IntegrationTest
         assert_select "h1", text: "IP Address: 1.2.3.4"
       end
 
+      should "say whether the IP is banned" do
+        create(:ip_ban, ip_addr: "8.8.8.8")
+
+        get_auth ip_address_path("8.8.8.8"), @mod
+        assert_response :success
+        assert_select "tr", text: /IP Banned\?[[:space:]]+Yes/
+
+        get_auth ip_address_path("1.2.3.4"), @mod
+        assert_response :success
+        assert_select "tr", text: /IP Banned\?[[:space:]]+No/
+      end
+
       should "not be visible to members" do
         get_auth ip_address_path("1.2.3.4"), @user
         assert_response 403
@@ -62,6 +74,39 @@ class IpAddressesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("1.2.3.4", response.parsed_body["ip_addr"])
         assert_equal("Springfield", response.parsed_body["city"])
+      end
+
+      should "return a single field of an IP address in the API" do
+        Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+        create(:ip_geolocation, ip_addr: "1.2.3.4", city: "Springfield", checked_at: 1.day.ago)
+        Danbooru::Http.any_instance.expects(:get).never
+
+        get_auth ip_address_path("1.2.3.4", format: :json, only: "city"), @mod
+
+        assert_response :success
+        assert_equal({ "city" => "Springfield" }, response.parsed_body)
+      end
+
+      should "link to the ban of a banned address" do
+        ip_ban = create(:ip_ban, ip_addr: "8.8.8.8")
+
+        get_auth ip_address_path("8.8.8.8"), @mod
+        assert_response :success
+        link = css_select("a[href^='/ip_bans?']").sole["href"]
+
+        get_auth link, @mod, reauthenticate: true
+        assert_response :success
+        assert_select "a[href='#{ip_ban_path(ip_ban, ip_ban: { is_deleted: true })}']"
+      end
+
+      should "work for a subnet" do
+        get_auth "/ip_addresses/1.2.3.0%2F24", @mod
+        assert_response :success
+        assert_select "h1", text: "IP Address: 1.2.3.0/24"
+
+        get_auth "/ip_addresses/1.2.3.0/24.json", @mod
+        assert_response :success
+        assert_equal("application/json", response.media_type)
       end
 
       should "work for a Tor address" do
