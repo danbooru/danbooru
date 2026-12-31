@@ -226,6 +226,102 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         follow_redirect!
         assert_response :success
       end
+
+      should "show failed media assets without metadata in the gallery view" do
+        failed_asset = create(:media_asset, status: :failed, media_metadata: nil)
+
+        get media_assets_path
+
+        assert_response :success
+        assert_select ".media-asset-preview", count: 2
+      end
+    end
+
+    context "searching media assets" do
+      should "match nothing for decimal numbers too large for a float" do
+        create(:media_asset, duration: nil)
+        asset = create(:media_asset, duration: 10.4)
+
+        get media_assets_path(search: { duration: "1e400" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get media_assets_path(search: { duration: "-1e400" }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get media_assets_path(search: { duration: "<1e400" }), as: :json
+        assert_response :success
+        assert_equal([asset.id], response.parsed_body.pluck("id"))
+      end
+
+      should "ignore case when searching by pixel hash" do
+        asset = create(:media_asset, pixel_hash: "abcdef0123456789abcdef0123456789")
+        create(:media_asset)
+
+        get media_assets_path(search: { pixel_hash: "ABCDEF0123456789ABCDEF0123456789" }), as: :json
+        assert_response :success
+        assert_equal([asset.id], response.parsed_body.pluck("id"))
+      end
+
+      should "only find records without a value with _not=any" do
+        image = create(:media_asset, duration: nil)
+        create(:media_asset, duration: 10)
+
+        get media_assets_path(format: :json, search: { duration_not: "any" })
+        assert_response :success
+        assert_equal([image.id], response.parsed_body.pluck("id"))
+      end
+
+      should "find no media assets for an AI tag that doesn't exist, and every asset when it's negated" do
+        ai_tag = create(:ai_tag, tag: create(:tag, name: "solo"), score: 90)
+
+        get media_assets_path(search: { ai_tags_match: "solo" }), as: :json
+        assert_equal([ai_tag.media_asset_id], response.parsed_body.pluck("id"))
+
+        get media_assets_path(search: { ai_tags_match: "does_not_exist" }), as: :json
+        assert_equal([], response.parsed_body)
+
+        get media_assets_path(search: { ai_tags_match: "-does_not_exist" }), as: :json
+        assert_equal([ai_tag.media_asset_id], response.parsed_body.pluck("id"))
+      end
+
+      should "find no media assets for ai_tags_match with only a comma" do
+        asset = create(:media_asset)
+        create(:ai_tag, media_asset: asset, tag: create(:tag, name: "solo"), score: 90)
+
+        get media_assets_path(search: { ai_tags_match: "solo" }), as: :json
+        assert_equal([asset.id], response.parsed_body.pluck("id"))
+
+        get media_assets_path(search: { ai_tags_match: "," }), as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
+
+      should "return no media assets for numbers too large for the column" do
+        user = create(:user)
+        asset = create(:media_asset, image_width: 800, image_height: 600, file_size: 1234)
+
+        get_auth media_assets_path(format: :json, search: { ai_tags_match: "width:>3000000000" }), user
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth media_assets_path(format: :json, search: { ai_tags_match: "filesize:<2048m" }), user
+        assert_response :success
+        assert_equal([asset.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 422 for a metadata param that isn't a hash" do
+        create(:media_asset)
+
+        get media_assets_path(format: :json, search: { metadata: "foo" })
+        assert_response 422
+        assert_equal("metadata has an invalid value", response.parsed_body["message"])
+
+        get media_assets_path(format: :json, search: { metadata: ["foo"] })
+        assert_response 422
+        assert_equal("metadata has an invalid value", response.parsed_body["message"])
+      end
     end
 
     context "show action" do
@@ -289,6 +385,13 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_select "tr", text: /Duration/, count: 0
       end
 
+      should "render the media asset page when its post's source isn't a valid URL" do
+        post = create(:post_with_file, source: "https://-a.com/")
+        get media_asset_path(post.media_asset)
+
+        assert_response :success
+      end
+
       should "return 406 for a .js request" do
         get media_asset_path(create(:media_asset), format: :js)
 
@@ -301,6 +404,22 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         get_auth media_asset_path(@media_asset), create(:admin_user)
 
         assert_select ".popup-menu-content li:last-child a[data-method=delete][href=?]", media_asset_path(@media_asset), text: /Delete file/
+      end
+
+      should "only show the delete link to admins, and only when the asset doesn't have a post" do
+        asset = create(:media_asset)
+
+        get_auth media_asset_path(asset), create(:admin_user)
+        assert_select "a[data-method='delete'][href='#{media_asset_path(asset)}']", count: 1
+
+        get_auth media_asset_path(asset), create(:user)
+        assert_response :success
+        assert_select "a[data-method='delete'][href='#{media_asset_path(asset)}']", count: 0
+
+        post = create(:post)
+        get_auth media_asset_path(post.media_asset), create(:admin_user)
+        assert_response :success
+        assert_select "a[data-method='delete'][href='#{media_asset_path(post.media_asset)}']", count: 0
       end
 
       should "not show the md5 or pixel_hash for assets belonging to posts not visible to the current user" do
@@ -416,6 +535,23 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_select "p", text: "Image deleted."
       end
 
+      should "work for an asset that is still processing and has no metadata yet" do
+        media_asset = create(:media_asset, status: "processing", media_metadata: nil)
+        get_auth media_asset_path(media_asset), create(:admin_user)
+
+        assert_response :success
+        assert_select ".media-asset-component svg.spinner-icon", count: 1
+        assert_select "th", text: "File Type"
+      end
+
+      should "work for a failed asset without metadata" do
+        media_asset = create(:media_asset, status: :failed, media_metadata: nil)
+        get media_asset_path(media_asset)
+
+        assert_response :success
+        assert_select "th", text: "File Type"
+      end
+
       should "not show the md5 or pixel_hash of a deleted asset" do
         @media_asset = create(:media_asset, status: "deleted")
 
@@ -521,6 +657,32 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to failed_asset
         assert_equal("deleted", failed_asset.reload.status)
         assert_equal([true] * asset.variants.size, asset.variants.map { |variant| File.exist?("#{@temp_dir}#{variant.file_path}") })
+      end
+
+      should "work for an asset that was already deleted" do
+        admin = create(:admin_user)
+        media_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        media_asset.trash!(admin)
+
+        delete_auth media_asset_path(media_asset), admin
+        assert_redirected_to media_asset
+        assert_equal("deleted", media_asset.reload.status)
+      end
+
+      should "keep the files of a new upload of the same image when the old upload is deleted again" do
+        admin = create(:admin_user)
+        old_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        delete_auth media_asset_path(old_asset), admin
+        assert_equal("deleted", old_asset.reload.status)
+
+        new_asset = MediaAsset.upload!("test/files/jpg/test.jpg")
+        assert_not_equal(old_asset.id, new_asset.id)
+        delete_auth media_asset_path(old_asset), admin
+
+        assert_redirected_to old_asset
+        assert_equal("deleted", old_asset.reload.status)
+        assert_equal("active", new_asset.reload.status)
+        assert_equal([true] * new_asset.variants.size, new_asset.variants.map { |variant| File.exist?("#{@temp_dir}#{variant.file_path}") })
       end
 
       should "fail for non-admins" do

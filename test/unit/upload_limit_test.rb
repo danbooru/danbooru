@@ -26,6 +26,17 @@ class UploadLimitTest < ActiveSupport::TestCase
 
         assert_equal(2000 + UploadLimit.upload_value(2000, true), @user.reload.upload_points)
       end
+
+      should "subtract the penalty for each post when the uploader was loaded before the other post was deleted" do
+        post1 = Post.find(create(:pending_post, uploader: @user).id)
+        post2 = Post.find(create(:pending_post, uploader: @user).id)
+        assert_equal([1000, 1000], [post1.uploader.upload_points, post2.uploader.upload_points])
+
+        post1.delete!("bad", user: @approver)
+        post2.delete!("bad", user: @approver)
+
+        assert_equal(1000 - 33 - 33, @user.reload.upload_points)
+      end
     end
 
     context "a new post that is deleted within the first 3 days" do

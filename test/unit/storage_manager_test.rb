@@ -283,6 +283,29 @@ class StorageManagerTest < ActiveSupport::TestCase
 
         assert_not(File.exist?(path))
       end
+
+      should "delete the temp file if the file doesn't exist" do
+        Dir.mktmpdir do |tmpdir|
+          Dir.stubs(:tmpdir).returns(tmpdir)
+
+          assert_raises(StorageManager::Rclone::Error) { @storage_manager.open("missing.txt") }
+          assert_equal([], Dir.children(tmpdir))
+        end
+      end
+    end
+
+    context "#copy method" do
+      should "copy the file and delete the temp file" do
+        File.write("#{@dir}/file.txt", "hello")
+
+        Dir.mktmpdir do |tmpdir|
+          Dir.stubs(:tmpdir).returns(tmpdir)
+          @storage_manager.copy("file.txt", "copy.txt")
+
+          assert_equal("hello", File.read("#{@dir}/copy.txt"))
+          assert_equal([], Dir.children(tmpdir))
+        end
+      end
     end
   end
 

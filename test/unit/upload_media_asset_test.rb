@@ -108,6 +108,19 @@ class UploadMediaAssetTest < ActiveSupport::TestCase
       assert_equal("processing", @upload.reload.status)
     end
 
+    should "complete the upload when the files were loaded before either was finished" do
+      stale_uma1 = UploadMediaAsset.find(@uma1.id)
+      stale_uma2 = UploadMediaAsset.find(@uma2.id)
+      stale_uma1.upload.upload_media_assets.load
+      stale_uma2.upload.upload_media_assets.load
+
+      stale_uma1.update!(status: "active")
+      assert_equal("processing", @upload.reload.status)
+
+      stale_uma2.update!(status: "active")
+      assert_equal("completed", @upload.reload.status)
+    end
+
     should "complete the upload when only some files failed" do
       @uma1.update!(status: "active")
       @uma2.reload.update!(status: "failed", error: "File is not an image or video")

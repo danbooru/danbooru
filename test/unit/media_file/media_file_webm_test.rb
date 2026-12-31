@@ -7,6 +7,7 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         "webm",
         "test/files/webm/test-10x16000.webm" => [1, 150, "8684f239249f31a8a9cac7ea72d55612"],
         "test/files/webm/test-16000x10.webm" => [150, 1, "2211a15362ed5b03f623b414a50c9231"],
+        "test/files/webm/test-16x16-audio-first.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/webm/test-16x16-display-unit.webm" => [150, 86, "a2a175fbcbb1ab51982134432547682c"],
         "test/files/webm/test-16x16-extreme-aspect.webm" => [150, 15, "16feb2d719f0fec27d76a7588b74c175"],
         "test/files/webm/test-16x16-fake-dimensions.webm" => [150, 150, "055cb014d1107a31e3f2778802033716"],
@@ -36,6 +37,7 @@ class MediaFileWebmTest < ActiveSupport::TestCase
         format: :webp,
         "test/files/webm/test-10x16000.webm" => [1, 720, "13ca57fdbfd3f3faa77a1040704d2fd4"],
         "test/files/webm/test-16000x10.webm" => [720, 1, "750b08eeef66a2d8d7b28afd783698ba"],
+        "test/files/webm/test-16x16-audio-first.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/webm/test-16x16-display-unit.webm" => [720, 411, "e4e176123069ff93a78c5812e5ce2989"],
         "test/files/webm/test-16x16-extreme-aspect.webm" => [720, 72, "898874ff7f747c785913f1d19913e3a0"],
         "test/files/webm/test-16x16-fake-dimensions.webm" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
@@ -1000,6 +1002,16 @@ class MediaFileWebmTest < ActiveSupport::TestCase
       assert_equal("opus", file.audio_codec)
       assert_equal(false, file.is_corrupt?)
       assert_equal(false, file.is_supported?)
+    end
+  end
+
+  context "a WebM file whose audio track comes before its video track" do
+    should "be supported" do
+      file = MediaFile.open("test/files/webm/test-16x16-audio-first.webm")
+
+      assert_equal("Audio", file.metadata["Track1:TrackType"])
+      assert_equal([16, 16], file.dimensions)
+      assert_equal(true, file.is_supported?)
     end
   end
 

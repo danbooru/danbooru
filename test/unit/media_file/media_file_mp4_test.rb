@@ -12,6 +12,7 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-16x16-near-square-aspect.mp4" => [150, 150, "055cb014d1107a31e3f2778802033716"],
         "test/files/mp4/test-300x200-anamorphic.mp4" => [113, 150, "ac09a593a6dd27da474deb9e49779ab0"],
         "test/files/mp4/test-300x300-3gp5.mp4" => [150, 150, "87e8f1a4d8f184f3833ae2ab2bb640e8"],
+        "test/files/mp4/test-300x300-audio-first.mp4" => [150, 150, "9a89bab5de9f229d51a4ee7b9b2d5010"],
         "test/files/mp4/test-300x300-av1.mp4" => [150, 150, "c4054e99b114759d1e4ef16d21676432"],
         "test/files/mp4/test-300x300-h265.mp4" => [150, 150, "b0234a3573f9b4524ecea5e6abd15ead"],
         "test/files/mp4/test-300x300-invalid-utf8-metadata.mp4" => [150, 150, "87e8f1a4d8f184f3833ae2ab2bb640e8"],
@@ -50,6 +51,7 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "test/files/mp4/test-16x16-near-square-aspect.mp4" => [720, 720, "eb841adf1af19caa8185e672e7c197cf"],
         "test/files/mp4/test-300x200-anamorphic.mp4" => [540, 720, "258364876bcfcedf7aeffb8c95072912"],
         "test/files/mp4/test-300x300-3gp5.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
+        "test/files/mp4/test-300x300-audio-first.mp4" => [720, 720, "854019c778a8d4b7814b2c7d39685128"],
         "test/files/mp4/test-300x300-av1.mp4" => [720, 720, "688f04437f432b7ff80a839f6a3d195a"],
         "test/files/mp4/test-300x300-h265.mp4" => [720, 720, "bbd0c7446e5908663819d5ba2b4bf558"],
         "test/files/mp4/test-300x300-invalid-utf8-metadata.mp4" => [720, 720, "2d88022984741ed725df770b9941273b"],
@@ -2528,6 +2530,16 @@ class MediaFileMp4Test < ActiveSupport::TestCase
         "FFmpeg:VideoProfile" => "High",
         "FFmpeg:VideoBitRate" => 180_000,
       }, file.metadata.to_h)
+    end
+  end
+
+  context "an MP4 whose audio track comes before its video track" do
+    should "be supported" do
+      file = MediaFile.open("test/files/mp4/test-300x300-audio-first.mp4")
+
+      assert_equal("Audio Track", file.metadata["Track1:HandlerType"])
+      assert_equal([300, 300], file.dimensions)
+      assert_equal(true, file.is_supported?)
     end
   end
 

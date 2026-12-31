@@ -34,6 +34,15 @@ class MediaFileCliTest < ActiveSupport::TestCase
       assert_equal(true, MediaFile::CLI.run!(*%w[test/files/ -c mpixels,name -g type,dimensions -s user,size], stdout:))
     end
 
+    should "list symlinks to files" do
+      Dir.mktmpdir do |dir|
+        FileUtils.touch("#{dir}/a.txt")
+        File.symlink("#{dir}/a.txt", "#{dir}/b.txt")
+
+        assert_equal(%w[NAME a.txt b.txt], run_cli(dir, "-c", "name").split)
+      end
+    end
+
     should "print an error for invalid arguments" do
       assert_equal([false, "invalid option: --invalid-option\n"], run_with_errors("--invalid-option"))
       assert_equal([false, "invalid columns: foo, bar\n"], run_with_errors("-c", "name,foo,bar"))

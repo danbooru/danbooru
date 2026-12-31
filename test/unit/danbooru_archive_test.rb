@@ -136,6 +136,23 @@ class DanbooruArchiveTest < ActiveSupport::TestCase
         end
       end
 
+      should "keep Shift_JIS filenames whose characters contain the byte for a backslash" do
+        # shift-jis-backslash-names.zip was created with rubyzip. It contains ソ/表.jpg ("one") and ソ.jpg ("two"), with the
+        # names in Shift_JIS. "ソ" is 83 5C and "表" is 95 5C in Shift_JIS. 5C is a backslash in ASCII.
+        Danbooru::Archive.extract!("test/files/archive/shift-jis-backslash-names.zip") do |_dir, files|
+          assert_equal(["ソ/表.jpg", "ソ.jpg"], files.values)
+          assert_equal(%w[one two], files.keys.map { File.read(it) })
+        end
+      end
+
+      should "treat backslashes as folder separators in .zip files made on Windows" do
+        # windows-backslash-names.zip was created with rubyzip. It contains foo\a.jpg ("data") and foo\Thumbs.db ("x").
+        Danbooru::Archive.extract!("test/files/archive/windows-backslash-names.zip") do |_dir, files|
+          assert_equal(["foo/a.jpg"], files.values)
+          assert_equal("data", File.read(files.keys.first))
+        end
+      end
+
       should "work with an archive containing directories" do
         Danbooru::Archive.extract!("test/files/archive/directory.zip") do |dir, files|
           assert_equal(%w[subdir/test.png test.png], files.values.sort)

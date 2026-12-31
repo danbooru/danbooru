@@ -11,12 +11,14 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/jpg.png" => "acf4c4064d6e19ac268d4610051b78fc",
         "test/files/png/test-16bit-alpha.png" => "cef78699a5ff9fc9b7eeed8872bc76b3",
         "test/files/png/test-16bit-p3-profile.png" => "64c0e8538389564d1e8d4e33035287bc",
+        "test/files/png/test-16bit-transparent.png" => "5e57e0e8fc8276f6dd820bfa81ddb2e3",
         "test/files/png/test-16bit.png" => "bc2582992afba42caec33539188f6dc2",
         "test/files/png/test-1x30000.png" => "9137af0d734ea40a81192c45d9fb083c",
         "test/files/png/test-6000x4000.png" => "9b5c168fd91cb44effa9613d62883748",
         "test/files/png/test-corrupt.png" => "45be9407698ec596ae981ce82488deb1",
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit-transparent.png" => "5e57e0e8fc8276f6dd820bfa81ddb2e3",
         "test/files/png/test-grey-16bit.png" => "1d7a0d24adabbf7c73b795a70620c089",
         "test/files/png/test-grey-alpha.png" => "9cb5d4332b319f2ed9ea864730cd3207",
         "test/files/png/test-grey-profile.png" => "a48d1fc6cb252d74c31e9177e0b1349e",
@@ -45,12 +47,14 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/jpg.png" => [16, 16, "3e965ef667d55e36e999828781cae4dd"],
         "test/files/png/test-16bit-alpha.png" => [64, 48, "b5a78ecc7a61dd6e798d69edb87d6f39"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7a090b0fc35ab3951fe749955319bd4d"],
+        "test/files/png/test-16bit-transparent.png" => [64, 48, "455f138cb51e0b0debc672ed9477d204"],
         "test/files/png/test-16bit.png" => [64, 48, "77b05ac6735d03d91cba881ef9650111"],
         "test/files/png/test-1x30000.png" => [1, 150, "956fc7ded3f455bbad41bb1e28edb870"],
         "test/files/png/test-6000x4000.png" => [150, 100, "3f2de228a99bd5652dcedfa32a1bb09c"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit-transparent.png" => [64, 48, "455f138cb51e0b0debc672ed9477d204"],
         "test/files/png/test-grey-16bit.png" => [64, 48, "7ce57fce16ce521358433bfd102381b9"],
         "test/files/png/test-grey-alpha.png" => [64, 48, "b8bad2445423e8669c99917c9952d18e"],
         "test/files/png/test-grey-profile.png" => [64, 48, "00d3cb02185cec09ea8c8c12d668e931"],
@@ -78,12 +82,14 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/jpg.png" => [16, 16, "312a3f84f99671466b6510a9e68c6dc0"],
         "test/files/png/test-16bit-alpha.png" => [64, 48, "de72049570818a049d6977dd22a662ac"],
         "test/files/png/test-16bit-p3-profile.png" => [64, 48, "7170ae4b3bdb42ad3ab8f44757a66c67"],
+        "test/files/png/test-16bit-transparent.png" => [64, 48, "455f138cb51e0b0debc672ed9477d204"],
         "test/files/png/test-16bit.png" => [64, 48, "78fcdd299a005ff19eb140e7fb629e60"],
         "test/files/png/test-1x30000.png" => [1, 720, "41ceb34227555b259f50c180c0e1ff01"],
         "test/files/png/test-6000x4000.png" => [720, 480, "60f8a85a778f16a05c5f5516cccf7a84"],
         "test/files/png/test-corrupt.png" => nil,
         # XXX: the gAMA chunk is ignored. See the #2870 test below.
         "test/files/png/test-gamma-1.8.png" => :known_bug,
+        "test/files/png/test-grey-16bit-transparent.png" => [64, 48, "455f138cb51e0b0debc672ed9477d204"],
         "test/files/png/test-grey-16bit.png" => [64, 48, "a0a3f8f7a4af8aaf004a83be425c1413"],
         "test/files/png/test-grey-alpha.png" => [64, 48, "4321d9363b5c8d08be1d7a6f8e3556be"],
         "test/files/png/test-grey-profile.png" => [64, 48, "b82b073785b32b24da0f3664d7672de7"],
@@ -100,6 +106,14 @@ class MediaFilePngTest < ActiveSupport::TestCase
         "test/files/png/test-wide-gamut-profile.png" => [64, 48, "0ca8dfbd7b76c4707fa865ac720494cd"],
         "test/files/png/test.png" => [540, 720, "04cc6060af7f88fbd8827343df83d80c"],
       )
+    end
+
+    should "have a white background for transparent 16-bit color and greyscale PNGs" do
+      color = MediaFile.open("test/files/png/test-16bit-transparent.png").preview!(50, 50)
+      assert_equal(255, Vips::Image.new_from_file(color.path).min)
+
+      grey = MediaFile.open("test/files/png/test-grey-16bit-transparent.png").preview!(50, 50)
+      assert_equal(255, Vips::Image.new_from_file(grey.path).min)
     end
   end
 

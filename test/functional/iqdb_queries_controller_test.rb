@@ -280,6 +280,16 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-gallery", /No posts found/
           assert_select "#notice", /is an invalid URL/
         end
+
+        should "return an error for URLs that aren't HTTP" do
+          get_auth iqdb_queries_path(format: :json, search: { url: "ftp://a.com/b.jpg" }), @user
+          assert_response 422
+          assert_match(/is an invalid URL/, response.parsed_body["message"])
+
+          get_auth iqdb_queries_path(format: :json, search: { url: "file:///etc/hostname" }), @user
+          assert_response 422
+          assert_match(/is an invalid URL/, response.parsed_body["message"])
+        end
       end
 
       context "with a post_id parameter" do
@@ -420,6 +430,17 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         get_auth iqdb_queries_path(format: :js), @user, xhr: true, params: { search: { hash: "abc" }}
 
         assert_response 503
+      end
+
+      should "show the matches on the upload page" do
+        stub_request(:post, %r{localhost:5588/query}).to_return_json(body: [{ post_id: @post.id, score: 100.0 }])
+
+        get_auth iqdb_queries_path(format: :js), @user, xhr: true, params: { search: { hash: "abc", similarity: 50, high_similarity: 70 }}
+
+        assert_response :success
+        assert_match(/#iqdb-similar.*post_#{@post.id}/m, response.body)
+        assert_match(/similar-tab/, response.body)
+        assert_match(/upload-duplicate-warning/, response.body)
       end
 
       should "return an error in the API when IQDB can't be reached" do

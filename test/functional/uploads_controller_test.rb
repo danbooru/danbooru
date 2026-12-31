@@ -50,6 +50,15 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[name='upload[source]'][value='https://danbooru.donmai.us/posts/1']"
       end
+
+      should "make an upload that works when the bookmarklet passes a web page as the referrer" do
+        get_auth new_upload_path(url: "https://example.com/a.jpg", ref: "https://example.com/page"), @user
+        referer_url = css_select("input[name='upload[referer_url]']").first["value"]
+        post_auth uploads_path(format: :json), @user, params: { upload: { source: "https://example.com/a.jpg", referer_url: referer_url }}
+
+        assert_response 201
+        assert_equal("https://example.com/page", response.parsed_body["referer_url"])
+      end
     end
 
     context "index action" do
@@ -93,6 +102,18 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "a[href='#{upload_path(upload)}']"
+      end
+
+      should "keep showing only the user's uploads on /users/:id/uploads after removing blank search params" do
+        upload = create(:upload, uploader: @user, status: "completed")
+        create(:upload, status: "completed")
+
+        get_auth "/users/#{@user.id}/uploads.json?search[status]=", create(:admin_user)
+        assert_response :redirect
+
+        follow_redirect!
+        assert_response :success
+        assert_equal([upload.id], response.parsed_body.pluck("id"))
       end
 
       should "link to the post of an upload with one file" do
@@ -226,6 +247,20 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@upload.id], response.parsed_body.pluck("id"))
         end
       end
+
+      should "include the user's pending and failed uploads in the API, but not in HTML" do
+        user = create(:user)
+        pending = create(:upload, uploader: user, status: "pending")
+        failed = create(:upload, uploader: user, status: "error", error: "File not found")
+
+        get_auth uploads_path, user
+        assert_response :success
+        assert_select ".upload-preview", count: 0
+
+        get_auth uploads_path(format: :json), user
+        assert_response :success
+        assert_equal([failed.id, pending.id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "show action" do
@@ -327,6 +362,55 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "#post_rating_s[checked]"
+      end
+
+      should "prefill the tags of an artist that has a tag" do
+        create(:artist, name: "tagged_artist", url_string: "https://www.example.com/artist/")
+        asset = build(:upload_media_asset, source_url: "https://www.example.com/artist/1.jpg", status: "active")
+        upload = create(:completed_source_upload, uploader: @user, upload_media_assets: [asset])
+
+        get_auth upload_path(upload), @user
+
+        assert_response :success
+        assert_select "textarea[name='post[tag_string]']", text: /tagged_artist/
+      end
+
+      should "redirect to the original post if it's deleted" do
+        upload = create(:completed_file_upload, uploader: @user)
+        post = create(:post, media_asset: upload.media_assets.first, is_deleted: true)
+
+        get_auth upload_path(upload), @user
+
+        assert_redirected_to post
+        assert_equal("Duplicate of post ##{post.id}", flash[:notice])
+      end
+
+      should "link to a search that shows the pixel-perfect duplicates when there are several" do
+        upload = create(:completed_file_upload, uploader: @user)
+        pixel_hash = upload.media_assets.first.pixel_hash
+
+        post1 = create(:post, media_asset: build(:media_asset, pixel_hash: pixel_hash))
+        post2 = create(:post, media_asset: build(:media_asset, pixel_hash: pixel_hash))
+
+        get_auth upload_path(upload), @user
+        assert_response :success
+        link = css_select(".upload-pixel-perfect-duplicate-warning a").find { |a| a.text == "2 other posts" }
+
+        get_auth link["href"], @user
+        assert_response :success
+        assert_select "#post_#{post1.id}"
+        assert_select "#post_#{post2.id}"
+      end
+
+      should "warn about image URLs from sites where the page can be uploaded instead" do
+        asset = build(:upload_media_asset, source_url: "https://img.pawoo.net/media_attachments/files/001/297/997/original/c4272a09570757c2.png", status: "active")
+        upload = create(:upload, uploader: @user, status: "completed", media_asset_count: 1, upload_media_assets: [asset])
+
+        get_auth upload_path(upload), @user
+
+        assert_response :success
+        assert_select ".upload-bad-source-warning"
+        assert_select ".upload-warning-details", text: /Upload the page containing the image/
       end
     end
 
@@ -464,6 +548,16 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 201
         assert_equal(["file://あ.jpg"], Upload.last.upload_media_assets.map(&:source_url))
+      end
+
+      should "succeed if the filename has emoji joined with invisible characters" do
+        assert_difference("Upload.count", 1) do
+          file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "👩\u200D👩\u200D👧.jpg")
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+        end
+
+        assert_response 201
+        assert_equal(["file://👩\u200D👩\u200D👧.jpg"], Upload.last.upload_media_assets.map(&:source_url))
       end
 
       should "fail if given an unsupported filetype" do
@@ -746,6 +840,13 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         should "fail for a corrupted mp4" do
           create_upload!("test/files/mp4/test-corrupt.mp4", user: @user)
           assert_match("corrupt", Upload.last.error)
+        end
+
+        should "fail for an animated WebP that was cut off partway through" do
+          webp = File.binread("test/files/webp/nyancat.webp")
+          with_media_file(webp.byteslice(0, webp.bytesize / 2)) { |file| create_upload!(file.path, user: create(:user)) }
+
+          assert_match("File is corrupt", Upload.last.error)
         end
       end
 
@@ -1354,6 +1455,24 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("file://directory.zip/subdir/test.png", upload.upload_media_assets[0].source_url)
           assert_equal("file://directory.zip/test.png", upload.upload_media_assets[1].source_url)
         end
+
+        should "keep the images in an archive that also has other files" do
+          Danbooru::Tempfile.create(["danbooru-archive-", ".zip"]) do |file|
+            Zip::File.open(file.path, create: true) do |zip|
+              zip.add("readme.txt", "test/files/jpg/README.md")
+              zip.add("10.jpg", "test/files/jpg/test.jpg")
+              zip.add("2.png", "test/files/png/test.png")
+            end
+            create_upload!(file.path, user: @user)
+          end
+
+          upload = Upload.last
+          assert_response 201
+          assert_equal(["completed", 3], [upload.status, upload.media_asset_count])
+          assert_equal(%w[2.png 10.jpg readme.txt], upload.upload_media_assets.map { File.basename(it.source_url) })
+          assert_equal(%w[active active failed], upload.upload_media_assets.map(&:status))
+          assert_equal([nil, nil, "File is not an image or video"], upload.upload_media_assets.map(&:error))
+        end
       end
 
       context "uploading a ugoira file from your computer" do
@@ -1416,6 +1535,34 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
           assert_equal("zip", media_asset.file_ext)
           assert_equal("8d03702cc61e625b03cca3d556a163a1", media_asset.md5)
           assert_equal([170] * 10, metadata["Ugoira:FrameDelays"])
+        end
+
+        should "say that the file is corrupt if animation.json is empty" do
+          Dir.mktmpdir do |dir|
+            File.write("#{dir}/animation.json", "")
+            Danbooru::Archive.run!(
+              "create-ugoira", "#{dir}/ugoira.zip", "2024-10-17T03:31:43",
+              "000000.jpg", Rails.root.join("test/files/jpg/test.jpg").to_s,
+              "000001.jpg", Rails.root.join("test/files/jpg/test.jpg").to_s,
+              "animation.json", "#{dir}/animation.json",
+              read: [Rails.root.join("test/files/jpg/test.jpg").to_s, "#{dir}/animation.json"], write: [dir],
+            )
+
+            create_upload!("#{dir}/ugoira.zip", user: @user)
+            assert_response 201
+            assert_equal(["File is corrupt"], Upload.last.upload_media_assets.map(&:error))
+          end
+        end
+
+        should "say that the file is corrupt if it only contains animation.json" do
+          Dir.mktmpdir do |dir|
+            File.write("#{dir}/animation.json", "[]")
+            Danbooru::Archive.run!("create-ugoira", "#{dir}/ugoira.zip", "2024-10-17T03:31:43", "animation.json", "#{dir}/animation.json", read: ["#{dir}/animation.json"], write: [dir])
+
+            create_upload!("#{dir}/ugoira.zip", user: @user)
+            assert_response 201
+            assert_equal(["File is corrupt"], Upload.last.upload_media_assets.map(&:error))
+          end
         end
       end
 
@@ -1532,6 +1679,54 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
       should "rate limit invalid uploads separately" do
         post_auth uploads_path(format: :json), @user
         assert_rate_limit("uploads:create:invalid", per_minute: 60, burst: 1)
+      end
+
+      should "let the same file be uploaded and posted again after its post is expunged" do
+        admin = create(:admin_user)
+        post = create(:post_with_file, uploader: @user, filename: "jpg/test.jpg")
+        post_auth expunge_moderator_post_post_path(post), admin, params: { format: "js" }
+        perform_enqueued_jobs
+        assert_equal("deleted", post.media_asset.reload.status)
+
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+        post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => file }}}
+        perform_enqueued_jobs
+
+        upload = @user.uploads.last
+        assert_equal("completed", upload.status)
+        assert_equal("active", upload.media_assets.sole.status)
+        assert_equal(post.md5, upload.media_assets.sole.md5)
+        assert_not_equal(post.media_asset, upload.media_assets.sole)
+
+        post_auth posts_path, @user, params: { upload_media_asset_id: upload.upload_media_assets.sole.id, post: { tag_string: "reuploaded", rating: "g" }}
+        assert_redirected_to Post.last
+        assert_equal(upload.media_assets.sole, Post.last.media_asset)
+      end
+
+      should "return an error for a file param that isn't a file" do
+        assert_no_difference("Upload.count") do
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: { "0" => "x" }}}
+        end
+
+        assert_response 422
+        assert_equal({ "files" => ["must be a file"] }, response.parsed_body["errors"])
+      end
+
+      should "work when the same new file is given twice" do
+        files = {
+          "0" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
+          "1" => Rack::Test::UploadedFile.new("test/files/jpg/test.jpg"),
+        }
+
+        assert_difference("MediaAsset.count", 1) do
+          post_auth uploads_path(format: :json), @user, params: { upload: { files: files }}
+        end
+
+        assert_response 201
+        upload = Upload.last
+        assert_equal(["completed", nil, 2], [upload.status, upload.error, upload.media_asset_count])
+        assert_equal(%w[active active], upload.upload_media_assets.map(&:status))
+        assert_equal([MediaAsset.last.id] * 2, upload.upload_media_assets.map(&:media_asset_id))
       end
     end
   end
