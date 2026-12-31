@@ -17,11 +17,11 @@ class SessionLoaderPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_create(**_options)
-    { rate: 1.0 / 5.minutes, burst: 5 }
+    { rate: 1.0 / 5.minutes, burst: 10 }
   end
 
   def rate_limit_for_reauthenticate(**_options)
-    { rate: 1.0 / 5.minutes, burst: 5, action: "sessions:create" }
+    { rate: 1.0 / 5.minutes, burst: 10, action: "sessions:create" }
   end
 
   def rate_limit_for_verify_totp(**_options)
