@@ -110,114 +110,110 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     end
   end
 
-  context "when validating is_public" do
+  context "during validation" do
     subject { build(:favorite_group) }
 
-    should_not allow_values(nil, "no").for(:is_public).with_message("must be true or false")
-  end
+    context "of the name" do
+      should normalize_attribute(:name).from("  A  B  ").to("A_B")
+      should normalize_attribute(:name).from("__A__B__").to("A_B")
+      should normalize_attribute(:name).from(" _A\t\r\n\u3000_\nB_ ").to("A_B")
+      should normalize_attribute(:name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfc))
 
-  context "when validating names" do
-    subject { build(:favorite_group) }
+      should_not allow_value("foo,bar").for(:name).with_message("cannot contain commas")
+      should_not allow_value("foo*bar").for(:name).with_message("cannot contain asterisks")
+      should_not allow_value("123").for(:name).with_message("cannot contain only digits")
+      should_not allow_value("_").for(:name)
+      should_not allow_value("any").for(:name).with_message("cannot be 'any'")
+      should_not allow_value("none").for(:name).with_message("cannot be 'none'")
+      should_not allow_value("").for(:name)
+      should_not allow_value("   ").for(:name)
+      should_not allow_value("\u200B").for(:name)
+      should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
+      should_not allow_value("x" * 171).for(:name)
 
-    should normalize_attribute(:name).from("  A  B  ").to("A_B")
-    should normalize_attribute(:name).from("__A__B__").to("A_B")
-    should normalize_attribute(:name).from(" _A\t\r\n\u3000_\nB_ ").to("A_B")
-    should normalize_attribute(:name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfc))
+      should "not allow the same user to reuse a name, ignoring case" do
+        create(:favorite_group, name: "Foo", creator: @fav_group.creator)
+        favgroup = build(:favorite_group, name: "foo", creator: @fav_group.creator)
 
-    should_not allow_value("foo,bar").for(:name).with_message("cannot contain commas")
-    should_not allow_value("foo*bar").for(:name).with_message("cannot contain asterisks")
-    should_not allow_value("123").for(:name).with_message("cannot contain only digits")
-    should_not allow_value("_").for(:name)
-    should_not allow_value("any").for(:name).with_message("cannot be 'any'")
-    should_not allow_value("none").for(:name).with_message("cannot be 'none'")
-    should_not allow_value("").for(:name)
-    should_not allow_value("   ").for(:name)
-    should_not allow_value("\u200B").for(:name)
-    should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
-    should_not allow_value("x" * 171).for(:name)
+        assert_equal(false, favgroup.valid?)
+        assert_equal(["has already been taken"], favgroup.errors[:name])
+      end
 
-    should "not allow the same user to reuse a name, ignoring case" do
-      create(:favorite_group, name: "Foo", creator: @fav_group.creator)
-      favgroup = build(:favorite_group, name: "foo", creator: @fav_group.creator)
+      should "allow different users to use the same name" do
+        create(:favorite_group, name: "foo")
 
-      assert_equal(false, favgroup.valid?)
-      assert_equal(["has already been taken"], favgroup.errors[:name])
+        assert_equal(true, build(:favorite_group, name: "foo").valid?)
+      end
     end
 
-    should "allow different users to use the same name" do
-      create(:favorite_group, name: "foo")
+    context "of the number of favgroups" do
+      setup do
+        User.stubs(:favorite_group_limit).returns(1)
+      end
 
-      assert_equal(true, build(:favorite_group, name: "foo").valid?)
-    end
-  end
+      should "not allow members to have more favgroups than the limit" do
+        favgroup = build(:favorite_group, creator: @fav_group.creator)
 
-  context "when validating the number of favgroups" do
-    setup do
-      User.stubs(:favorite_group_limit).returns(1)
-    end
+        assert_equal(false, favgroup.valid?)
+        assert_equal(["You can only keep up to 1 favorite groups. Upgrade your account to create more."], favgroup.errors.full_messages)
+      end
 
-    should "not allow members to have more favgroups than the limit" do
-      favgroup = build(:favorite_group, creator: @fav_group.creator)
+      should "not suggest an upgrade to users who already have a Gold account" do
+        gold_user = create(:gold_user)
+        create(:favorite_group, creator: gold_user)
+        favgroup = build(:favorite_group, creator: gold_user)
+        favgroup.valid?
 
-      assert_equal(false, favgroup.valid?)
-      assert_equal(["You can only keep up to 1 favorite groups. Upgrade your account to create more."], favgroup.errors.full_messages)
-    end
+        assert_equal(["You can only keep up to 1 favorite groups."], favgroup.errors.full_messages)
+      end
 
-    should "not suggest an upgrade to users who already have a Gold account" do
-      gold_user = create(:gold_user)
-      create(:favorite_group, creator: gold_user)
-      favgroup = build(:favorite_group, creator: gold_user)
-      favgroup.valid?
-
-      assert_equal(["You can only keep up to 1 favorite groups."], favgroup.errors.full_messages)
+      should "allow editing favgroups when the creator is at the limit" do
+        assert_equal(true, @fav_group.update(name: "new name"))
+      end
     end
 
-    should "allow editing favgroups when the creator is at the limit" do
-      assert_equal(true, @fav_group.update(name: "new name"))
+    context "of privacy" do
+      should_not allow_values(nil, "no").for(:is_public).with_message("must be true or false")
+
+      should "not allow members to make a favgroup private" do
+        @fav_group.is_public = false
+
+        assert_equal(false, @fav_group.valid?)
+        assert_equal(["Can't enable privacy without a Gold account"], @fav_group.errors.full_messages)
+      end
+
+      should "allow Gold users to make a favgroup private" do
+        favgroup = create(:favorite_group, creator: create(:gold_user))
+
+        assert_equal(true, favgroup.update(is_public: false))
+      end
+
+      should "keep favgroups private when the creator is demoted from Gold" do
+        favgroup = create(:private_favorite_group)
+        favgroup.creator.promote_to!(User::Levels::MEMBER, create(:moderator_user))
+
+        assert_equal(User::Levels::MEMBER, favgroup.creator.reload.level)
+        assert_equal(false, favgroup.reload.is_public)
+      end
+
+      should "allow former Gold users to edit favgroups that are already private" do
+        favgroup = create(:private_favorite_group)
+        favgroup.creator.update!(level: User::Levels::MEMBER)
+
+        assert_equal(true, favgroup.update(name: "new name"))
+      end
     end
-  end
 
-  context "when validating privacy" do
-    should "not allow members to make a favgroup private" do
-      @fav_group.is_public = false
-
-      assert_equal(false, @fav_group.valid?)
-      assert_equal(["Can't enable privacy without a Gold account"], @fav_group.errors.full_messages)
+    context "of the posts" do
+      should_not allow_value(FavoriteGroup::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
+      should allow_value([]).for(:post_ids)
+      should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
     end
-
-    should "allow Gold users to make a favgroup private" do
-      favgroup = create(:favorite_group, creator: create(:gold_user))
-
-      assert_equal(true, favgroup.update(is_public: false))
-    end
-
-    should "keep favgroups private when the creator is demoted from Gold" do
-      favgroup = create(:private_favorite_group)
-      favgroup.creator.promote_to!(User::Levels::MEMBER, create(:moderator_user))
-
-      assert_equal(User::Levels::MEMBER, favgroup.creator.reload.level)
-      assert_equal(false, favgroup.reload.is_public)
-    end
-
-    should "allow former Gold users to edit favgroups that are already private" do
-      favgroup = create(:private_favorite_group)
-      favgroup.creator.update!(level: User::Levels::MEMBER)
-
-      assert_equal(true, favgroup.update(name: "new name"))
-    end
-  end
-
-  context "when validating post_ids" do
-    subject { build(:favorite_group) }
-
-    should_not allow_value(FavoriteGroup::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
-    should allow_value([]).for(:post_ids)
-    should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
-    should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
   end
 end

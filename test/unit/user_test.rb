@@ -208,24 +208,6 @@ class UserTest < ActiveSupport::TestCase
     end
 
     context "password" do
-      should "be at least 8 characters long for new users" do
-        assert_equal(["Password is too short (minimum is 8 characters)"], build(:user, password: "1234567").tap(&:validate).errors.full_messages)
-        assert_equal(true, build(:user, password: "12345678").valid?)
-      end
-
-      should "be at least 8 characters long when changed" do
-        @user.password = "1234567"
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-      end
-
-      should "not be blank when changed" do
-        @user.password = "   "
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-
-        @user.password = nil
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-      end
-
       should "not have appeared in a data breach unless insecure passwords are allowed" do
         Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
 
@@ -409,154 +391,6 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
-    context "name" do
-      should "not contain whitespace" do
-        # U+2007: https://en.wikipedia.org/wiki/Figure_space
-        user = build(:user, name: "foo\u2007bar")
-        user.save
-        assert_equal(["Name can't contain whitespace"], user.errors.full_messages)
-      end
-
-      should "not conflict with an existing name" do
-        create(:user, name: "bkub")
-        user = build(:user, name: "BKUB")
-        user.save
-        assert_equal(["Name already taken"], user.errors.full_messages)
-      end
-
-      should "not conflict with a name another user recently changed away from" do
-        user = create(:user, name: "bkub")
-        create(:user_name_change_request, user: user, original_name: "bkub", desired_name: "bkub2")
-
-        new_user = build(:user, name: "BKUB")
-        new_user.save
-        assert_equal(["Name was recently used by another user"], new_user.errors.full_messages)
-      end
-
-      should "be less than 25 characters long" do
-        user = build(:user, name: "a" * 25)
-        user.save
-        assert_equal(["Name must be less than 25 characters long"], user.errors.full_messages)
-      end
-
-      should "not contain a colon" do
-        user = build(:user, name: "a:b")
-        user.save
-        assert_equal(["Name can't contain ':'"], user.errors.full_messages)
-      end
-
-      should "not begin with an underscore" do
-        user = build(:user, name: "_x")
-        user.save
-        assert_equal(["Name can't start with '_'"], user.errors.full_messages)
-      end
-
-      should "not end with an underscore" do
-        user = build(:user, name: "x_")
-        user.save
-        assert_equal(["Name can't end with '_'"], user.errors.full_messages)
-      end
-
-      should "not contain consecutive underscores" do
-        user = build(:user, name: "x__y")
-        user.save
-        assert_equal(["Name can't contain multiple underscores in a row"], user.errors.full_messages)
-      end
-
-      should "not allow non-ASCII characters" do
-        user = build(:user, name: "Pokémon")
-        user.save
-        assert_equal(["Name must contain only basic letters or numbers"], user.errors.full_messages)
-      end
-
-      should "not allow Kangxi radicals that look like Han characters" do
-        user = build(:user, name: "⼭田")
-        user.save
-        assert_equal(["Name must be written as '山田'"], user.errors.full_messages)
-      end
-
-      should "not allow halfwidth Katakana" do
-        user = build(:user, name: "ﾊﾝｶｸ")
-        user.save
-        assert_equal(["Name must be written as 'ハンカク'"], user.errors.full_messages)
-      end
-
-      should "not make existing names with halfwidth Katakana invalid" do
-        user = create(:user)
-        user.update!(name: "ﾊﾝｶｸ")
-        assert_equal(false, user.reload.name_invalid?)
-      end
-
-      should "not allow renaming to halfwidth Katakana" do
-        user = create(:user)
-        request = build(:user_name_change_request, user: user, original_name: user.name, desired_name: "ﾊﾝｶｸ")
-        request.save
-        assert_equal(["Desired name must be written as 'ハンカク'"], request.errors.full_messages)
-      end
-
-      should "not allow CJK compatibility ideographs" do
-        user = build(:user, name: "豈a")
-        user.save
-        assert_equal(["Name must be written as '豈a'"], user.errors.full_messages)
-      end
-
-      should "allow normal Han, Hangul, Hiragana, and Katakana characters" do
-        assert(create(:user, name: "山田").valid?)
-        assert(create(:user, name: "한국어").valid?)
-        assert(create(:user, name: "ひらがな").valid?)
-        assert(create(:user, name: "ハンカク").valid?)
-      end
-
-      should "not allow names ending in file extensions" do
-        user = build(:user, name: "evazion.json")
-        user.save
-        assert_equal(["Name can't end with a file extension"], user.errors.full_messages)
-      end
-
-      should "not allow the system user's name" do
-        Danbooru.config.stubs(:system_user).returns("SystemBot")
-        user = build(:user, name: "systembot")
-        user.save
-        assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
-      end
-
-      should "not ask the system user to change their name" do
-        assert_equal(false, User.system.name_invalid?)
-      end
-
-      should "not be in the same format as a deleted user" do
-        user = build(:user, name: "user_1234")
-        user.save
-        assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
-
-        user = build(:user, name: "User_1234")
-        user.save
-        assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
-      end
-
-      should "not allow blacklisted names" do
-        Danbooru.config.stubs(:user_name_blacklist).returns(["voldemort"])
-        user = build(:user, name: "voldemort42")
-        user.save
-        assert_equal(["Name is not allowed"], user.errors.full_messages)
-      end
-
-      should_not allow_value("any").for(:name)
-      should_not allow_value("none").for(:name)
-      should_not allow_value("new").for(:name)
-      should_not allow_value("admin").for(:name)
-      should_not allow_value("mod").for(:name)
-      should_not allow_value("moderator").for(:name)
-
-      should allow_value("xy").for(:name)
-      should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
-
-      should_not allow_value("foo_\u115F").for(:name)
-      should_not allow_value("foo_\u1160").for(:name)
-      should_not allow_value("foo_\u3164").for(:name)
-      should_not allow_value("foo_\uFFA0").for(:name)
-    end
-
     context "searching for users by name" do
       setup do
         @miku = create(:user, name: "hatsune_miku")
@@ -620,23 +454,82 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
-    context "custom CSS" do
-      should "raise a validation error on invalid custom CSS" do
-        user = build(:user, custom_style: "}}}")
-
-        assert_equal(true, user.invalid?)
-        assert_match(/contains a syntax error/, user.errors[:custom_style].first)
-      end
-
-      should "allow blank CSS" do
-        user = build(:user, custom_style: " ")
-
-        assert_equal(true, user.valid?)
-      end
-    end
-
     context "during validation" do
       subject { build(:user) }
+
+      context "of the name" do
+        should allow_value("xy").for(:name)
+        should allow_values("山田", "한국어", "ひらがな", "ハンカク").for(:name)
+
+        should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
+        should_not allow_value("a" * 25).for(:name).with_message("must be less than 25 characters long")
+
+        # U+2007: https://en.wikipedia.org/wiki/Figure_space
+        should_not allow_value("foo\u2007bar").for(:name).with_message("can't contain whitespace")
+        should_not allow_values("foo_\u115F", "foo_\u1160", "foo_\u3164", "foo_\uFFA0").for(:name).with_message("can't contain whitespace")
+
+        should_not allow_value("a:b").for(:name).with_message("can't contain ':'")
+        should_not allow_value("_x").for(:name).with_message("can't start with '_'")
+        should_not allow_value("x_").for(:name).with_message("can't end with '_'")
+        should_not allow_value("x__y").for(:name).with_message("can't contain multiple underscores in a row")
+        should_not allow_value("evazion.json").for(:name).with_message("can't end with a file extension")
+        should_not allow_value("Pokémon").for(:name).with_message("must contain only basic letters or numbers")
+
+        # Kangxi radicals, halfwidth Katakana, and CJK compatibility ideographs that look like normal characters.
+        should_not allow_value("⼭田").for(:name).with_message("must be written as '山田'")
+        should_not allow_value("ﾊﾝｶｸ").for(:name).with_message("must be written as 'ハンカク'")
+        should_not allow_value("豈a").for(:name).with_message("must be written as '豈a'")
+
+        should_not allow_values("user_1234", "User_1234").for(:name).with_message("can't be the same as a deleted user")
+        should_not allow_values("any", "none", "new", "admin", "mod", "moderator").for(:name).with_message("is a reserved name and can't be used")
+
+        should "not conflict with an existing name" do
+          create(:user, name: "bkub")
+          user = build(:user, name: "BKUB")
+          user.save
+          assert_equal(["Name already taken"], user.errors.full_messages)
+        end
+
+        should "not conflict with a name another user recently changed away from" do
+          user = create(:user, name: "bkub")
+          create(:user_name_change_request, user: user, original_name: "bkub", desired_name: "bkub2")
+
+          new_user = build(:user, name: "BKUB")
+          new_user.save
+          assert_equal(["Name was recently used by another user"], new_user.errors.full_messages)
+        end
+
+        should "not make existing names with halfwidth Katakana invalid" do
+          user = create(:user)
+          user.update!(name: "ﾊﾝｶｸ")
+          assert_equal(false, user.reload.name_invalid?)
+        end
+
+        should "not allow renaming to halfwidth Katakana" do
+          user = create(:user)
+          request = build(:user_name_change_request, user: user, original_name: user.name, desired_name: "ﾊﾝｶｸ")
+          request.save
+          assert_equal(["Desired name must be written as 'ハンカク'"], request.errors.full_messages)
+        end
+
+        should "not allow the system user's name" do
+          Danbooru.config.stubs(:system_user).returns("SystemBot")
+          user = build(:user, name: "systembot")
+          user.save
+          assert_equal(["Name is a reserved name and can't be used"], user.errors.full_messages)
+        end
+
+        should "not ask the system user to change their name" do
+          assert_equal(false, User.system.name_invalid?)
+        end
+
+        should "not allow blacklisted names" do
+          Danbooru.config.stubs(:user_name_blacklist).returns(["voldemort"])
+          user = build(:user, name: "voldemort42")
+          user.save
+          assert_equal(["Name is not allowed"], user.errors.full_messages)
+        end
+      end
 
       context "of level" do
         should allow_value(User::Levels::RESTRICTED).for(:level)
@@ -655,21 +548,25 @@ class UserTest < ActiveSupport::TestCase
         should_not allow_value(1).for(:level)
       end
 
+      context "of the password" do
+        should allow_value("12345678").for(:password)
+        should_not allow_value("1234567").for(:password).with_message("is too short (minimum is 8 characters)")
+      end
+
+      context "of an existing user's password" do
+        subject { create(:user) }
+
+        should_not allow_values("1234567", "   ", nil).for(:password).with_message("is too short (minimum is 8 characters)")
+      end
+
       context "of the time zone" do
+        subject { create(:user) }
+
         should allow_value("Pacific Time (US & Canada)").for(:time_zone)
         should allow_value("America/Chicago").for(:time_zone)
 
-        should "reject unknown and blank time zones" do
-          [nil, "", "Unknown Time Zone"].each do |time_zone|
-            assert_equal(false, @user.update(time_zone: time_zone))
-            assert_includes(@user.errors[:time_zone], "must be a recognized time zone. Choose one from the list.")
-          end
-        end
-
-        should "reject time zones longer than 100 characters" do
-          assert_equal(false, @user.update(time_zone: "x" * 101))
-          assert_includes(@user.errors[:time_zone], "is too long (maximum is 100 characters)")
-        end
+        should_not allow_values(nil, "", "Unknown Time Zone").for(:time_zone).with_message("must be a recognized time zone. Choose one from the list.")
+        should_not allow_value("x" * 101).for(:time_zone).with_message("is too long (maximum is 100 characters)")
 
         should "allow unrelated updates when the saved time zone is invalid" do
           @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
@@ -812,11 +709,12 @@ class UserTest < ActiveSupport::TestCase
         should normalize_attribute(:custom_style).from(" foo bar ").to("foo bar")
         should normalize_attribute(:custom_style).from(" \t\n ").to("")
 
-        should allow_value("").for(:custom_style)
+        should allow_values("", " ").for(:custom_style)
         should allow_value("p { color: blue; }").for(:custom_style)
         should allow_value(".#{"x" * 39_900} { color: blue; }").for(:custom_style)
 
         should_not allow_value(".#{"x" * 40_001} { color: blue; }").for(:custom_style)
+        should_not allow_value("}}}").for(:custom_style).with_message(/contains a syntax error/)
       end
     end
 

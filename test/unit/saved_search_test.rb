@@ -195,6 +195,7 @@ class SavedSearchTest < ActiveSupport::TestCase
     should_not allow_value("x" * 2501).for(:query)
     should_not allow_value("字" * 1000).for(:query).with_message("can't be more than 2500 bytes long")
     should_not allow_value("random:abc").for(:query).with_message("'random:abc' must be a number")
+    should_not allow_value("-score:foo").for(:query).with_message("'foo' is not a valid integer")
     should_not allow_value("order:score order:id").for(:query)
     should_not allow_value((["x"] * 151).join(" ")).for(:query)
 
@@ -356,13 +357,6 @@ class SavedSearchTest < ActiveSupport::TestCase
 
       assert_equal(false, saved_search.valid?)
       assert_equal(["Query can't have more than 3 tags"], saved_search.errors.full_messages)
-    end
-
-    should "not allow invalid metatag values" do
-      saved_search = build(:saved_search, user: @user, query: "-score:foo")
-
-      assert_equal(false, saved_search.valid?)
-      assert_equal(["Query 'foo' is not a valid integer"], saved_search.errors.full_messages)
     end
 
     should "allow as many tags as the user can search for" do

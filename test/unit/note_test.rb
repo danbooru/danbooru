@@ -122,48 +122,6 @@ class NoteTest < ActiveSupport::TestCase
         assert_equal(["X can't be blank", "Y can't be blank", "Width can't be blank", "Height can't be blank"], @note.errors.full_messages)
       end
 
-      should "not validate if the body is blank" do
-        @note = build(:note, body: "   ", post: @post)
-
-        assert_equal(false, @note.valid?)
-        assert_equal(["Body can't be blank"], @note.errors.full_messages)
-      end
-
-      should "not validate if the body's HTML is nested too deeply" do
-        @note = build(:note, post: @post, body: "<b>" * 41)
-
-        assert_equal(false, @note.save)
-        assert_equal(["Body HTML is nested too deeply"], @note.errors.full_messages)
-      end
-
-      should "not validate if the body is nested too deeply after control characters are removed" do
-        @note = build(:note, post: @post, body: "<\u0001b>" * 41)
-
-        assert_equal(false, @note.save)
-        assert_equal(["Body HTML is nested too deeply"], @note.errors.full_messages)
-      end
-
-      should "not validate if the body has an HTML element with too many attributes" do
-        @note = build(:note, post: @post, body: "<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>")
-
-        assert_equal(false, @note.save)
-        assert_equal(["Body HTML element has too many attributes"], @note.errors.full_messages)
-      end
-
-      should "not validate if the body has too many HTML tags" do
-        @note = build(:note, post: @post, body: "<i>x</i>" * 251)
-
-        assert_equal(false, @note.save)
-        assert_equal(["Body HTML has too many tags (max: 250). Check for unclosed tags"], @note.errors.full_messages)
-      end
-
-      should "not validate if the body has unclosed HTML tags" do
-        @note = build(:note, post: @post, body: "<p>x<p><b>y")
-
-        assert_equal(false, @note.save)
-        assert_equal(["Body has unclosed or mismatched HTML tags: b"], @note.errors.full_messages)
-      end
-
       should "allow changing an old note that has unclosed HTML tags if the body isn't changed" do
         @note = build(:note, post: @post, body: "<b>x")
         @note.save!(validate: false)
@@ -359,13 +317,18 @@ class NoteTest < ActiveSupport::TestCase
       end
     end
 
-    context "when validating notes" do
+    context "during validation" do
+      subject { build(:note) }
+
       should allow_value("a" * 5000).for(:body)
 
-      should_not allow_value("").for(:body)
-      should_not allow_value("   ").for(:body)
-      should_not allow_value("\u200B").for(:body)
+      should_not allow_values("", "   ", "\u200B").for(:body).with_message("can't be blank")
       should_not allow_value("a" * 5001).for(:body)
+
+      should_not allow_values("<b>" * 41, "<\u0001b>" * 41).for(:body).with_message("HTML is nested too deeply")
+      should_not allow_value("<b #{(1..401).map { |n| "a#{n}" }.join(" ")}>x</b>").for(:body).with_message("HTML element has too many attributes")
+      should_not allow_value("<i>x</i>" * 251).for(:body).with_message("HTML has too many tags (max: 250). Check for unclosed tags")
+      should_not allow_value("<p>x<p><b>y").for(:body).with_message("has unclosed or mismatched HTML tags: b")
 
       should_not allow_values(nil, "no").for(:is_active).with_message("must be true or false")
     end

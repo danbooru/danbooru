@@ -7,8 +7,13 @@ class UserUpgradeTest < ActiveSupport::TestCase
 
       should define_enum_for(:upgrade_type).with_suffix(:upgrade)
       should define_enum_for(:payment_processor).with_default(:stripe)
-      should_not allow_value("bogus").for(:payment_processor)
+      should_not allow_value("bogus").for(:upgrade_type).with_message("is not included in the list")
+      should_not allow_values(nil, "bogus").for(:payment_processor).with_message("is not included in the list")
       should_not allow_value("upgrade_code").for(:payment_processor).with_message("can't be used to purchase an upgrade")
+
+      should "allow processing upgrades to be paid for with an upgrade code" do
+        assert_equal(true, build(:user_upgrade, status: "processing", payment_processor: "upgrade_code").valid?)
+      end
     end
 
     context "the #process_upgrade! method" do
@@ -246,40 +251,6 @@ class UserUpgradeTest < ActiveSupport::TestCase
 
           assert_equal("xxx", @user_upgrade.receipt_url)
         end
-      end
-    end
-
-    context "validations" do
-      should "require a payment processor" do
-        user_upgrade = build(:user_upgrade, payment_processor: nil)
-
-        assert_equal(false, user_upgrade.valid?)
-        assert_equal(["Payment processor is not included in the list"], user_upgrade.errors.full_messages)
-      end
-
-      should "not allow an invalid payment processor" do
-        user_upgrade = build(:user_upgrade, payment_processor: "blah")
-
-        assert_equal(false, user_upgrade.valid?)
-        assert_equal(["Payment processor is not included in the list"], user_upgrade.errors.full_messages)
-      end
-
-      should "not allow an invalid upgrade type" do
-        user_upgrade = build(:user_upgrade, upgrade_type: "blah")
-
-        assert_equal(false, user_upgrade.valid?)
-        assert_equal(["Upgrade type is not included in the list"], user_upgrade.errors.full_messages)
-      end
-
-      should "not allow pending upgrades to be paid for with an upgrade code" do
-        user_upgrade = build(:user_upgrade, status: "pending", payment_processor: "upgrade_code")
-
-        assert_equal(false, user_upgrade.valid?)
-        assert_equal(["Payment processor can't be used to purchase an upgrade"], user_upgrade.errors.full_messages)
-      end
-
-      should "allow processing upgrades to be paid for with an upgrade code" do
-        assert_equal(true, build(:user_upgrade, status: "processing", payment_processor: "upgrade_code").valid?)
       end
     end
 

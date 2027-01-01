@@ -110,38 +110,39 @@ class DmcaRequestTest < ActiveSupport::TestCase
       end
     end
 
-    context "validations" do
-      should "require the name, email, signature, and URLs" do
-        %i[submitter_name submitter_email signature infringing_urls original_urls].each do |field|
-          [nil, "", " \n "].each do |value|
-            dmca_request = build(:dmca_request, field => value)
+    context "during validation" do
+      subject { build(:dmca_request) }
 
-            assert_equal(false, dmca_request.valid?)
-            assert_equal(["can't be blank"], dmca_request.errors[field])
-          end
-        end
+      should_not allow_values(nil, "", " \n ", "\u200B").for(:submitter_name).with_message("can't be blank")
+      should_not allow_values(nil, "", " \n ", "\u200B").for(:signature).with_message("can't be blank")
+      should_not allow_values(nil, "", " \n ", "\u200B").for(:infringing_urls).with_message("can't be blank")
+      should_not allow_values(nil, "", " \n ", "\u200B").for(:original_urls).with_message("can't be blank")
+      should_not allow_values(nil, "", " \n ").for(:submitter_email).with_message("can't be blank")
+      should allow_values(nil, "").for(:address)
+      should allow_values(nil, "").for(:proof)
 
-        %i[submitter_name signature infringing_urls original_urls].each do |field|
-          dmca_request = build(:dmca_request, field => "\u200B")
+      should validate_length_of(:submitter_name).is_at_most(200)
+      should validate_length_of(:signature).is_at_most(200)
+      should validate_length_of(:address).is_at_most(1000)
+      should validate_length_of(:proof).is_at_most(10_000)
+      should validate_length_of(:infringing_urls).is_at_most(50_000)
+      should validate_length_of(:original_urls).is_at_most(50_000)
 
-          assert_equal(false, dmca_request.valid?)
-          assert_equal(["can't be blank"], dmca_request.errors[field])
-        end
+      should_not allow_values("not an email", "\u200B", "<a@gmail.com>", "a@localhost", "#{"a" * 250}@gmail.com").for(:submitter_email).with_message("is invalid")
+      should_not allow_values("a@gmail.com, b@gmail.com", "a@gmail.com\nBcc: b@gmail.com").for(:submitter_email).with_message("is invalid")
 
-        dmca_request = build(:dmca_request, infringing_urls: "", original_urls: "")
-        dmca_request.validate
-        assert_equal(["Infringing URLs can't be blank", "Original URLs can't be blank"], dmca_request.errors.full_messages)
-      end
+      should allow_values(true, "1").for(:perjury_agree)
+      should allow_values(true, "1").for(:good_faith_agree)
+      should_not allow_values(false, nil, "0", "false").for(:perjury_agree).with_message("must be accepted")
+      should_not allow_values(false, nil, "0", "false").for(:good_faith_agree).with_message("must be accepted")
 
-      should "require agreeing to the perjury and good faith statements" do
-        [false, nil, "0", "false"].each do |value|
-          dmca_request = build(:dmca_request, perjury_agree: value, good_faith_agree: value)
+      should "have readable error messages" do
+        dmca_request = build(:dmca_request, infringing_urls: "", original_urls: "", perjury_agree: false, good_faith_agree: false).tap(&:validate)
 
-          assert_equal(false, dmca_request.valid?)
-          assert_equal(["Perjury statement must be accepted", "Good faith statement must be accepted"], dmca_request.errors.full_messages)
-        end
-
-        assert_equal(true, build(:dmca_request, perjury_agree: "1", good_faith_agree: true).valid?)
+        assert_includes(dmca_request.errors.full_messages, "Infringing URLs can't be blank")
+        assert_includes(dmca_request.errors.full_messages, "Original URLs can't be blank")
+        assert_includes(dmca_request.errors.full_messages, "Perjury statement must be accepted")
+        assert_includes(dmca_request.errors.full_messages, "Good faith statement must be accepted")
       end
 
       should "normalize line breaks in multi-line fields" do
@@ -187,19 +188,6 @@ class DmcaRequestTest < ActiveSupport::TestCase
         assert_equal([dmca_request], DmcaRequest.where(submitter_email: "MIXEDCASE@gmail.com").to_a)
       end
 
-      should "not require the address or proof" do
-        assert_equal(true, build(:dmca_request, address: "", proof: nil).valid?)
-      end
-
-      should "limit the length of each field" do
-        { submitter_name: 200, signature: 200, address: 1000, proof: 10_000, infringing_urls: 50_000, original_urls: 50_000 }.each do |field, max|
-          dmca_request = build(:dmca_request, field => "x" * (max + 1))
-
-          assert_equal(false, dmca_request.valid?)
-          assert_includes(dmca_request.errors[field], "is too long (maximum is #{max} characters)")
-        end
-      end
-
       should "only allow the IDs of existing posts" do
         post = create(:post)
         dmca_request = create(:dmca_request)
@@ -211,15 +199,6 @@ class DmcaRequestTest < ActiveSupport::TestCase
 
         assert_equal(false, dmca_request.update(post_ids: ["1abc"]))
         assert_equal(["Post ids must only contain post IDs"], dmca_request.errors.full_messages)
-      end
-
-      should "reject invalid email addresses" do
-        ["not an email", "\u200B", "a@gmail.com, b@gmail.com", "a@gmail.com\nBcc: b@gmail.com", "<a@gmail.com>", "a@localhost", "#{"a" * 250}@gmail.com"].each do |email|
-          dmca_request = build(:dmca_request, submitter_email: email)
-
-          assert_equal(false, dmca_request.valid?)
-          assert_equal(["is invalid"], dmca_request.errors[:submitter_email])
-        end
       end
     end
 

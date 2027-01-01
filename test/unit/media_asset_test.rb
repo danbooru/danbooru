@@ -12,6 +12,7 @@ class MediaAssetTest < ActiveSupport::TestCase
       should define_enum_for(:status).with_default(:active)
       should allow_value("jpg").for(:file_ext)
       should_not allow_value("exe").for(:file_ext).with_message("File is not an image or video")
+      should_not allow_value("iuQRl7d7n").for(:file_key).with_message("is the wrong length (should be 12 characters)")
       should validate_comparison_of(:file_size).is_greater_than(0)
       should validate_comparison_of(:image_width).is_greater_than(0)
       should validate_comparison_of(:image_height).is_greater_than(0)
@@ -23,13 +24,6 @@ class MediaAssetTest < ActiveSupport::TestCase
 
         assert_match(/\A[0-9A-Za-z]{12}\z/, asset.file_key)
         assert_not_equal(MediaAsset.generate_file_key, MediaAsset.generate_file_key)
-      end
-
-      should "not be allowed to be the wrong length" do
-        asset = build(:media_asset, file_key: "iuQRl7d7n")
-
-        assert_not(asset.valid?)
-        assert_equal(["File key is the wrong length (should be 12 characters)"], asset.errors.full_messages)
       end
 
       should "not stop assets with old 9-character keys from being updated" do

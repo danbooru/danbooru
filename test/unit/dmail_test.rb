@@ -153,32 +153,19 @@ class DmailTest < ActiveSupport::TestCase
       should_not allow_value(nil).for(:owner)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
 
+      should allow_value("[bur:1]\n[ta:2]\n[ti:3]").for(:body)
+      should_not allow_value("[bur:1]\n[ta:2]\n[ti:3]\n[bur:4]").for(:body).with_message("can't include more than 3 [bur], [ta], or [ti] embeds")
+
+      should allow_value((1..Dmail::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:body)
+      should_not allow_value("#{(1..Dmail::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").for(:body).with_message("can't include more than #{Dmail::MAX_LINKS} links")
+      should_not allow_value("https://www.example.com/#{"a" * 3000}").for(:body).with_message("can't include links longer than 2048 bytes")
+
       should_not allow_values(nil, "no").for(:is_read).with_message("must be true or false")
       should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
 
-      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
-        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
-        assert_equal(true, build(:dmail, body: valid_body).valid?)
-
-        invalid_dmail = build(:dmail, body: "#{valid_body}\n[bur:4]").tap(&:validate)
-        assert_includes(invalid_dmail.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
-      end
-
-      should "not allow more than #{Dmail::MAX_LINKS} links" do
-        valid_body = (1..Dmail::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-        assert_equal(true, build(:dmail, body: valid_body).valid?)
-        assert_equal(true, build(:dmail, from: User.system, body: "#{valid_body} topic #1").valid?)
-
-        invalid_dmail = build(:dmail, body: "#{valid_body} topic #1").tap(&:validate)
-        assert_includes(invalid_dmail.errors[:body], "can't include more than #{Dmail::MAX_LINKS} links")
-      end
-
-      should "not allow links longer than 2048 bytes, except in automated dmails" do
-        body = "https://www.example.com/#{"a" * 3000}"
-        dmail = build(:dmail, body: body).tap(&:validate)
-
-        assert_equal(["can't include links longer than 2048 bytes"], dmail.errors[:body])
-        assert_equal(true, build(:dmail, from: User.system, body: body).valid?)
+      should "not apply the link limits to automated dmails" do
+        assert_equal(true, build(:dmail, from: User.system, body: "#{(1..Dmail::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").valid?)
+        assert_equal(true, build(:dmail, from: User.system, body: "https://www.example.com/#{"a" * 3000}").valid?)
       end
 
       should "not check the number of links when the body is too long" do
