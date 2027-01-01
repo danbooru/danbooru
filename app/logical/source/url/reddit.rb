@@ -137,7 +137,11 @@ module Source
           nil
         end
 
+        @work_id = nil unless @work_id.to_s.match?(/\A[a-z0-9]+\z/)
         @comment_id = nil unless @comment_id.to_s.match?(/\A[a-z0-9]+\z/)
+        @share_id = nil unless @share_id.to_s.match?(/\A[a-zA-Z0-9]+\z/)
+        @subreddit = nil unless @subreddit.to_s.match?(/\A\w[\w.-]*\z/) # https://www.reddit.com/r/reddit.com
+        @username = nil unless @username.to_s.match?(/\A[\w-]+\z/)
       end
 
       def extractor_class

@@ -64,6 +64,11 @@ module Source::Tests::URL
     should parse_url("https://old.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/monolith_soft_2023_brochure_art/jahip48/").into(page_url: "https://www.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/comment/jahip48")
     should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/title/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp/title")
     should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/comment/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp")
+    should parse_url("https://www.reddit.com/r/arknights/comments/foo%20bar").into(work_id: nil, page_url: nil, bad_source?: true)
+    should parse_url("https://www.reddit.com/r/foo%20bar/comments/ttyccp").into(subreddit: nil, page_url: "https://www.reddit.com/comments/ttyccp")
+    should parse_url("https://www.reddit.com/r/reddit.com/comments/6ewgt").into(page_url: "https://www.reddit.com/r/reddit.com/comments/6ewgt")
+    should parse_url("https://www.reddit.com/r/tales/s/foo%20bar").into(share_id: nil, page_url: nil, bad_source?: true)
+    should parse_url("https://www.reddit.com/user/foo%20bar").into(username: nil, profile_url: nil)
     should parse_url("https://www.reddit.com/login").into(page_url: nil)
     should parse_url("https://www.reddit.com/settings").into(page_url: nil)
 
