@@ -107,7 +107,7 @@ group :test do
   gem "mock_redis", "~> 0"
   gem "capybara", "~> 3"
   gem "capybara-playwright-driver", "~> 0.5"
-  gem "playwright-ruby-client", "1.65.1", require: false
+  gem "playwright-ruby-client", "1.66.0", require: false
   gem "vcr", "~> 6", require: false
   gem "webmock", "~> 6", require: false
 end

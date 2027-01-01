@@ -362,7 +362,7 @@ GEM
       ast (~> 2.4.1)
       racc
     pg (1.7.1-x86_64-linux)
-    playwright-ruby-client (1.65.1)
+    playwright-ruby-client (1.66.0)
       base64
       concurrent-ruby (>= 1.1.6)
       mime-types (>= 3.0)
@@ -655,7 +655,7 @@ DEPENDENCIES
   net-sftp (~> 4)
   nokogiri (~> 1)
   pg (~> 1)
-  playwright-ruby-client (= 1.65.1)
+  playwright-ruby-client (= 1.66.0)
   pry-rails (~> 0.3)
   public_suffix (~> 7)
   puma (~> 8)
@@ -840,7 +840,7 @@ CHECKSUMS
   parallel (2.3.1) sha256=3cec4d2f5dadff562e50599f1f36cab8742e14c346bfc6404fbf645369532bca
   parser (3.3.14.0) sha256=62f8f76af7b919425ee2d811880e9dcb8011ab40bfd59970dfb583141697e58f
   pg (1.7.1-x86_64-linux) sha256=38fb454ea0858eb76585c93807bfc4c7660d8edca7f098cdb422368511ba5c2f
-  playwright-ruby-client (1.65.1) sha256=d9fff90797816330df4f9afe2a248cdf935cff995b61a19e80d7d45aefc86833
+  playwright-ruby-client (1.66.0) sha256=11285828fa6f3250d8bbc03b9f9ce3efe67a3881bf02e2253d15cc91c9f68dea
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   prism (2.3.0-x86_64-linux-gnu) sha256=c8773b11d91c60c8dd93d5933fe964cea754b0450dfa968456fa559bb8653839
