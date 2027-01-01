@@ -29,10 +29,6 @@ class UserPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
-  def fix_counts?
-    !user.is_anonymous?
-  end
-
   def can_see_last_logged_in_at?
     user.is_moderator?
   end
@@ -66,7 +62,12 @@ class UserPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_destroy(**_options)
-    { rate: 1.0 / 5.minutes, burst: 5 }
+    if record.id == user.id
+      # Deactivating your own account checks your password, so this limits password guessing.
+      { rate: 1.0 / 5.minutes, burst: 10 }
+    else
+      { action: "users:destroy:other", rate: 1.0 / 5.minutes, burst: 20 } # 12 per hour, 32 in first hour
+    end
   end
 
   def permitted_attributes_for_create

@@ -22,14 +22,28 @@ class RateLimit < ApplicationRecord
     # { key0: keys[0], ..., keyN: keys[N] }
     key_params = keys.map.with_index { |key, i| [:"key#{i}", key] }.to_h
 
-    # (created_at, updated_at, action, keyN, points)
-    values = keys.map.with_index { |_key, i| "(:now, :now, :action, :key#{i}, :limited, :points)" }
+    points = "GREATEST(:minimum_points, :burst - CASE WHEN (SELECT value FROM refused) THEN LEAST(:rate, :cost) ELSE :cost END)"
 
-    # Create or update the limit for each key. If a key doesn't have enough points, charge it 1 second's worth of points
-    # instead of the cost of the call, if that's less, down to a minimum.
+    # (created_at, updated_at, action, keyN, limited, points)
+    values = keys.map.with_index { |_key, i| "(:now, :now, :action, :key#{i}, :limited, #{points})" }
+
+    # Create or update the limit for each key. If any key doesn't have enough points, the action is refused, so charge
+    # every key 1 second's worth of points instead of the cost of the call, if that's less, down to a minimum.
+    #
+    # `refused` doesn't see concurrent updates, so each key's own points are checked again once its row is locked.
     #
     # https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT
     sql = <<~SQL.squish
+      WITH refused AS MATERIALIZED (
+        SELECT EXISTS (
+          SELECT 1
+          FROM rate_limits
+          WHERE
+            rate_limits.action = :action
+            AND rate_limits.key IN (:keys)
+            AND rate_limits.points + :rate * EXTRACT(epoch FROM (:now - rate_limits.updated_at)) < :cost
+        ) AS value
+      )
       INSERT INTO rate_limits (created_at, updated_at, action, key, limited, points)
       VALUES #{values.join(", ")}
       ON CONFLICT (action, key) DO UPDATE SET
@@ -39,14 +53,12 @@ class RateLimit < ApplicationRecord
           :minimum_points,
           LEAST(:burst, rate_limits.points + :rate * EXTRACT(epoch FROM (:now - rate_limits.updated_at))) -
             CASE
-            WHEN rate_limits.points + :rate * EXTRACT(epoch FROM (:now - rate_limits.updated_at)) < :cost THEN LEAST(:rate, :cost)
+            WHEN rate_limits.points + :rate * EXTRACT(epoch FROM (:now - rate_limits.updated_at)) < :cost OR (SELECT value FROM refused) THEN LEAST(:rate, :cost)
             ELSE :cost
             END
         )
       RETURNING *
     SQL
-
-    points = [burst - cost, minimum_points].max
 
     sql_params = {
       now: Time.zone.now,
@@ -54,9 +66,9 @@ class RateLimit < ApplicationRecord
       rate: rate,
       burst: burst,
       cost: cost,
-      points: points,
+      keys: keys,
       minimum_points: minimum_points,
-      limited: points < 0,
+      limited: burst - cost < 0,
       **key_params,
     }
 
