@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class RateLimit < ApplicationRecord
-  scope :expired, -> { where(updated_at: ...1.hour.ago) }
+  # This must be longer than the slowest rate limit takes to refill. Otherwise, limits are reset early.
+  scope :expired, -> { where(updated_at: ...2.hours.ago) }
 
   def self.prune!
     expired.delete_all

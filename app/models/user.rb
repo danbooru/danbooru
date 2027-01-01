@@ -546,7 +546,7 @@ class User < ApplicationRecord
     #
     # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
     def limit_2fa_attempts!
-      RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 30.minutes, burst: 10).limit!
+      RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 10.minutes, burst: 10).limit!
     end
 
     # True if the user can't use the site without enabling 2FA.

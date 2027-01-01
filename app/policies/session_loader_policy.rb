@@ -25,7 +25,7 @@ class SessionLoaderPolicy < ApplicationPolicy
   end
 
   def rate_limit_for_verify_totp(**_options)
-    { rate: 1.0 / 30.minutes, burst: 50 }
+    { rate: 1.0 / 5.minutes, burst: 20 }
   end
 
   alias_method :new?, :create?

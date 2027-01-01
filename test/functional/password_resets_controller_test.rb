@@ -414,6 +414,29 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "be limited to 10 attempts per IP, then 1 per minute" do
+        @user = create(:user)
+        params = { user: { signed_id: @user.generate_token_for(:password_reset), password: "abcdefgh", password_confirmation: "wrong" }}
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        10.times do
+          put password_reset_path, params: params
+          assert_response :success
+        end
+
+        put password_reset_path, params: params
+        assert_response 429
+
+        travel 30.seconds
+        put password_reset_path, params: params
+        assert_response 429
+
+        travel 2.minutes
+        put password_reset_path, params: params
+        assert_response :success
+      end
+
       context "for a user with 2FA enabled" do
         setup do
           @user = create(:user_with_2fa, password: "old_password")
