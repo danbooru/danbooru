@@ -18,7 +18,8 @@ MEDIA_EMBEDS = /\A(comment|dmail|forum_post|wiki_page|wiki_page_version)\./
 DISABLE_MENTIONS = /\Aartist_commentary/
 
 def render(source, dtext)
-  DText.parse(
+  parser = defined?(DTextParser) ? DTextParser : DText # The class was called DText before version 1.14.0.
+  parser.parse(
     dtext,
     inline: source.match?(INLINE),
     media_embeds: source.match?(MEDIA_EMBEDS),
@@ -27,8 +28,8 @@ def render(source, dtext)
     internal_domains: %w[danbooru.donmai.us betabooru.donmai.us safebooru.donmai.us],
     emoji_list: dtext.scan(/:([a-zA-Z0-9_]+):/).flatten.map(&:downcase).uniq, # Treat every `:name:` as a valid emoji.
   ).to_s
-rescue DText::Error => e
-  "#{e.class}: #{e.message}"
+rescue parser::Error => e
+  "Error: #{e.message}"
 end
 
 # Yields each line of the dump, e.g. `{"source":"comment.body","id":1234,"dtext":"See [[touhou]]."}`.

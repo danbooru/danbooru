@@ -31,6 +31,13 @@ class DTextTest < ActiveSupport::TestCase
       end
     end
 
+    context ".parse" do
+      should "raise a DText::Error if the input is invalid" do
+        error = assert_raises(DText::Error) { DText.parse("foo\0bar") }
+        assert_equal("input contains null byte", error.message)
+      end
+    end
+
     context ".parse_html" do
       should "parse the most deeply nested HTML that DText can produce" do
         assert_nothing_raised { format_text("#{"[expand]" * 200}\n#{"*" * 200} a") }

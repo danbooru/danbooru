@@ -15,7 +15,7 @@ bin/rake
 # Usage
 
 ```bash
-ruby -Ilib -rdtext -e 'puts DText.parse("hello world")'
+ruby -Ilib -rdtext -e 'puts DTextParser.parse("hello world")'
 # => <p>hello world</p>
 ```
 
@@ -41,7 +41,7 @@ To build with Clang:
 MAKE="make --environment-overrides" CXX="/usr/bin/clang++" bin/rake
 ```
 
-To count how much work the parser does, build it with `DTEXT_COUNT_WORK=true`. Then `DText.work` returns the work
+To count how much work the parser does, build it with `DTEXT_COUNT_WORK=true`. Then `DTextParser.work` returns the work
 done by the last parse: one unit for each byte the parser reads, including bytes read again after backtracking, plus
 the elements examined by loops in the action code. Unlike timing, the count is exact, so it shows superlinear growth
 even on small inputs. The work per byte should stay the same as the input grows:
@@ -49,7 +49,7 @@ even on small inputs. The work per byte should stay the same as the input grows:
 ```bash
 bin/rake clean
 DTEXT_COUNT_WORK=true bin/rake compile
-ruby -Ilib -rdtext -e '[1000, 2000, 4000, 8000].each { |n| s = "a" + " " * n + "b"; DText.parse(s); p DText.work.fdiv(s.size) }'
+ruby -Ilib -rdtext -e '[1000, 2000, 4000, 8000].each { |n| s = "a" + " " * n + "b"; DTextParser.parse(s); p DTextParser.work.fdiv(s.size) }'
 ```
 
 When you add a loop to the action code whose cost depends on the input, count it with the `DTEXT_WORK` macro in

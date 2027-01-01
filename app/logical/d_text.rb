@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
 require "cgi"
-require "dtext" # Load the C extension.
+require "dtext" # Load the DTextParser class.
 
 # The DText class handles Danbooru's markup language, DText. Parsing DText is
-# handled by the DTextRagel class in the dtext_rb gem.
+# handled by the DTextParser class in the dtext_rb gem.
 #
-# @see https://github.com/evazion/dtext_rb
+# @see lib/dtext_rb/README.md
 # @see https://danbooru.donmai.us/wiki_pages/help:dtext
 class DText
   extend Memoist
+
+  class Error < StandardError; end
 
   DEFAULT_EMOJI_MAP = Danbooru.config.dtext_emojis
   DEFAULT_EMOJI_LIST = DEFAULT_EMOJI_MAP.keys.map(&:downcase)
@@ -983,6 +985,18 @@ class DText
     else
       node.element_children.sum { count_lines(it) }
     end
+  end
+
+  # Parse a string of DText to HTML, without looking up any records in the database.
+  #
+  # @rbs dtext: String? -- The DText input.
+  # @rbs **options: untyped -- Options to pass to `DTextParser.parse`.
+  # @rbs return: String? -- The HTML output.
+  # @raise [DText::Error] If the input isn't valid UTF-8, contains null bytes, or is nested too deeply.
+  def self.parse(dtext, **options)
+    DTextParser.parse(dtext, **options)
+  rescue DTextParser::Error => e
+    raise Error, e.message
   end
 
   # Parse a string of HTML to a document object.

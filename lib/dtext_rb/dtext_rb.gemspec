@@ -4,7 +4,7 @@ require_relative "lib/dtext/version"
 
 Gem::Specification.new do |spec|
   spec.name = "dtext_rb"
-  spec.version = DText::VERSION
+  spec.version = DTextParser::VERSION
   spec.authors = ["r888888888", "evazion"]
   spec.email = ["noizave@gmail.com"]
 
