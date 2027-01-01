@@ -208,24 +208,6 @@ class UserTest < ActiveSupport::TestCase
     end
 
     context "password" do
-      should "be at least 8 characters long for new users" do
-        assert_equal(["Password is too short (minimum is 8 characters)"], build(:user, password: "1234567").tap(&:validate).errors.full_messages)
-        assert_equal(true, build(:user, password: "12345678").valid?)
-      end
-
-      should "be at least 8 characters long when changed" do
-        @user.password = "1234567"
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-      end
-
-      should "not be blank when changed" do
-        @user.password = "   "
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-
-        @user.password = nil
-        assert_equal(["Password is too short (minimum is 8 characters)"], @user.tap(&:validate).errors.full_messages)
-      end
-
       should "not have appeared in a data breach unless insecure passwords are allowed" do
         Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
 
@@ -472,21 +454,6 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
-    context "custom CSS" do
-      should "raise a validation error on invalid custom CSS" do
-        user = build(:user, custom_style: "}}}")
-
-        assert_equal(true, user.invalid?)
-        assert_match(/contains a syntax error/, user.errors[:custom_style].first)
-      end
-
-      should "allow blank CSS" do
-        user = build(:user, custom_style: " ")
-
-        assert_equal(true, user.valid?)
-      end
-    end
-
     context "during validation" do
       subject { build(:user) }
 
@@ -581,21 +548,25 @@ class UserTest < ActiveSupport::TestCase
         should_not allow_value(1).for(:level)
       end
 
+      context "of the password" do
+        should allow_value("12345678").for(:password)
+        should_not allow_value("1234567").for(:password).with_message("is too short (minimum is 8 characters)")
+      end
+
+      context "of an existing user's password" do
+        subject { create(:user) }
+
+        should_not allow_values("1234567", "   ", nil).for(:password).with_message("is too short (minimum is 8 characters)")
+      end
+
       context "of the time zone" do
+        subject { create(:user) }
+
         should allow_value("Pacific Time (US & Canada)").for(:time_zone)
         should allow_value("America/Chicago").for(:time_zone)
 
-        should "reject unknown and blank time zones" do
-          [nil, "", "Unknown Time Zone"].each do |time_zone|
-            assert_equal(false, @user.update(time_zone: time_zone))
-            assert_includes(@user.errors[:time_zone], "must be a recognized time zone. Choose one from the list.")
-          end
-        end
-
-        should "reject time zones longer than 100 characters" do
-          assert_equal(false, @user.update(time_zone: "x" * 101))
-          assert_includes(@user.errors[:time_zone], "is too long (maximum is 100 characters)")
-        end
+        should_not allow_values(nil, "", "Unknown Time Zone").for(:time_zone).with_message("must be a recognized time zone. Choose one from the list.")
+        should_not allow_value("x" * 101).for(:time_zone).with_message("is too long (maximum is 100 characters)")
 
         should "allow unrelated updates when the saved time zone is invalid" do
           @user.update_column(:time_zone, "Unknown Time Zone") # rubocop:disable Rails/SkipsModelValidations -- simulate a value saved before validation
@@ -738,11 +709,12 @@ class UserTest < ActiveSupport::TestCase
         should normalize_attribute(:custom_style).from(" foo bar ").to("foo bar")
         should normalize_attribute(:custom_style).from(" \t\n ").to("")
 
-        should allow_value("").for(:custom_style)
+        should allow_values("", " ").for(:custom_style)
         should allow_value("p { color: blue; }").for(:custom_style)
         should allow_value(".#{"x" * 39_900} { color: blue; }").for(:custom_style)
 
         should_not allow_value(".#{"x" * 40_001} { color: blue; }").for(:custom_style)
+        should_not allow_value("}}}").for(:custom_style).with_message(/contains a syntax error/)
       end
     end
 

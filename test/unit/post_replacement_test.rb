@@ -6,6 +6,7 @@ class PostReplacementTest < ActiveSupport::TestCase
       subject { build(:post_replacement) }
 
       should validate_length_of(:replacement_url).is_at_most(2000)
+      should_not allow_value("foo").for(:replacement_file).with_message("must be a file")
 
       should "not allow files with filenames that aren't valid UTF-8" do
         file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg", original_filename: "a\xFF.jpg".b)
@@ -22,13 +23,6 @@ class PostReplacementTest < ActiveSupport::TestCase
 
         assert_equal(false, replacement.valid?)
         assert_equal(["'a�b.jpg' isn't a valid filename (filenames can't contain control characters)"], replacement.errors[:base])
-      end
-
-      should "not allow replacement files that aren't files" do
-        replacement = build(:post_replacement, replacement_file: "foo")
-
-        assert_equal(false, replacement.valid?)
-        assert_equal(["must be a file"], replacement.errors[:replacement_file])
       end
 
       should "allow replacements without a file" do

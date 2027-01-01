@@ -327,15 +327,6 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(["'foo__bar' cannot contain consecutive underscores"], tag.errors[:name])
     end
 
-    should "not allow tag names ending in a file extension used by routes" do
-      assert_equal(["'foo.json' cannot end with '.json'"], Tag.new(name: "foo.json").tap(&:validate).errors[:name])
-      assert_equal(["'foo.xml' cannot end with '.xml'"], Tag.new(name: "foo.xml").tap(&:validate).errors[:name])
-      assert_equal(["'foo.html' cannot end with '.html'"], Tag.new(name: "foo.html").tap(&:validate).errors[:name])
-      assert_equal(["'foo.html' cannot end with '.html'"], Tag.new(name: "FOO.HTML").tap(&:validate).errors[:name])
-      assert_equal([], Tag.new(name: "foo.html5").tap(&:validate).errors[:name])
-      assert_equal([], Tag.new(name: "foo.jpg").tap(&:validate).errors[:name])
-    end
-
     should "parse tag names into words" do
       assert_equal(%w[very long hair], Tag.new(name: "very_long_hair").words)
 
@@ -459,6 +450,11 @@ class TagTest < ActiveSupport::TestCase
         should_not allow_value("foo)(").for(:name).on(:create)
         should_not allow_value("foo(()").for(:name).on(:create)
         should_not allow_value("foo())").for(:name).on(:create)
+
+        should_not allow_value("foo.json").for(:name).on(:create).with_message("'foo.json' cannot end with '.json'")
+        should_not allow_value("foo.xml").for(:name).on(:create).with_message("'foo.xml' cannot end with '.xml'")
+        should_not allow_values("foo.html", "FOO.HTML").for(:name).on(:create).with_message("'foo.html' cannot end with '.html'")
+        should allow_values("foo.html5", "foo.jpg").for(:name).on(:create)
 
         metatags = PostQueryBuilder::METATAGS + TagCategory.mapping.keys
         metatags.each do |metatag|

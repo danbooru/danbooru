@@ -124,6 +124,7 @@ class UploadTest < ActiveSupport::TestCase
       should_not allow_value("https://<img src=x onerror=alert(1)>").for(:source)
       should_not allow_value('https://a"><svg/onload=alert(1)>').for(:source)
       should allow_value("https://example.com/image.jpg").for(:source)
+      should_not allow_value({ "0" => "foo" }).for(:files).with_message("must be a file")
 
       should "limit the length of blank URLs on file uploads" do
         file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
@@ -160,13 +161,6 @@ class UploadTest < ActiveSupport::TestCase
 
         assert_equal(false, upload.valid?)
         assert_equal(["'a\uFFFDb\uFFFDc\uFFFD.jpg' isn't a valid filename (filenames can't contain control characters)"], upload.errors[:base])
-      end
-
-      should "not allow files that aren't files" do
-        upload = build(:upload, source: nil, files: { "0" => "foo" })
-
-        assert_equal(false, upload.valid?)
-        assert_equal(["must be a file"], upload.errors[:files])
       end
     end
   end

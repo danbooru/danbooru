@@ -1825,13 +1825,6 @@ class PostTest < ActiveSupport::TestCase
             assert_equal(14_901_720, @post.pixiv_id)
           end
 
-          should "validate the max source length" do
-            @post.update(source: "X" * 1201)
-
-            assert_equal(false, @post.valid?)
-            assert_equal(["is too long (maximum is 1200 characters)"], @post.errors[:source])
-          end
-
           should "validate the maximum number of tags" do
             stub_const(Post, :MAX_TAG_COUNT, 3) do
               @post.update(tag_string: "a b c d")
@@ -2679,6 +2672,10 @@ class PostTest < ActiveSupport::TestCase
     subject { create(:post) }
 
     should_not allow_values(nil, "no", "not").for(:has_embedded_notes).with_message("must be true or false")
+    should_not allow_value("X" * 1201).for(:source).with_message("is too long (maximum is 1200 characters)")
+
+    should allow_values("g", "s", "q", "e").for(:rating)
+    should_not allow_values("S", "safe", "derp").for(:rating).with_message("must be G, S, Q, or E")
 
     context "of a valid tag" do
       setup do
@@ -2834,25 +2831,6 @@ class PostTest < ActiveSupport::TestCase
         end
 
         assert_equal("tag1 tag2 tag3 tag4", @post.reload.tag_string)
-      end
-    end
-
-    context "A post" do
-      setup { @post = create(:post) }
-      subject { @post }
-
-      should "not allow values S, safe, derp" do
-        ["S", "safe", "derp"].each do |rating|
-          subject.rating = rating
-          assert(subject.invalid?)
-        end
-      end
-
-      should "allow values g, s, q, e" do
-        ["g", "s", "q", "e"].each do |rating|
-          subject.rating = rating
-          assert(subject.valid?)
-        end
       end
     end
   end

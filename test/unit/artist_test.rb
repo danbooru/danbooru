@@ -188,12 +188,6 @@ class ArtistTest < ActiveSupport::TestCase
       assert_equal(["http://aaa.com", "http://rembrandt.com/test.jpg"], artist.reload.urls.map(&:to_s).sort)
     end
 
-    should "not allow invalid urls" do
-      artist = build(:artist, url_string: "blah")
-      assert_equal(false, artist.valid?)
-      assert_includes(artist.errors["urls.url"], "'blah' is not a valid URL")
-    end
-
     should "allow fixing invalid urls" do
       artist = build(:artist)
       artist.urls << build(:artist_url, url: "www.example.com")
@@ -426,17 +420,13 @@ class ArtistTest < ActiveSupport::TestCase
       end
 
       context "of the URLs" do
-        should "allow valid URLs" do
-          assert_equal(true, build(:artist, url_string: "https://example.com").valid?)
-          assert_equal(true, build(:artist, url_string: "http://example.com/#{"x" * 280}").valid?)
-          assert_equal(true, build(:artist, url_string: 150.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
-        end
+        should allow_value("https://example.com").for(:url_string).against(:"urls.url")
+        should allow_value("http://example.com/#{"x" * 280}").for(:url_string).against(:"urls.url")
+        should allow_value(150.times.map { |n| "https://example.com/#{n}" }.join(" ")).for(:url_string).against(:urls)
 
-        should "not allow invalid URLs" do
-          assert_equal(false, build(:artist, url_string: "invalid").valid?)
-          assert_equal(false, build(:artist, url_string: "http://example.com/#{"x" * 300}").valid?)
-          assert_equal(false, build(:artist, url_string: 151.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
-        end
+        should_not allow_value("blah").for(:url_string).with_message("'blah' is not a valid URL", against: :"urls.url")
+        should_not allow_value("http://example.com/#{"x" * 300}").for(:url_string).with_message(/is too long \(maximum is 300 characters\)/, against: :"urls.url")
+        should_not allow_value(151.times.map { |n| "https://example.com/#{n}" }.join(" ")).for(:url_string).with_message("can't have more than 150 URLs", against: :urls)
       end
     end
 

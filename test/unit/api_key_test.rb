@@ -16,35 +16,20 @@ class ApiKeyTest < ActiveSupport::TestCase
         should allow_value([]).for(:permissions)
         should allow_value(["posts:index"]).for(:permissions)
         should allow_value(["posts:index", "posts:show"]).for(:permissions)
+        should allow_value(ApiKey.permissions_list).for(:permissions)
 
         should_not allow_value(["blah"]).for(:permissions)
         should_not allow_value(["posts:blah"]).for(:permissions)
         should_not allow_value(["blah:index"]).for(:permissions)
         should_not allow_value(["api_keys:create"]).for(:permissions)
-
-        should "allow every permission" do
-          assert_equal(true, build(:api_key, permissions: ApiKey.permissions_list).valid?)
-        end
+        should_not allow_value(100.times.map { "#{it}x" }).for(:permissions).with_message("has 100 invalid permissions")
+        should_not allow_value(["x" * 1000]).for(:permissions).with_message("can't allow invalid permission '#{"x" * 97}...'")
 
         should "list each invalid permission when there are only a few" do
           api_key = build(:api_key, permissions: ApiKey.permissions_list + %w[a b c d e])
 
           assert_equal(false, api_key.valid?)
           assert_equal(%w[a b c d e].map { "can't allow invalid permission '#{it}'" }, api_key.errors[:permissions])
-        end
-
-        should "not list each invalid permission when there are many" do
-          api_key = build(:api_key, permissions: 100.times.map { "#{it}x" })
-
-          assert_equal(false, api_key.valid?)
-          assert_equal(["has 100 invalid permissions"], api_key.errors[:permissions])
-        end
-
-        should "truncate long invalid permissions in the error message" do
-          api_key = build(:api_key, permissions: ["x" * 1000])
-
-          assert_equal(false, api_key.valid?)
-          assert_equal(["can't allow invalid permission '#{"x" * 97}...'"], api_key.errors[:permissions])
         end
       end
 

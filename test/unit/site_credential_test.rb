@@ -14,6 +14,10 @@ class SiteCredentialTest < ActiveSupport::TestCase
       should_not allow_value("bogus").for(:site)
 
       should_not allow_values(nil, "no").for(:is_enabled).with_message("must be true or false")
+
+      should_not allow_value({ phpsessid: ["foo"] }).for(:credential).with_message("phpsessid must be a string")
+      should_not allow_value({ password: "foo" }).for(:credential).with_message("must include phpsessid")
+      should_not allow_value({ phpsessid: "foo", password: "foo" }).for(:credential).with_message("contains unrecognized field 'password'")
     end
 
     should "be enabled and public by default" do
@@ -42,20 +46,6 @@ class SiteCredentialTest < ActiveSupport::TestCase
       @credential.reload.error!(:rate_limited, rate_limit: { TweetDetail: { remaining: 0 }})
 
       assert_equal({ "rate_limit" => { "TweetDetail" => { "remaining" => 0, "limit" => 300 }}}, @credential.reload.metadata)
-    end
-
-    should "not allow a credential that isn't a string" do
-      credential = build(:site_credential, site: "Pixiv", credential: { phpsessid: ["foo"] })
-
-      assert_not(credential.valid?)
-      assert_equal(["phpsessid must be a string"], credential.errors[:credential])
-    end
-
-    should "not allow missing or unrecognized fields" do
-      credential = build(:site_credential, site: "Pixiv", credential: { password: "foo" })
-
-      assert_not(credential.valid?)
-      assert_equal(["must include phpsessid", "contains unrecognized field 'password'"], credential.errors[:credential])
     end
   end
 
