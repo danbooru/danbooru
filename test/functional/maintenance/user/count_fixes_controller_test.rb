@@ -35,6 +35,11 @@ module Maintenance
             assert_equal(0, @user.note_update_count)
           end
 
+          should "be rate limited" do
+            post_auth maintenance_user_count_fixes_path, @user
+            assert_rate_limit("count_fixes:create", per_minute: 1, burst: 10)
+          end
+
           should "not allow anonymous users" do
             post maintenance_user_count_fixes_path
             assert_response 403

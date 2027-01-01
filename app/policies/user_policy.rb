@@ -29,10 +29,6 @@ class UserPolicy < ApplicationPolicy
     user.is_moderator?
   end
 
-  def fix_counts?
-    !user.is_anonymous?
-  end
-
   def can_see_last_logged_in_at?
     user.is_moderator?
   end
