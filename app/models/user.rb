@@ -998,7 +998,7 @@ class User < ApplicationRecord
 
     def login_new_user
       if request.present?
-        SessionLoader.new(request).login_user(self, :user_creation)
+        UserLogin.new(request).login_user(self, :user_creation)
       end
     end
   end

@@ -75,7 +75,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not keep a password confirmation from before the login" do
-        SessionLoaderPolicy.any_instance.stubs(:reauthenticate?).returns(true)
+        UserLoginPolicy.any_instance.stubs(:reauthenticate?).returns(true)
         post reauthenticate_session_path(format: :json), params: { session: { password: "password" }}, headers: api_key_headers(@user)
         assert_not_nil(session[:last_authenticated_at])
 

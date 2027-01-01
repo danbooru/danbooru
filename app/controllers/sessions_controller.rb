@@ -5,7 +5,7 @@ class SessionsController < ApplicationController
 
   verify_captcha only: :create
   skip_before_action :require_2fa, :redirect_if_name_invalid?, only: [:confirm_password, :reauthenticate, :destroy, :logout]
-  skip_before_action :ip_ban_check, only: [:create, :verify_totp] # Moderators can log in from IP banned addresses; checked in SessionLoader.
+  skip_before_action :ip_ban_check, only: [:create, :verify_totp] # Moderators can log in from IP banned addresses; checked in UserLogin.
   after_action :no_store
 
   rescue_from ActiveSupport::MessageVerifier::InvalidSignature do
@@ -13,14 +13,14 @@ class SessionsController < ApplicationController
   end
 
   def new
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
     respond_with(@session)
   end
 
   # Verify the user's password and either log them in, or show them the 2FA page if they have 2FA enabled.
   def create
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     @user = @session.login(params.dig(:session, :name), params.dig(:session, :password))
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
@@ -36,14 +36,14 @@ class SessionsController < ApplicationController
   # Ask for the user's password before sensitive actions.
   def confirm_password
     @user = current_user
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
   end
 
   # Verify the user's password and 2FA code before sensitive actions.
   def reauthenticate
     @user = current_user
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
     if @session.reauthenticate(@user, params.dig(:session, :password), params.dig(:session, :verification_code))
@@ -58,7 +58,7 @@ class SessionsController < ApplicationController
     totp = params.expect(totp: [:user_id, :code, :url])
     @user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
     @url = local_path(totp[:url]) || root_path
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
 
     if @session.verify_totp!(@user, totp[:code])
       redirect_to @url
@@ -71,14 +71,14 @@ class SessionsController < ApplicationController
   end
 
   def destroy
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     @session.logout(current_user)
     response.headers["Clear-Site-Data"] = '"cache"'
     redirect_to root_path, notice: "You are now logged out", status: 303
   end
 
   def logout
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(request)
     render layout: "blank"
   end
 end
