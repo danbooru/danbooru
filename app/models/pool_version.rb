@@ -22,9 +22,6 @@ class PoolVersion < ApplicationRecord
     end
 
     def for_post_id(post_id)
-      # The post ID columns are integer arrays, so IDs that don't fit in an integer can't match anything.
-      return none unless post_id.between?(-(2**31), (2**31) - 1)
-
       where_array_includes_any(:added_post_ids, [post_id]).or(where_array_includes_any(:removed_post_ids, [post_id]))
     end
 

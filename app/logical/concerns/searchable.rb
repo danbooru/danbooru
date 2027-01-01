@@ -1102,6 +1102,8 @@ module Searchable
   # varchar[] column. Cast the array instead of the column so that indexes on the column can be used.
   #: (untyped attr, Array[untyped] array) -> Arel::Nodes::SqlLiteral
   def sql_array_for(attr, array)
+    array = clamp_to_column_range(array, attr)
+
     if has_attribute?(attr) && column_for_attribute(attr).sql_type == "character varying"
       Arel.sql("#{sql_array(array)}::character varying[]")
     else
