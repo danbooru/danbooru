@@ -1167,7 +1167,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to User.last
         assert_equal("xxx", User.last.name)
         assert_equal(User::Levels::MEMBER, User.last.level)
-        assert_equal(User.last, User.last.authenticate_password("xxxxxxx1"))
+        assert_equal(true, User.last.authenticate_password("xxxxxxx1"))
         assert_nil(User.last.email_address)
         assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))
         assert_no_enqueued_jobs
@@ -1190,7 +1190,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to User.last
         assert_equal("xxx", User.last.name)
-        assert_equal(User.last, User.last.authenticate_password("xxxxxxx1"))
+        assert_equal(true, User.last.authenticate_password("xxxxxxx1"))
         assert_equal("webmaster@danbooru.donmai.us", User.last.email_address.address)
         assert_equal(false, User.last.email_address.is_verified?)
         assert_equal(true, User.last.user_events.user_creation.exists?(login_session_id: User.last.login_sessions.last.login_id))

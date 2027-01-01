@@ -423,7 +423,7 @@ class User < ApplicationRecord
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
 
-    # @rbs return: User | bool -- Return the user if the password is correct, or false if it isn't.
+    # @rbs return: bool -- True if the password is correct and the user is allowed to log in with it.
     def authenticate_password(password)
       if is_anonymous?
         # Hash the password anyway, so failed logins for nonexistent accounts take the same time as real ones.
@@ -431,7 +431,7 @@ class User < ApplicationRecord
         false
       else
         password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
-        !is_deleted? && !is_system? && password_correct && self
+        password_correct && !is_deleted? && !is_system?
       end
     end
   end

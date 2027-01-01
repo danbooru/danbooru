@@ -161,7 +161,7 @@ class UserTest < ActiveSupport::TestCase
     end
 
     should "authenticate password" do
-      assert_equal(@user, @user.authenticate_password("password"))
+      assert_equal(true, @user.authenticate_password("password"))
       assert_equal(false, @user.authenticate_password("password2"))
     end
 
@@ -220,7 +220,7 @@ class UserTest < ActiveSupport::TestCase
         @user.update_columns(bcrypt_password_hash: BCrypt::Password.create(@user.hash_password("12345"))) # rubocop:disable Rails/SkipsModelValidations
         @user.reload
 
-        assert_equal(@user, @user.authenticate_password("12345"))
+        assert_equal(true, @user.authenticate_password("12345"))
         assert_equal(true, @user.update(comment_threshold: -10))
       end
     end
