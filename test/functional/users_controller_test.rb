@@ -596,6 +596,22 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.reload.is_deleted?)
       end
 
+      should "rate limit superadmins deactivating other accounts separately from their own" do
+        superadmin = create(:superadmin)
+        login_as(superadmin, reauthenticate: true)
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+        create(:rate_limit, action: "users:destroy", key: superadmin.cache_key, points: 0)
+
+        delete user_path(superadmin), params: { user: { password: "wrong" }}
+        assert_response 429
+
+        delete user_path(@user)
+        assert_redirected_to posts_path
+        assert_rate_limit("users:destroy:other", per_minute: 0.2, burst: 20)
+        assert_equal(true, @user.reload.is_deleted?)
+      end
+
       should "keep post scores, favorite counts, and the unread dmail count right" do
         user = create(:gold_user, enable_private_favorites: true)
         favorited = create(:post)
