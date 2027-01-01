@@ -175,6 +175,10 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(other_names_match: "初音ミク").with { @miku }
       should respond_to_search(other_names_match: "初*").with { @miku }
       should respond_to_search(other_names_match: ["初*"]).with { @miku }
+      should respond_to_search(other_names_match: ["初*", "foo"]).with { @miku }
+      should respond_to_search(other_names_match: ["foo*", "初音ミク"]).with { @miku }
+      should respond_to_search(other_names_match: ["foo*", "初*"]).with { @miku }
+      should respond_to_search(other_names_match: ["foo*", "＊"]).with { [] }
       should respond_to_search(other_names_present: "true").with { @miku }
       should respond_to_search(other_names_present: "false").with { [@picasso, @vocaloid, @deleted, @tagme] }
 

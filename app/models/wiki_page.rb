@@ -67,12 +67,14 @@ class WikiPage < ApplicationRecord
     end
 
     def other_names_match(names)
-      if names.one? && names.sole.include?("*")
-        subquery = WikiPage.from("unnest(other_names) AS other_name").where_ilike(Arel.sql("other_name"), normalize_other_name(names.sole))
-        where(id: subquery)
-      else
-        other_names_include(names)
-      end
+      wildcards, names = names.partition { it.include?("*") }
+      return other_names_include(names) if wildcards.empty?
+
+      other_names = WikiPage.from("unnest(other_names) AS other_name")
+      matches = wildcards.map { other_names.where_ilike(Arel.sql("other_name"), normalize_other_name(it)) }.reduce(:or)
+
+      # Find the exact names in a subquery, because Postgres can't use the index for them directly inside the OR.
+      where(id: matches).or(where(id: other_names_include(names)))
     end
 
     def default_order
