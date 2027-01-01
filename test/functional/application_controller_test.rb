@@ -47,6 +47,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_equal("The Client-IP, Forwarded, and X-Forwarded-For headers don't match", response.parsed_body["message"])
     end
 
+    should "say that the IP headers don't match when reporting a CSP violation as HTML" do
+      post "/csp_reports", params: "{}", headers: { "Content-Type": "application/csp-report", "Accept": "text/html", "Client-IP": "1.1.1.1", "X-Forwarded-For": "2.2.2.2" }
+
+      assert_response 400
+      assert_select "#page", count: 1
+      assert_match(/The Client-IP, Forwarded, and X-Forwarded-For headers don&#39;t match/, response.body)
+    end
+
     should "return 200 OK for a POST request overridden to be a GET request" do
       post root_path, headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json", "X-Http-Method-Override": "GET" }, env: { RAW_POST_DATA: "tags=touhou" }
 
@@ -59,6 +67,31 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
       assert_response 200
       assert_select "a.paginator-next[href=?]", tags_path(limit: 1, page: 2)
+    end
+
+    should "update a record with a POST request overridden to be a PUT request" do
+      user = create(:user)
+      api_key = create(:api_key, user: user)
+      post = create(:post, rating: "g")
+
+      post post_path(post, format: :json, login: user.name, api_key: api_key.key), params: { _method: "PUT", post: { rating: "s" }}
+      assert_response :success
+      assert_equal("s", post.reload.rating)
+
+      post post_path(post, format: :json, login: user.name, api_key: api_key.key), params: { post: { rating: "q" }}, headers: { "X-HTTP-Method-Override": "PUT" }
+      assert_response :success
+      assert_equal("q", post.reload.rating)
+    end
+
+    should "not treat a GET request as another method" do
+      user = create(:user)
+      api_key = create(:api_key, user: user)
+      comment = create(:comment, creator: user)
+
+      get comment_path(comment, format: :json, _method: "DELETE", login: user.name, api_key: api_key.key)
+      assert_response :success
+      assert_equal(comment.id, response.parsed_body["id"])
+      assert_equal(false, comment.reload.is_deleted?)
     end
 
     should "return 422 for search params with the wrong type" do
@@ -264,6 +297,28 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
+    context "for a param name that isn't valid UTF-8" do
+      setup do
+        # Filter params like in production. Otherwise the filter is only set once another test loads an encrypted model.
+        @filter = Rails.application.env_config["action_dispatch.parameter_filter"]
+        Rails.application.env_config["action_dispatch.parameter_filter"] = [:password]
+      end
+
+      teardown do
+        Rails.application.env_config["action_dispatch.parameter_filter"] = @filter
+      end
+
+      should "return 400 in a query string" do
+        get "/posts.json?%FF=1"
+        assert_response 400
+      end
+
+      should "return 400 in a urlencoded form" do
+        post "/wiki_pages.json", params: "wiki_page[title]=test&%FF=1"
+        assert_response 400
+      end
+    end
+
     should "return 401 for basic auth credentials that aren't valid UTF-8" do
       get posts_path, headers: { Authorization: ActionController::HttpAuthentication::Basic.encode_credentials("a\xFF", "x") }, as: :json
       assert_response 401
@@ -348,6 +403,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 400
         assert_match(/Error occurred while parsing request parameters/, response.body)
+      end
+
+      should "return 400 Bad Request for a blank body or a NaN value" do
+        post comments_path(format: :json), params: " ", headers: { "Content-Type" => "application/json" }
+        assert_response 400
+
+        post comments_path(format: :json), params: '{"a":NaN}', headers: { "Content-Type" => "application/json" }
+        assert_response 400
       end
 
       should "return 400 Bad Request for a param name that isn't valid UTF-8" do
@@ -798,6 +861,14 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_equal("#{"👨‍👩‍👧" * 27}...", flash[:notice])
       end
+
+      should "truncate a notice in a JS response before it's converted to HTML" do
+        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["<" * 5000])
+        comment = as(create(:user)) { create(:comment) }
+        post_auth moderation_reports_path, create(:user), params: { moderation_report: { model_type: "Comment", model_id: comment.id, reason: "" }}, xhr: true
+
+        assert_js_notice(:error, "#{"<" * 497}...")
+      end
     end
 
     context "when a user has an invalid username" do
@@ -898,6 +969,19 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
             put user_path(@user), headers: { HTTP_AUTHORIZATION: basic_auth_string }, params: { user: { enable_safe_mode: "true" }}, as: :json
             assert_response :success
           end
+        end
+
+        should "return a 401 error when the Accept header is an unknown type" do
+          authorization = "Basic #{::Base64.strict_encode64("#{@user.name}:#{@api_key.key}")}"
+
+          get posts_path, headers: { Authorization: authorization, Accept: "application/json" }
+          assert_response :success
+          assert_equal(1, @api_key.reload.uses)
+
+          get posts_path, headers: { Authorization: authorization, Accept: "application/foo" }
+          assert_response 401
+          assert_match(/API keys can only be used in JSON, XML, or Atom requests/, response.body)
+          assert_equal(1, @api_key.reload.uses)
         end
       end
 
@@ -1288,6 +1372,15 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
         assert_response :redirect
         assert_match(%r{\Ahttp://www\.example\.com/tags\?}, response.location)
       end
+
+      should "keep params named like URL options in the query string when removing blank search params" do
+        get "/tags?search[name_matches]=&host=evil.com&protocol=javascript&script_name=/x&only_path=false"
+        assert_response :redirect
+
+        uri = Addressable::URI.parse(response.location)
+        assert_equal("http://www.example.com/tags", uri.omit(:query).to_s)
+        assert_equal({ "host" => "evil.com", "protocol" => "javascript", "script_name" => "/x", "only_path" => "false" }, uri.query_values)
+      end
     end
 
     context "when the api limit is exceeded" do
@@ -1496,6 +1589,19 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       get tags_path(search: { name: "touhou", wiki_page: { title: "" }}), as: :json
 
       assert_redirected_to tags_path(search: { name: "touhou" })
+    end
+
+    should "keep the API key and other params when removing blank `search` params from the URL" do
+      api_key = create(:api_key)
+      tag = create(:tag, name: "aaa")
+      create(:tag, name: "bbb")
+
+      get tags_path(format: :json, search: { name: "aaa", category: "" }, only: "id", login: api_key.user.name, api_key: api_key.key)
+      assert_response :redirect
+      follow_redirect!
+      assert_response :success
+      assert_equal([{ "id" => tag.id }], response.parsed_body)
+      assert_equal(2, api_key.reload.uses)
     end
 
     should "allow API requests from other sites" do
