@@ -292,7 +292,7 @@ class Artist < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, any_other_name_like: :string, any_name_matches: :string, any_name_or_url_matches: :string, url_matches: [:string])
+      parsed = parse_search_params!(params, any_other_name_like: :string, any_name_matches: :string, any_name_or_url_matches: :string, url_matches: [:string], url_count: :expression)
 
       if parsed[:any_other_name_like]
         q = q.any_other_name_like(parsed[:any_other_name_like])
@@ -310,8 +310,8 @@ class Artist < ApplicationRecord
         q = q.urls_match(parsed[:url_matches])
       end
 
-      if params[:url_count].present?
-        q = q.with_url_count.where_numeric_matches(arel_table[:url_count], params[:url_count])
+      if parsed[:url_count]
+        q = q.with_url_count.where_numeric_matches(arel_table[:url_count], parsed[:url_count])
       end
 
       case params[:order]

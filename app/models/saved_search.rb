@@ -127,9 +127,10 @@ class SavedSearch < ApplicationRecord
     class_methods do
       def search(params, current_user)
         q = search_attributes(params, current_user: current_user)
+        parsed = parse_search_params!(params, label: :string)
 
-        if params[:label]
-          q = q.labeled(params[:label])
+        if parsed[:label]
+          q = q.labeled(parsed[:label])
         end
 
         case params[:order]

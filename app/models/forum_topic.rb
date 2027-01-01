@@ -79,7 +79,7 @@ class ForumTopic < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, is_private: :boolean, is_read: :boolean, is_ignored: :boolean)
+      parsed = parse_search_params!(params, status: :string, is_private: :boolean, is_read: :boolean, is_ignored: :boolean)
 
       if parsed[:is_private] == true
         q = q.private_only
@@ -87,7 +87,7 @@ class ForumTopic < ApplicationRecord
         q = q.public_only
       end
 
-      case params[:status]
+      case parsed[:status]
       when "pending"
         q = q.pending
       when "approved"

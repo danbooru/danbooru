@@ -267,22 +267,20 @@ class MediaAsset < ApplicationRecord
 
       def search(params, current_user)
         q = search_attributes(params, current_user: current_user)
+        parsed = parse_search_params!(params, metadata: :hash, ai_tags_match: :string, min_score: :integer, is_posted: :boolean)
 
-        if params[:metadata].present?
-          q = q.joins(:media_metadata).merge(MediaMetadata.search({ metadata: params[:metadata] }, current_user))
+        if parsed[:metadata]
+          q = q.joins(:media_metadata).merge(MediaMetadata.search({ metadata: parsed[:metadata] }, current_user))
         end
 
-        if params[:ai_tags_match].present?
-          min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
-          q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
+        if parsed[:ai_tags_match]
+          q = q.ai_tags_match(parsed[:ai_tags_match], score_range: ((parsed[:min_score] || 50)..), current_user: current_user)
         end
 
-        is_posted = parse_search_params!(params, is_posted: :boolean)[:is_posted]
-
-        if is_posted == true
+        if parsed[:is_posted] == true
           # q = q.where.associated(:post)
           q = q.where(Post.where("posts.md5 = media_assets.md5").arel.exists)
-        elsif is_posted == false
+        elsif parsed[:is_posted] == false
           # q = q.where.missing(:post)
           q = q.where.not(Post.where("posts.md5 = media_assets.md5").arel.exists)
         end

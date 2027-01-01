@@ -46,13 +46,14 @@ class TagImplication < TagRelationship
     class_methods do
       def search(params, current_user)
         q = super
+        parsed = parse_search_params!(params, implied_from: [:string, { split: false }], implied_to: [:string, { split: false }])
 
-        if params[:implied_from].present?
-          q = q.where(id: ancestors_of(params[:implied_from]).select(:id))
+        if parsed[:implied_from]
+          q = q.where(id: ancestors_of(parsed[:implied_from]).select(:id))
         end
 
-        if params[:implied_to].present?
-          q = q.where(id: descendants_of(params[:implied_to]).select(:id))
+        if parsed[:implied_to]
+          q = q.where(id: descendants_of(parsed[:implied_to]).select(:id))
         end
 
         q

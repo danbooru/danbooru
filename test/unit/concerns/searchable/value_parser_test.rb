@@ -201,6 +201,8 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_equal(["a b", "c"], Searchable::ValueParser.parse_param(["a b", "c"], [:string, { split: "," }]))
       assert_equal(["a b,c"], Searchable::ValueParser.parse_param("a b,c", [:string, { split: false }]))
       assert_equal(["a", "b"], Searchable::ValueParser.parse_param("a|B", [:enum, { split: ->(string) { string.split("|") }}]))
+      assert_equal(["a", "b"], Searchable::ValueParser.parse_param(["", "a", " ", "B"], [:enum]))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param([""], [:enum]) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(",", [:string, { split: "," }]) }
       assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("a,b,c", [:string, { split: "," }], max_items: 2) }
     end

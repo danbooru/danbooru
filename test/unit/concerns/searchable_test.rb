@@ -439,6 +439,43 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { PostFlag.search({ status_not: "," }, User.anonymous).load }
       end
 
+      should "raise a search error for params handled by the model" do
+        assert_raises(Searchable::SearchError) { Artist.search({ url_count: ["1"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { BulkUpdateRequest.search({ score: ["1"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ name_contains: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ForumTopic.search({ status: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ metadata: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ ai_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ min_score: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ModerationReport.search({ recipient_id: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ModerationReport.search({ recipient_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ name_contains: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ post_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ linked_to: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ not_linked_to: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ category: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ tags: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ uploader_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostApproval.search({ post_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ category: ["normal"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { SavedSearch.search({ label: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_normalize: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_or_alias_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ antecedent_name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ consequent_name_matches: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagImplication.search({ implied_from: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagImplication.search({ implied_to: { a: 1 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagVersion.search({ name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Upload.search({ ai_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Upload.search({ min_score: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserNameChangeRequest.search({ old_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserNameChangeRequest.search({ new_name: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { WikiPage.search({ title_normalize: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { WikiPage.search({ linked_to: false }, User.anonymous).load }
+      end
+
       should "raise a search error for nested lists and hashes" do
         assert_raises(Searchable::SearchError) { Post.search({ source_like: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source: [["a1"]] }, User.anonymous).load }
@@ -456,14 +493,17 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ source_like: [] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ is_deleted: [] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ uploader: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ tags: [] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { PostFlag.search({ status: [] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any_array: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: [] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Comment.search({ post: { id: [] }}, User.anonymous).load }
       end
 
       should "raise a search error for empty hashes, except in nested searches" do
         assert_raises(Searchable::SearchError) { Post.search({ id: {}}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source: {}}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: {}}, User.anonymous).load }
 
         assert_search_equals([@p3, @p2, @p1], uploader: {})
         assert_search_equals([@p3, @p2, @p1], uploader: ActionController::Parameters.new)
@@ -638,6 +678,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@pf1, status: "pending")
         assert_search_equals(@pf1, status: "pending,blah")
         assert_search_equals(@pf1, status: ["Pending", "blah"])
+        assert_search_equals(@pf1, status: ["", "Pending"])
         assert_search_equals(@pf1, status: "pending blah")
         assert_search_equals(@pf1, status: "pending\u3000blah")
         assert_search_equals(@pf1, status: "Pending")

@@ -53,24 +53,25 @@ class Pool < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, post_tags_match: :string, name_contains: :string, linked_to: :string, not_linked_to: :string, category: :string)
 
-      if params[:post_tags_match]
-        q = q.post_tags_match(params[:post_tags_match])
+      if parsed[:post_tags_match]
+        q = q.post_tags_match(parsed[:post_tags_match])
       end
 
-      if params[:name_contains].present?
-        q = q.name_contains(params[:name_contains])
+      if parsed[:name_contains]
+        q = q.name_contains(parsed[:name_contains])
       end
 
-      if params[:linked_to].present?
-        q = q.linked_to(params[:linked_to])
+      if parsed[:linked_to]
+        q = q.linked_to(parsed[:linked_to])
       end
 
-      if params[:not_linked_to].present?
-        q = q.not_linked_to(params[:not_linked_to])
+      if parsed[:not_linked_to]
+        q = q.not_linked_to(parsed[:not_linked_to])
       end
 
-      case params[:category]
+      case parsed[:category]
       when "series"
         q = q.series
       when "collection"

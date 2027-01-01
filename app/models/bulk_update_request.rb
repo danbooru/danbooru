@@ -50,7 +50,7 @@ class BulkUpdateRequest < ApplicationRecord
   module SearchMethods
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, status: [:enum], can_approve: :boolean)
+      parsed = parse_search_params!(params, status: [:enum], can_approve: :boolean, score: :expression)
       can_approve = parsed[:can_approve]
 
       if parsed[:status]
@@ -68,12 +68,12 @@ class BulkUpdateRequest < ApplicationRecord
 
       params[:order] ||= "status_desc"
 
-      if params[:score].present? || params[:order].in?(%w[score score_desc score_asc])
+      if parsed[:score] || params[:order].in?(%w[score score_desc score_asc])
         q = q.with_score
       end
 
-      if params[:score].present?
-        q = q.where_numeric_matches(arel_table[:score], params[:score])
+      if parsed[:score]
+        q = q.where_numeric_matches(arel_table[:score], parsed[:score])
       end
 
       case params[:order]

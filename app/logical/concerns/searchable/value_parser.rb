@@ -97,7 +97,8 @@ class Searchable::ValueParser
   #   * :expression, a string like `>5` or `1,2,3` to be parsed later with `parse`.
   #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
   #     unless it's a list of strings. Use `split:` to split on another separator or with a proc, or `split: false` to
-  #     treat a string as a single item.
+  #     treat a string as a single item. Blank names are ignored in arrays of enums, like `["", "active"]` from a
+  #     multi-select.
   #   * A comparison like `{ gt: :integer }` (see `parse_comparison`).
   # @rbs max_items: Integer -- The maximum number of items in a list
   # @rbs return: untyped -- The parsed value, or an array of them for a list
@@ -106,6 +107,7 @@ class Searchable::ValueParser
   def self.parse_param(value, type, max_items: MAX_ITEMS)
     case [type, value]
     in [[item_type, *], Array]
+      value = value.reject { it.is_a?(String) && it.blank? } if item_type == :enum
       raise ParseError, "List can't be empty" if value.empty?
       raise ListTooLongError, "can't have more than #{max_items} items" if value.size > max_items
       value.map { |item| parse_param(item, item_type) }

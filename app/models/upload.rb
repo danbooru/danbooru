@@ -190,13 +190,11 @@ class Upload < ApplicationRecord
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
+    parsed = parse_search_params!(params, ai_tags_match: :string, min_score: :integer, any_source_matches: :string, is_posted: :boolean)
 
-    if params[:ai_tags_match].present?
-      min_score = parse_search_params!(params, min_score: :integer)[:min_score] || 50
-      q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
+    if parsed[:ai_tags_match]
+      q = q.ai_tags_match(parsed[:ai_tags_match], score_range: ((parsed[:min_score] || 50)..), current_user: current_user)
     end
-
-    parsed = parse_search_params!(params, any_source_matches: :string, is_posted: :boolean)
 
     if parsed[:is_posted] == true
       q = q.where.not(id: Upload.where.missing(:posts))

@@ -1827,9 +1827,10 @@ class Post < ApplicationRecord
 
       def search(params, current_user)
         q = search_attributes(params, current_user: current_user)
+        tags = parse_search_params!(params, tags: :string)[:tags]
 
-        if params[:tags].present?
-          q = q.where(id: user_tag_match(params[:tags], current_user).select(:id))
+        if tags
+          q = q.where(id: user_tag_match(tags, current_user).select(:id))
         end
 
         if params[:order].present?
