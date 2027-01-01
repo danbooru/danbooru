@@ -193,6 +193,7 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_equal([1], Searchable::ValueParser.parse_param(1, [:integer]))
       assert_equal(["a,b", "c"], Searchable::ValueParser.parse_param("a,b c", [:string]))
       assert_equal(["a b"], Searchable::ValueParser.parse_param(["a b"], [:string]))
+      assert_equal(["1.1.1.1", "10.0.0.0/8"], Searchable::ValueParser.parse_param("1.1.1.1, 10.0.0.1/8", [:ip]).map(&:to_s))
     end
 
     should "split lists on the given separator" do

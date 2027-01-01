@@ -92,7 +92,7 @@ class Searchable::ValueParser
   #
   # @rbs value: untyped -- The param, which can be any type of JSON value
   # @rbs type: untyped -- One of:
-  #   * :string, :integer, :boolean, or :enum.
+  #   * :string, :integer, :boolean, :enum, or :ip.
   #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
   #     unless it's a list of strings. Use `split:` to split on another separator, or `split: false` to
   #     treat a string as a single item.
@@ -110,7 +110,7 @@ class Searchable::ValueParser
       parse_param(value.split(separator), [item_type], max_items: max_items)
     in [[:string], String]
       parse_param(value.scan(/[^[:space:]]+/), type, max_items: max_items)
-    in [[:integer | :enum], String]
+    in [[:integer | :enum | :ip], String]
       parse_param(value.scan(/[^[:space:],]+/), type, max_items: max_items)
     in [[item_type, *], _]
       [parse_param(value, item_type)]
@@ -118,7 +118,7 @@ class Searchable::ValueParser
       value.to_s
     in [:boolean, true | false]
       value
-    in [:integer | :boolean | :enum, String | Integer]
+    in [:integer | :boolean | :enum | :ip, String | Integer]
       parser = new(value, type)
       parser.parse_value(parser.string)
     else
@@ -133,14 +133,14 @@ class Searchable::ValueParser
   def self.describe_type(type)
     case type
     in [item_type, *]
-      { string: "a list of strings", integer: "a list of integers", enum: "a list of names" }.fetch(item_type)
+      { string: "a list of strings", integer: "a list of integers", enum: "a list of names", ip: "a list of IP addresses" }.fetch(item_type)
     else
-      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name" }.fetch(type)
+      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name", ip: "an IP address" }.fetch(type)
     end
   end
 
   # @rbs string: String -- The expression to parse
-  # @rbs type: Symbol -- The type of the expression (:enum, :boolean, :integer, :float, :md5, :date, :datetime, :age,
+  # @rbs type: Symbol -- The type of the expression (:enum, :boolean, :ip, :integer, :float, :md5, :date, :datetime, :age,
   #   :interval, :ratio, or :filesize)
   #   A :datetime can also be an age, like `<1w`.
   # @rbs max_items: Integer -- The maximum number of items in a list
@@ -271,6 +271,9 @@ class Searchable::ValueParser
     when :boolean
       raise ParseError, "'#{string}' is not true or false" unless string.truthy? || string.falsy?
       string.truthy?
+
+    when :ip
+      Danbooru::IpAddress.parse(string) || raise(ParseError, "'#{string}' is not a valid IP address")
 
     when :integer
       raise ParseError, "'#{string}' is not a valid integer" unless string.match?(/\A[+-]?\d+\z/)

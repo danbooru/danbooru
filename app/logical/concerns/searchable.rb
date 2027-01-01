@@ -151,15 +151,13 @@ module Searchable
     where_operator(attr, :does_not_match_regexp, sql_value("(?#{flags})" + value))
   end
 
-  def where_inet_matches(attr, value)
-    if value.match?(/[, ]/)
-      ips = limit_search_list!(attr, value.split(/[, ]+/)).map { |ip| Danbooru::IpAddress.parse(ip).to_s }
-      return none if ips.any?(&:blank?)
-      where("#{qualified_column_for(attr)} <<= ANY(ARRAY[?]::inet[])", ips)
+  # @rbs ips: Array[Danbooru::IpAddress] -- The IP addresses or subnets to match.
+  def where_inet_matches(attr, ips)
+    if ips.one?
+      # Postgres can use a btree index for this, but not for `<<= ANY(...)`.
+      where("#{qualified_column_for(attr)} <<= ?", ips.sole.to_s)
     else
-      ip = Danbooru::IpAddress.parse(value)
-      return none if ip.nil?
-      where("#{qualified_column_for(attr)} <<= ?", ip.to_s)
+      where("#{qualified_column_for(attr)} <<= ANY(ARRAY[?]::inet[])", ips.map(&:to_s))
     end
   end
 
@@ -556,7 +554,7 @@ module Searchable
         single_keys << "#{name}_matches" if type == :text
       when :uuid
         list_keys = ["", "_eq", "_not_eq"].map { "#{name}#{it}" }
-      when :boolean, :inet
+      when :boolean
         single_keys = [name.to_s]
       when :integer, :float, :datetime, :interval
         single_keys = numeric_operators.map { "#{name}#{it}" }
@@ -768,13 +766,10 @@ module Searchable
     end
 
     def search_inet_attribute(attr)
-      relation = self.relation
+      ips = parse_params(attr => [:ip])[attr]
+      return relation if ips.nil?
 
-      if params[attr].present?
-        relation = visible(relation, attr).where_inet_matches(attr, params[attr].to_s)
-      end
-
-      relation
+      visible(relation, attr).where_inet_matches(attr, ips)
     end
 
     def search_jsonb_attribute(name)
@@ -969,6 +964,13 @@ module Searchable
       relation = search_context(relation).search_attribute("#{attr}_type")
 
       relation
+    end
+
+    # Parse the params before using them, instead of reading them from `params`, so they always have the right type.
+    #
+    # @see Searchable#parse_search_params!
+    def parse_params(**types)
+      relation.parse_search_params!(params, **types)
     end
 
     def boolean_param(name)

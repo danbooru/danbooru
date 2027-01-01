@@ -386,7 +386,6 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level: ["a", "b"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level_not: ["a"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: { "x" => "1" }}, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: ["1.1.1.1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: "abc" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: ["1", "2"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { ForumPostVote.search({ forum_post: "abc" }, User.anonymous).load }
@@ -571,12 +570,18 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@us1, ip_addr: "10.0.0.1/24")
         assert_search_equals(@us1, ip_addr: "10.0.0.1,1.1.1.1")
         assert_search_equals(@us1, ip_addr: "10.0.0.1 1.1.1.1")
+        assert_search_equals(@us1, ip_addr: ["10.0.0.1", "1.1.1.1"])
 
         assert_search_equals([@us2, @us1], ip_addr: "10.1.0.0/8,11.1.0.0/8")
         assert_search_equals([@us2, @us1], ip_addr: "10.1.0.0/8 11.1.0.0/8")
+      end
 
-        assert_search_equals([], ip_addr: "10.0.0.x")
-        assert_search_equals([], ip_addr: "10.0.0.x 11.0.0.y")
+      should "raise an error for invalid IP addresses" do
+        error = assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: "10.0.0.x" }, User.anonymous).load }
+        assert_equal("ip_addr must be a list of IP addresses", error.message)
+
+        assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: "10.0.0.1 11.0.0.y" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: "," }, User.anonymous).load }
       end
     end
 
