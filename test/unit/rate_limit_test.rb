@@ -79,6 +79,47 @@ class RateLimitTest < ActiveSupport::TestCase
         assert_equal(false, RateLimiter.new("write", ["users/1"], cost: 1, rate: 4, burst: 200).limited?)
       end
 
+      should "not charge the caller's other keys the full cost if only one key is limited" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "users/1", points: 1)
+        create(:rate_limit, action: "write", key: "ip/1.2.3.4", points: 0)
+
+        assert_equal(true, RateLimiter.new("write", ["users/1", "ip/1.2.3.4"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+        assert_equal(true, RateLimiter.new("write", ["ip/1.2.3.4", "users/1"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+
+        travel 2.seconds
+        assert_equal(false, RateLimiter.new("write", ["users/1"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+      end
+
+      should "not charge a new key the full cost if another key is limited" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "ip/1.2.3.4", points: 0)
+
+        assert_equal(true, RateLimiter.new("write", ["users/1", "ip/1.2.3.4"], rate: 1.0 / 5.minutes, burst: 1).limited?)
+
+        travel 1.second
+        assert_equal(false, RateLimiter.new("write", ["users/1"], rate: 1.0 / 5.minutes, burst: 1).limited?)
+      end
+
+      should "charge every key the full cost if none are limited" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "users/1", points: 5)
+        create(:rate_limit, action: "write", key: "ip/1.2.3.4", points: 1)
+        limiter = RateLimiter.new("write", ["users/1", "ip/1.2.3.4", "session/1"], rate: 1.0 / 5.minutes, burst: 10)
+
+        assert_equal(false, limiter.limited?)
+        assert_equal({ "users/1" => 4, "ip/1.2.3.4" => 0, "session/1" => 9 }, limiter.rate_limits.to_h { |limit| [limit.key, limit.points] })
+      end
+
+      should "ignore the same key's limits on other actions" do
+        freeze_time
+        create(:rate_limit, action: "read", key: "ip/1.2.3.4", points: 0)
+        limiter = RateLimiter.new("write", ["users/1", "ip/1.2.3.4"], rate: 1.0 / 5.minutes, burst: 10)
+
+        assert_equal(false, limiter.limited?)
+        assert_equal([9, 9], limiter.rate_limits.map(&:points))
+      end
+
       should "not go below the minimum number of points" do
         freeze_time
         create(:rate_limit, action: "write", key: "users/1", points: -29.5)
