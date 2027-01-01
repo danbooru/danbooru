@@ -724,7 +724,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           login(@user.name, "password", "1.2.3.4")
 
           assert_response 401
-          assert_match(/Check your email to verify this login/, response.body)
+          assert_select ".notice-error", text: "Check your email to verify this login, then come back here and log in again"
           assert_nil(session[:user_id])
           assert_equal(false, @user.login_sessions.exists?)
           assert_equal(true, @user.user_events.login_pending_verification.exists?)

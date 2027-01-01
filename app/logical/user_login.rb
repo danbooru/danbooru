@@ -194,11 +194,7 @@ class UserLogin
     user_event = create_event!(:login_pending_verification)
     user.send_login_verification_email!(request, user_event)
 
-    if user.must_verify_every_login?
-      errors.add(:base, "Check your email to verify this login, then come back here and log in again")
-    else
-      errors.add(:base, "New login location detected. Check your email to verify this login, then come back here and log in again")
-    end
+    errors.add(:base, "Check your email to verify this login, then come back here and log in again")
   end
 
   # Record that the user confirmed their password, so they can use pages that need it for a while.
