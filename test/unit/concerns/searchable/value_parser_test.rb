@@ -176,6 +176,46 @@ class ValueParserTest < ActiveSupport::TestCase
     end
   end
 
+  context "Searchable::ValueParser.parse_param" do
+    should "parse single values" do
+      assert_equal(20, Searchable::ValueParser.parse_param("20", :integer))
+      assert_equal(20, Searchable::ValueParser.parse_param(20, :integer))
+      assert_equal("a  b", Searchable::ValueParser.parse_param("a  b", :string))
+      assert_equal("5", Searchable::ValueParser.parse_param(5, :string))
+      assert_equal(true, Searchable::ValueParser.parse_param("yes", :boolean))
+      assert_equal(false, Searchable::ValueParser.parse_param(0, :boolean))
+      assert_equal(false, Searchable::ValueParser.parse_param(false, :boolean))
+    end
+
+    should "parse lists" do
+      assert_equal([1, 2, 3], Searchable::ValueParser.parse_param("1, 2\u30003", [:integer]))
+      assert_equal([1, 2], Searchable::ValueParser.parse_param(["1", 2], [:integer]))
+      assert_equal([1], Searchable::ValueParser.parse_param(1, [:integer]))
+      assert_equal(["a,b", "c"], Searchable::ValueParser.parse_param("a,b c", [:string]))
+      assert_equal(["a b"], Searchable::ValueParser.parse_param(["a b"], [:string]))
+    end
+
+    should "raise ListTooLongError for lists with more than `max_items` items" do
+      assert_equal([1, 2], Searchable::ValueParser.parse_param("1,2", [:integer], max_items: 2))
+      assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("1,2,3", [:integer], max_items: 2) }
+      assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("a b c", [:string], max_items: 2) }
+      assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param(["a", "b", "c"], [:string], max_items: 2) }
+    end
+
+    should "raise ParseError for values of the wrong type" do
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(">5", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param("any", :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(1.5, :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(true, :integer) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param("abc", :boolean) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(["a"], :string) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param({ "a" => "b" }, :string) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param([["a"]], [:string]) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param({ "a" => "b" }, [:string]) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(",", [:integer]) }
+    end
+  end
+
   context "Searchable::ValueParser.parse with type :age" do
     should "not parse timecodes for :age type" do
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse("1:30", :age) }

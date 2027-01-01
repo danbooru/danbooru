@@ -385,39 +385,21 @@ module Searchable
   # Parse search params that aren't handled by `search_attributes`, like `search[min_level]=20`.
   #
   # @rbs params: Hash[untyped, untyped] -- The search params.
-  # @rbs **types: Symbol | Array[Symbol] -- The type of each param: `:string`, `:integer`, `:boolean`, or a list like
-  #   `[:integer]`, which can be an array (`search[category][]=1`) or a space-separated string (`search[category]=1 4`).
+  # @rbs **types: untyped -- The type of each param (see ValueParser.parse_param). For example, `:integer` for
+  #   `search[min_level]=20`, or `[:integer]` for `search[category]=1,4` or `search[category][]=1`.
   # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing or blank.
-  #   Integers are clamped to the 64-bit range, so that numbers that are too large match nothing instead of raising a
-  #   database error.
+  #   Integers can be too large for the database, so search for them with `where` or the `where_*` methods, not raw SQL.
   # @raise [SearchError] If a param doesn't have the right type, like `search[min_level][]=20` or `search[min_level]=abc`.
   def parse_search_params!(params, **types)
-    parse = lambda do |value, type|
-      case [type, value]
-      in [:string, String | Integer] then value.to_s
-      in [:integer, Integer] then value.clamp(-(2**63), (2**63) - 1)
-      in [:integer, String] then Integer(value, 10, exception: false)&.clamp(-(2**63), (2**63) - 1)
-      in [:boolean, true | false] then value
-      in [:boolean, String | Integer] if value.to_s.truthy? then true
-      in [:boolean, String | Integer] if value.to_s.falsy? then false
-      else nil
-      end
-    end
-
     types.to_h do |name, type|
       value = params[name]
       next [name, nil] if value.blank? && value != false
 
-      if type.is_a?(Array)
-        items = limit_search_list!(name, value.is_a?(String) ? value.split : Array.wrap(value))
-        parsed = items.map { |item| parse[item, type.first] }
-        raise SearchError, "#{name} must be a list of #{type.first}s" if parsed.any?(nil)
-      else
-        parsed = parse[value, type]
-        raise SearchError, "#{name} must be #{{ integer: "an integer", string: "a string", boolean: "true or false" }.fetch(type)}" if parsed.nil?
-      end
-
-      [name, parsed]
+      [name, ValueParser.parse_param(value, type, max_items: MAX_SEARCH_LIST_ITEMS)]
+    rescue ValueParser::ListTooLongError => e
+      raise SearchError, "#{name} #{e.message}"
+    rescue ValueParser::ParseError
+      raise SearchError, "#{name} must be #{ValueParser.describe_type(type)}"
     end
   end
 

@@ -337,10 +337,16 @@ class SearchableTest < ActiveSupport::TestCase
         assert_equal({ min_level: 20 }, Post.parse_search_params!(params, min_level: :integer))
       end
 
-      should "clamp integers to the 64-bit range" do
-        params = { min_level: "99999999999999999999", max_level: "-99999999999999999999" }.with_indifferent_access
+      should "accept a comma-separated list of integers" do
+        params = { category: "1, 4,5" }.with_indifferent_access
 
-        assert_equal({ min_level: (2**63) - 1, max_level: -(2**63) }, Post.parse_search_params!(params, min_level: :integer, max_level: :integer))
+        assert_equal({ category: [1, 4, 5] }, Post.parse_search_params!(params, category: [:integer]))
+      end
+
+      should "ignore Unicode spaces around integers" do
+        params = { min_level: "20\u3000", category: "1\u30004" }.with_indifferent_access
+
+        assert_equal({ min_level: 20, category: [1, 4] }, Post.parse_search_params!(params, min_level: :integer, category: [:integer]))
       end
 
       should "raise an error for params of the wrong type" do
@@ -355,6 +361,8 @@ class SearchableTest < ActiveSupport::TestCase
 
         assert_raises(Searchable::SearchError) { Post.parse_search_params!({ min_level: ["20"] }.with_indifferent_access, min_level: :integer) }
         assert_raises(Searchable::SearchError) { Post.parse_search_params!({ min_level: "1.5" }.with_indifferent_access, min_level: :integer) }
+        assert_raises(Searchable::SearchError) { Post.parse_search_params!({ min_level: "1_000" }.with_indifferent_access, min_level: :integer) }
+        assert_raises(Searchable::SearchError) { Post.parse_search_params!({ category: "," }.with_indifferent_access, category: [:integer]) }
         assert_raises(Searchable::SearchError) { Post.parse_search_params!({ min_level: true }.with_indifferent_access, min_level: :integer) }
         assert_raises(Searchable::SearchError) { Post.parse_search_params!({ name: { a: 1 }}.with_indifferent_access, name: :string) }
         assert_raises(Searchable::SearchError) { Post.parse_search_params!({ category: { a: 1 }}.with_indifferent_access, category: [:integer]) }
@@ -453,6 +461,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all_array: ["1", "x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "x" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: "1 x" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any_array: "1 2" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "," }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: ", ," }, User.anonymous).load }
       end
@@ -537,7 +546,9 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: @words.map { "1.1.1.1" }.join(",") }, create(:admin_user)).load }
         assert_raises(Searchable::SearchError) { Tag.search({ name_normalize: @words.join(",") }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { BulkUpdateRequest.search({ status: @words.join(",") }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { TagImplication.search({ category: @words.map { "0" }.join(" ") }, User.anonymous).load }
+
+        error = assert_raises(Searchable::SearchError) { TagImplication.search({ category: @words.map { "0" }.join(" ") }, User.anonymous).load }
+        assert_equal("category can't have more than #{@max} items", error.message)
       end
 
       should "raise an error for exact match attributes" do
