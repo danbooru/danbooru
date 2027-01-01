@@ -52,6 +52,10 @@ module Source::Tests::URL
     should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
     should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(page_url: "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND")
     should parse_url("https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/").into(page_url: "https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn")
+    should parse_url("https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/").into(page_url: "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/comment/g9ce8si")
+    should parse_url("https://old.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/monolith_soft_2023_brochure_art/jahip48/").into(page_url: "https://www.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/comment/jahip48")
+    should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/title/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp/title")
+    should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/comment/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp")
     should parse_url("https://www.reddit.com/login").into(page_url: nil)
     should parse_url("https://www.reddit.com/settings").into(page_url: nil)
 

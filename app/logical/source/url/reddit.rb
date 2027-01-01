@@ -136,6 +136,8 @@ module Source
         else
           nil
         end
+
+        @comment_id = nil unless @comment_id.to_s.match?(/\A[a-z0-9]+\z/)
       end
 
       def extractor_class
@@ -151,14 +153,14 @@ module Source
       end
 
       def page_url
-        if subreddit.present? && work_id.present? && title.present?
-          "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}/#{title}"
-        elsif username.present? && work_id.present? && title.present?
-          "https://www.reddit.com/user/#{username}/comments/#{work_id}/#{title}"
-        elsif subreddit.present? && work_id.present? && comment_id.present?
+        if subreddit.present? && work_id.present? && comment_id.present?
           "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}/comment/#{comment_id}"
         elsif username.present? && work_id.present? && comment_id.present?
           "https://www.reddit.com/user/#{username}/comments/#{work_id}/comment/#{comment_id}"
+        elsif subreddit.present? && work_id.present? && title.present?
+          "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}/#{title}"
+        elsif username.present? && work_id.present? && title.present?
+          "https://www.reddit.com/user/#{username}/comments/#{work_id}/#{title}"
         elsif subreddit.present? && work_id.present?
           "https://www.reddit.com/r/#{subreddit}/comments/#{work_id}"
         elsif subreddit.present? && share_id.present?
