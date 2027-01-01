@@ -101,12 +101,12 @@ class UserLogin
   #   entered the wrong code.
   def login_with_totp(code)
     ip_ban_check!(user)
-    user.limit_2fa_attempts!
 
-    if user.verify_totp!(code)
+    case user.verify_2fa!(code)
+    when :totp
       create_login_session!(:totp_login)
       :logged_in
-    elsif user.verify_backup_code!(code)
+    when :backup_code
       create_login_session!(:backup_code_login)
       :logged_in
     else
@@ -151,30 +151,27 @@ class UserLogin
   # @rbs verification_code: String? -- The user's 6-digit 2FA code, or their 8-digit backup code (if they have 2FA
   #   enabled).
   def reauthenticate(password, verification_code = nil)
-    password_correct = user.authenticate_password(password)
-    user.limit_2fa_attempts! if password_correct && user.totp.present?
-
-    if !password_correct # wrong password
+    if !user.authenticate_password(password)
       UserEvent.create_from_request!(user, :failed_reauthenticate, request)
       errors.add(:password, "is incorrect")
       false
-    elsif user.totp.blank? # right password and user doesn't have 2FA
-      UserEvent.create_from_request!(user, :reauthenticate, request)
-      session[:last_authenticated_at] = Time.now.utc.inspect
+    elsif user.totp.blank?
+      confirm_password!(:reauthenticate)
       session[:insecure_password] = PasswordValidator.breached?(password)
       true
-    elsif user.verify_totp!(verification_code) # right password and right 2FA code
-      UserEvent.create_from_request!(user, :totp_reauthenticate, request)
-      session[:last_authenticated_at] = Time.now.utc.inspect
-      true
-    elsif user.verify_backup_code!(verification_code) # right password and right backup code
-      UserEvent.create_from_request!(user, :backup_code_reauthenticate, request)
-      session[:last_authenticated_at] = Time.now.utc.inspect
-      true
-    else # right password and wrong 2FA code or wrong backup code
-      UserEvent.create_from_request!(user, :totp_failed_reauthenticate, request)
-      errors.add(:verification_code, user.totp_code_error(verification_code))
-      false
+    else
+      case user.verify_2fa!(verification_code)
+      when :totp
+        confirm_password!(:totp_reauthenticate)
+        true
+      when :backup_code
+        confirm_password!(:backup_code_reauthenticate)
+        true
+      else
+        UserEvent.create_from_request!(user, :totp_failed_reauthenticate, request)
+        errors.add(:verification_code, user.totp_code_error(verification_code))
+        false
+      end
     end
   end
 
@@ -199,6 +196,15 @@ class UserLogin
   end
 
   private
+
+  # Record that the user confirmed their password, so they can use pages that need it for a while.
+  #
+  # @rbs event_category: Symbol -- The type of event to record.
+  # @rbs return: void
+  def confirm_password!(event_category)
+    UserEvent.create_from_request!(user, event_category, request)
+    session[:last_authenticated_at] = Time.now.utc.inspect
+  end
 
   # Moderators aren't affected by IP bans, so they can't be locked out by another moderator's IP ban.
   #

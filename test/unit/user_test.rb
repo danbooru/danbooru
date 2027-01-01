@@ -255,31 +255,46 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, user.is_gold?)
     end
 
-    context "#limit_2fa_attempts! method" do
+    context "#verify_2fa! method" do
       setup do
+        @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
       end
 
+      should "return which kind of code was correct" do
+        assert_equal(:totp, @user.verify_2fa!(@user.totp.code))
+        assert_equal(:backup_code, @user.verify_2fa!("11111111"))
+      end
+
+      should "return nil if the code is incorrect or already used" do
+        code = @user.totp.code
+        @user.verify_2fa!(code)
+
+        assert_nil(@user.verify_2fa!(code))
+        assert_nil(@user.verify_2fa!("000000"))
+        assert_nil(@user.verify_2fa!(nil))
+      end
+
       should "allow 10 attempts, then 1 per 10 minutes" do
         RateLimit.uncached do
-          10.times { assert_nothing_raised { @user.limit_2fa_attempts! } }
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+          10.times { assert_nil(@user.verify_2fa!("000000")) }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!(@user.totp.code) }
 
           travel 5.minutes
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!(@user.totp.code) }
 
           travel 16.minutes
-          assert_nothing_raised { @user.limit_2fa_attempts! }
+          assert_equal(:totp, @user.verify_2fa!(@user.totp.code))
         end
       end
 
       should "limit each account separately" do
         RateLimit.uncached do
-          10.times { @user.limit_2fa_attempts! }
+          10.times { @user.verify_2fa!("000000") }
 
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
-          assert_nothing_raised { create(:user).limit_2fa_attempts! }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!("000000") }
+          assert_nil(create(:user_with_2fa).verify_2fa!("000000"))
         end
       end
     end
