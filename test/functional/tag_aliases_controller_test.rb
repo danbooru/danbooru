@@ -15,6 +15,10 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         get tag_aliases_path, params: { search: { category: [Tag.categories.artist.to_s] }}, as: :json
         assert_response :success
         assert_not_includes(response.parsed_body.pluck("id"), @tag_alias.id)
+
+        get tag_aliases_path, params: { search: { category: "#{Tag.categories.artist},#{Tag.categories.general}" }}, as: :json
+        assert_response :success
+        assert_includes(response.parsed_body.pluck("id"), @tag_alias.id)
       end
 
       should "return nothing for an approver_name that doesn't exist" do
@@ -80,7 +84,7 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         get tag_aliases_path(search: { antecedent_tag: "foo" })
 
         assert_response 422
-        assert_select "#page", text: /antecedent_tag has an invalid value/
+        assert_select "#page", text: /antecedent_tag must be a hash/
       end
 
       setup do

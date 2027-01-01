@@ -44,6 +44,14 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".media-asset-preview"
       end
 
+      should "show unposted assets when is_posted is false in a JSON request body" do
+        post ai_tags_path, params: { search: { is_posted: false }}, headers: { "X-Http-Method-Override": "GET", "Accept": "text/html" }, as: :json
+
+        assert_response :success
+        assert_select ".media-asset-preview[data-id='#{@unposted_asset1.id}']"
+        assert_select ".media-asset-preview[data-id='#{@posted_asset1.id}']", false
+      end
+
       should "render the gallery view for Members" do
         get_auth ai_tags_path, @user
 

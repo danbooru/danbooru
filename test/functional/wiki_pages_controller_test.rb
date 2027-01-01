@@ -174,6 +174,7 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search(other_names_match: "初音ミク").with { @miku }
       should respond_to_search(other_names_match: "初*").with { @miku }
+      should respond_to_search(other_names_match: ["初*"]).with { @miku }
       should respond_to_search(other_names_present: "true").with { @miku }
       should respond_to_search(other_names_present: "false").with { [@picasso, @vocaloid, @deleted, @tagme] }
 
@@ -246,6 +247,18 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_pages_path(search: { other_names_match: "_" }), as: :json
         assert_response :success
         assert_equal([], response.parsed_body)
+      end
+
+      should "accept numbers and lists for other_names_match in JSON request bodies" do
+        wiki_page = create(:wiki_page, other_names: ["5"])
+
+        get wiki_pages_path, params: { search: { other_names_match: 5 }}, as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path, params: { search: { other_names_match: ["5", "foo"] }}, as: :json
+        assert_response :success
+        assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
       end
 
       should "find other names containing an apostrophe" do

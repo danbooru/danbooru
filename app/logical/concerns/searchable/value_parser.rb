@@ -26,6 +26,7 @@
 #
 class Searchable::ValueParser
   class ParseError < StandardError; end
+  class ListTooLongError < ParseError; end
 
   # The maximum number of items in a list (e.g. `1,2,3` or `>5,<3`).
   MAX_ITEMS = 1_000
@@ -79,9 +80,70 @@ class Searchable::ValueParser
     end
   end
 
+  # Parse a param that takes a plain value or a list of values, without allowing operators, ranges, or `any` and `none`.
+  #
+  # @example
+  #   ValueParser.parse_param("20", :integer)           => 20
+  #   ValueParser.parse_param("1,2 3", [:integer])      => [1, 2, 3]
+  #   ValueParser.parse_param(["a b", "c"], [:string])  => ["a b", "c"]
+  #   ValueParser.parse_param("a b", [:string])         => ["a", "b"]
+  #   ValueParser.parse_param("a b,c", [:string, { split: "," }])    => ["a b", "c"]
+  #   ValueParser.parse_param("a b,c", [:string, { split: false }])  => ["a b,c"]
+  #
+  # @rbs value: untyped -- The param, which can be any type of JSON value
+  # @rbs type: untyped -- One of:
+  #   * :string, :integer, :boolean, :enum, :ip, or :hash.
+  #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
+  #     unless it's a list of strings. Use `split:` to split on another separator, or `split: false` to
+  #     treat a string as a single item.
+  # @rbs max_items: Integer -- The maximum number of items in a list
+  # @rbs return: untyped -- The parsed value, or an array of them for a list
+  # @raise [ListTooLongError] If a list has too many items
+  # @raise [ParseError] If the value doesn't have the right type, or is an empty list
+  def self.parse_param(value, type, max_items: MAX_ITEMS)
+    case [type, value]
+    in [[item_type, *], Array]
+      raise ParseError, "List can't be empty" if value.empty?
+      raise ListTooLongError, "can't have more than #{max_items} items" if value.size > max_items
+      value.map { |item| parse_param(item, item_type) }
+    in [[item_type, { split: String => separator }], String]
+      parse_param(value.split(separator), [item_type], max_items: max_items)
+    in [[:string], String]
+      parse_param(value.scan(/[^[:space:]]+/), type, max_items: max_items)
+    in [[:integer | :enum | :ip], String]
+      parse_param(value.scan(/[^[:space:],]+/), type, max_items: max_items)
+    in [[item_type, *], _]
+      [parse_param(value, item_type)]
+    in [:hash, _] if value.respond_to?(:each_value) # a Hash or ActionController::Parameters
+      value
+    in [:string, String | Integer | Float]
+      value.to_s
+    in [:boolean, true | false]
+      value
+    in [:integer | :boolean | :enum | :ip, String | Integer]
+      parser = new(value, type)
+      parser.parse_value(parser.string)
+    else
+      raise ParseError, "'#{value}' is not a valid #{type}"
+    end
+  end
+
+  # Describe what `parse_param` accepts, for error messages like "min_level must be an integer".
+  #
+  # @rbs type: untyped -- The type given to `parse_param`
+  # @rbs return: String
+  def self.describe_type(type)
+    case type
+    in [item_type, *]
+      { string: "a list of strings", integer: "a list of integers", enum: "a list of names", ip: "a list of IP addresses" }.fetch(item_type)
+    else
+      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name", ip: "an IP address", hash: "a hash" }.fetch(type)
+    end
+  end
+
   # @rbs string: String -- The expression to parse
-  # @rbs type: Symbol -- The type of the expression (:enum, :integer, :float, :md5, :date, :datetime, :age, :interval,
-  #   :ratio, or :filesize)
+  # @rbs type: Symbol -- The type of the expression (:enum, :boolean, :ip, :integer, :float, :md5, :date, :datetime, :age,
+  #   :interval, :ratio, or :filesize)
   #   A :datetime can also be an age, like `<1w`.
   # @rbs max_items: Integer -- The maximum number of items in a list
   def initialize(string, type = :integer, max_items: MAX_ITEMS)
@@ -207,6 +269,13 @@ class Searchable::ValueParser
     case type
     when :enum
       string.downcase
+
+    when :boolean
+      raise ParseError, "'#{string}' is not true or false" unless string.truthy? || string.falsy?
+      string.truthy?
+
+    when :ip
+      Danbooru::IpAddress.parse(string) || raise(ParseError, "'#{string}' is not a valid IP address")
 
     when :integer
       raise ParseError, "'#{string}' is not a valid integer" unless string.match?(/\A[+-]?\d+\z/)

@@ -50,16 +50,14 @@ class BulkUpdateRequest < ApplicationRecord
   module SearchMethods
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, status: [:enum], can_approve: :boolean)
+      can_approve = parsed[:can_approve]
 
-      statuses = limit_search_list!(:status, params[:status].to_s.split(","))
-
-      if statuses.present?
-        q = q.where(status: statuses)
+      if parsed[:status]
+        q = q.where(status: parsed[:status])
       end
 
-      can_approve = parse_search_params!(params, can_approve: :boolean)[:can_approve]
-
-      if !can_approve.nil? && statuses.present? && statuses.exclude?("pending")
+      if !can_approve.nil? && parsed[:status]&.exclude?("pending")
         q = q.none
       elsif !can_approve.nil?
         tags = Tag.where(name: q.pending.select(Arel.sql("unnest(tags)"))).to_a

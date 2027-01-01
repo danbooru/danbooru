@@ -63,15 +63,15 @@ class WikiPage < ApplicationRecord
     end
 
     def other_names_include(names)
-      where_any_in_array_iequals("other_names", Array.wrap(names).map { normalize_other_name(it) })
+      where_any_in_array_iequals("other_names", names.map { normalize_other_name(it) })
     end
 
-    def other_names_match(name)
-      if name.include?("*")
-        subquery = WikiPage.from("unnest(other_names) AS other_name").where_ilike(Arel.sql("other_name"), normalize_other_name(name))
+    def other_names_match(names)
+      if names.one? && names.sole.include?("*")
+        subquery = WikiPage.from("unnest(other_names) AS other_name").where_ilike(Arel.sql("other_name"), normalize_other_name(names.sole))
         where(id: subquery)
       else
-        other_names_include(name)
+        other_names_include(names)
       end
     end
 
@@ -81,15 +81,15 @@ class WikiPage < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, title_or_body_matches: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer, hide_deleted: :boolean, other_names_present: :boolean, has_embedded_media: :boolean)
+      parsed = parse_search_params!(params, title_or_body_matches: :string, other_names_match: [:string, { split: false }], embedded_post_id: :integer, embedded_media_asset_id: :integer, hide_deleted: :boolean, other_names_present: :boolean, has_embedded_media: :boolean)
       q = q.where_text_matches([:title, :body], parsed[:title_or_body_matches])
 
       if params[:title_normalize].present?
         q = q.where_like(:title, normalize_title(params[:title_normalize]))
       end
 
-      if params[:other_names_match].present?
-        q = q.other_names_match(params[:other_names_match])
+      if parsed[:other_names_match]
+        q = q.other_names_match(parsed[:other_names_match])
       end
 
       if params[:linked_to].present?

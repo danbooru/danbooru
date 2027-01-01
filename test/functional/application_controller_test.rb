@@ -1472,6 +1472,26 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       assert_redirected_to tags_path(search: { name: "touhou" })
     end
 
+    should "not remove `search` params that are false in a JSON request body" do
+      tag = create(:tag, is_deprecated: false)
+      deprecated_tag = create(:tag, is_deprecated: true)
+
+      get tags_path, params: { search: { is_deprecated: false }}, as: :json
+      assert_response :success
+      assert_equal([tag.id], response.parsed_body.pluck("id"))
+
+      wiki_page = create(:wiki_page, title: tag.name)
+      create(:wiki_page, title: deprecated_tag.name)
+
+      get wiki_pages_path, params: { search: { tag: { is_deprecated: false }}}, as: :json
+      assert_response :success
+      assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+
+      get wiki_pages_path, params: { search: { tag: false }}, as: :json
+      assert_response 422
+      assert_equal("tag must be a hash", response.parsed_body["message"])
+    end
+
     should "remove nested `search` params that only contain blank values from the URL" do
       get tags_path(search: { name: "touhou", wiki_page: { title: "" }}), as: :json
 

@@ -151,15 +151,13 @@ module Searchable
     where_operator(attr, :does_not_match_regexp, sql_value("(?#{flags})" + value))
   end
 
-  def where_inet_matches(attr, value)
-    if value.match?(/[, ]/)
-      ips = limit_search_list!(attr, value.split(/[, ]+/)).map { |ip| Danbooru::IpAddress.parse(ip).to_s }
-      return none if ips.any?(&:blank?)
-      where("#{qualified_column_for(attr)} <<= ANY(ARRAY[?]::inet[])", ips)
+  # @rbs ips: Array[Danbooru::IpAddress] -- The IP addresses or subnets to match.
+  def where_inet_matches(attr, ips)
+    if ips.one?
+      # Postgres can use a btree index for this, but not for `<<= ANY(...)`.
+      where("#{qualified_column_for(attr)} <<= ?", ips.sole.to_s)
     else
-      ip = Danbooru::IpAddress.parse(value)
-      return none if ip.nil?
-      where("#{qualified_column_for(attr)} <<= ?", ip.to_s)
+      where("#{qualified_column_for(attr)} <<= ANY(ARRAY[?]::inet[])", ips.map(&:to_s))
     end
   end
 
@@ -385,39 +383,21 @@ module Searchable
   # Parse search params that aren't handled by `search_attributes`, like `search[min_level]=20`.
   #
   # @rbs params: Hash[untyped, untyped] -- The search params.
-  # @rbs **types: Symbol | Array[Symbol] -- The type of each param: `:string`, `:integer`, `:boolean`, or a list like
-  #   `[:integer]`, which can be an array (`search[category][]=1`) or a space-separated string (`search[category]=1 4`).
+  # @rbs **types: untyped -- The type of each param (see ValueParser.parse_param). For example, `:integer` for
+  #   `search[min_level]=20`, or `[:integer]` for `search[category]=1,4` or `search[category][]=1`.
   # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing or blank.
-  #   Integers are clamped to the 64-bit range, so that numbers that are too large match nothing instead of raising a
-  #   database error.
+  #   Integers can be too large for the database, so search for them with `where` or the `where_*` methods, not raw SQL.
   # @raise [SearchError] If a param doesn't have the right type, like `search[min_level][]=20` or `search[min_level]=abc`.
   def parse_search_params!(params, **types)
-    parse = lambda do |value, type|
-      case [type, value]
-      in [:string, String | Integer] then value.to_s
-      in [:integer, Integer] then value.clamp(-(2**63), (2**63) - 1)
-      in [:integer, String] then Integer(value, 10, exception: false)&.clamp(-(2**63), (2**63) - 1)
-      in [:boolean, true | false] then value
-      in [:boolean, String | Integer] if value.to_s.truthy? then true
-      in [:boolean, String | Integer] if value.to_s.falsy? then false
-      else nil
-      end
-    end
-
     types.to_h do |name, type|
       value = params[name]
       next [name, nil] if value.blank? && value != false
 
-      if type.is_a?(Array)
-        items = limit_search_list!(name, value.is_a?(String) ? value.split : Array.wrap(value))
-        parsed = items.map { |item| parse[item, type.first] }
-        raise SearchError, "#{name} must be a list of #{type.first}s" if parsed.any?(nil)
-      else
-        parsed = parse[value, type]
-        raise SearchError, "#{name} must be #{{ integer: "an integer", string: "a string", boolean: "true or false" }.fetch(type)}" if parsed.nil?
-      end
-
-      [name, parsed]
+      [name, ValueParser.parse_param(value, type, max_items: MAX_SEARCH_LIST_ITEMS)]
+    rescue ValueParser::ListTooLongError => e
+      raise SearchError, "#{name} #{e.message}"
+    rescue ValueParser::ParseError
+      raise SearchError, "#{name} must be #{ValueParser.describe_type(type)}"
     end
   end
 
@@ -574,14 +554,13 @@ module Searchable
         single_keys << "#{name}_matches" if type == :text
       when :uuid
         list_keys = ["", "_eq", "_not_eq"].map { "#{name}#{it}" }
-      when :boolean, :inet
+      when :boolean
         single_keys = [name.to_s]
       when :integer, :float, :datetime, :interval
         single_keys = numeric_operators.map { "#{name}#{it}" }
       when :enum
         single_keys = [name.to_s, "#{name}_not", *numeric_operators.map { "#{name}_id#{it}" }]
       when :jsonb
-        raise SearchError, "#{name} has an invalid value" if params[name].present? && !params[name].is_a?(Hash)
         single_keys = ["#{name}_has_key", "has_#{name}"]
       when :array
         list_keys = %w[_include_any_array _include_all_array _include_any_lower_array _include_all_lower_array].map { "#{name}#{it}" }
@@ -786,20 +765,19 @@ module Searchable
     end
 
     def search_inet_attribute(attr)
-      relation = self.relation
+      ips = parse_params(attr => [:ip])[attr]
+      return relation if ips.nil?
 
-      if params[attr].present?
-        relation = visible(relation, attr).where_inet_matches(attr, params[attr].to_s)
-      end
-
-      relation
+      visible(relation, attr).where_inet_matches(attr, ips)
     end
 
     def search_jsonb_attribute(name)
       relation = self.relation
 
-      if params[name].present?
-        relation = visible(relation, name).where_json_contains(name, params[name])
+      json_params = parse_params(name => :hash)[name]
+
+      if json_params
+        relation = visible(relation, name).where_json_contains(name, json_params)
       end
 
       if params["#{name}_has_key"]
@@ -906,7 +884,7 @@ module Searchable
     def search_association_attribute(attr)
       association = relation.reflect_on_association(attr)
       relation = self.relation
-      raise SearchError, "#{attr} has an invalid value" if params[attr].present? && !parameter_hash?(params[attr])
+      association_params = parse_params(attr => :hash)[attr]
 
       if association.polymorphic?
         return search_polymorphic_attribute(attr)
@@ -939,8 +917,8 @@ module Searchable
         relation = search_context(relation).search_has_include(attr, has_value, model)
       end
 
-      if parameter_hash?(params[attr])
-        subquery = model.visible(current_user).search(params[attr], current_user).reorder(nil)
+      if association_params
+        subquery = model.visible(current_user).search(association_params, current_user).reorder(nil)
         relation = where_association(visible(relation, attr), association, subquery)
       end
 
@@ -973,20 +951,27 @@ module Searchable
       return relation.none if model_keys.length > 1
 
       relation = self.relation
-      model_key = model_keys[0]
-      raise SearchError, "#{model_key} has an invalid value" if model_key && params[model_key].present? && !parameter_hash?(params[model_key])
+      model_key = model_keys.first
+      model_params = parse_params(model_key => :hash)[model_key] if model_key
 
-      if model_keys.length == 1 && parameter_hash?(params[model_key])
+      if model_params
         # Returning none here for the same reason specified above
         return relation.none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
         model = Kernel.const_get(model_key)
-        relation = visible(relation, attr).where(attr => model.visible(current_user).search(params[model_key], current_user))
+        relation = visible(relation, attr).where(attr => model.visible(current_user).search(model_params, current_user))
       end
 
       relation = search_context(relation).search_attribute("#{attr}_id")
       relation = search_context(relation).search_attribute("#{attr}_type")
 
       relation
+    end
+
+    # Parse the params before using them, instead of reading them from `params`, so they always have the right type.
+    #
+    # @see Searchable#parse_search_params!
+    def parse_params(**types)
+      relation.parse_search_params!(params, **types)
     end
 
     def boolean_param(name)

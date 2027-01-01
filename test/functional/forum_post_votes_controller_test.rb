@@ -45,7 +45,7 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
       should "return 422 for a forum_post search param that isn't a hash" do
         get forum_post_votes_path, params: { search: { forum_post: "abc" }}, as: :json
         assert_response 422
-        assert_equal("forum_post has an invalid value", response.parsed_body["message"])
+        assert_equal("forum_post must be a hash", response.parsed_body["message"])
 
         get forum_post_votes_path, params: { search: { forum_post: ["1", "2"] }}, as: :json
         assert_response 422

@@ -28,6 +28,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         get users_path, params: { search: { max_level: { a: "1" }}}, as: :json
         assert_response 422
+
+        get users_path, params: { search: { min_level: "1_000" }}, as: :json
+        assert_response 422
       end
 
       should "return 422 for invalid is_banned values" do
@@ -283,6 +286,8 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(min_level: User::Levels::BUILDER).with { [@other_user, @mod_user, User.system] }
       should respond_to_search(name_matches: -> { @mod_user.name }).with { @mod_user }
       should respond_to_search(max_level: User::Levels::MEMBER).with { [@uploader, @user] }
+      should respond_to_search(min_level: "99999999999999999999").with { [] }
+      should respond_to_search(max_level: "-99999999999999999999").with { [] }
 
       should "order users by the number of note edits" do
         user1 = create(:user, note_update_count: 3, post_update_count: 10)
@@ -301,6 +306,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
         assert_equal([banned_user.id], response.parsed_body.pluck("id"))
 
         get users_path(search: { is_banned: false, max_level: User::Levels::MEMBER }), as: :json
+        assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
+
+        get users_path, params: { search: { is_banned: false, max_level: User::Levels::MEMBER }}, as: :json
+        assert_response :success
         assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
       end
 

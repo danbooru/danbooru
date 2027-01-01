@@ -518,7 +518,7 @@ class ApplicationController < ActionController::Base
     return unless request.get? || request.head?
 
     deep_reject_blank = lambda do |hash|
-      hash.reject { |_k, v| v.blank? || (v.is_a?(Hash) && deep_reject_blank.call(v).blank?) }
+      hash.reject { |_k, v| (v.blank? && v != false) || (v.is_a?(Hash) && deep_reject_blank.call(v).blank?) }
     end
     nonblank_search_params = deep_reject_blank.call(params[:search])
 

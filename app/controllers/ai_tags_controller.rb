@@ -5,7 +5,7 @@ class AITagsController < ApplicationController
 
   def index
     @mode = params.fetch(:mode, "gallery")
-    params[:search][:is_posted] ||= "true" if request.format.html?
+    params[:search].reverse_merge!(is_posted: "true") if request.format.html?
 
     @ai_tags = authorize AITag.visible(current_user).paginated_search(params, limit: per_page, count_pages: false)
     @ai_tags = @ai_tags.where.not(tag: Tag.deprecated).includes(:tag, media_asset: [:post, :replaced_posts]) if request.format.html?
