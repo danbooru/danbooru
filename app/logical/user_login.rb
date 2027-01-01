@@ -36,59 +36,35 @@ class UserLogin
   # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
   # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
   def login_with_password(name_or_email, password)
-    # Limit attempts per name or email, to stop password guessing from many IPs without revealing whether an
-    # account exists. Skip it for non-proxy IPs the user has used before, so attackers can't lock them out.
-    # Those are still limited by UserLoginPolicy.
-    RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?
+    limit_login_attempts!(name_or_email)
 
     password_valid = user.authenticate_password(password)
 
     # Check after the password, so the response doesn't reveal whether an email address belongs to a moderator.
     ip_ban_check!(password_valid ? user : User.anonymous)
 
-    if password_valid
-      # Don't allow approvers or inactive accounts to login from proxies, unless the user has 2FA enabled.
-      if (user.is_approver? || user.last_logged_in_at.nil? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
-        UserEvent.create_from_request!(user, :failed_login, request)
-        errors.add(:base, "You cannot login from a proxy unless you have 2FA enabled")
-        status = :failed
-      elsif user.totp.present?
-        UserEvent.create_from_request!(user, :totp_login_pending_verification, request)
-        status = :needs_totp
-      elsif user.must_verify_every_login? && !user.can_receive_email?(require_verified_email: false)
-        UserEvent.create_from_request!(user, :failed_login, request)
-        errors.add(:base, "Your account needs a working email address before you can log in. Contact the site staff to update it")
-        status = :failed
-      # Don't let builders without 2FA log in from a new location when their email bounced, since they can't verify it.
-      elsif user.is_builder? && user.email_address.present? && !user.email_address.is_deliverable? && !user.authorized_ip?(ip_address)
-        UserEvent.create_from_request!(user, :failed_login, request)
-        errors.add(:base, "New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
-        status = :failed
-      # Require email verification for users without 2FA who are logging in from a new location, if they're a builder or
-      # their password was leaked, and for users who must enable 2FA after they log in.
-      elsif user.can_receive_email?(require_verified_email: false) && !login_verified? && (user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password)))
-        user_event = UserEvent.create_from_request!(user, :login_pending_verification, request)
-        user.send_login_verification_email!(request, user_event)
-
-        if user.must_verify_every_login?
-          errors.add(:base, "Check your email to verify this login, then come back here and log in again")
-        else
-          errors.add(:base, "New login location detected. Check your email to verify this login, then come back here and log in again")
-        end
-
-        status = :needs_email_verification
-      else
-        create_login_session!(:login)
-        session[:insecure_password] = true if PasswordValidator.breached?(password)
-        status = :logged_in
-      end
-    elsif user.is_anonymous?
-      errors.add(:base, "Incorrect username or password")
+    if !password_valid
+      refuse_login!("Incorrect username or password")
       status = :failed
+    elsif user.totp.present?
+      create_event!(:totp_login_pending_verification)
+      status = :needs_totp
+    elsif proxy_login_forbidden?
+      refuse_login!("You cannot login from a proxy unless you have 2FA enabled")
+      status = :failed
+    elsif missing_required_email?
+      refuse_login!("Your account needs a working email address before you can log in. Contact the site staff to update it")
+      status = :failed
+    elsif new_location_with_bounced_email?
+      refuse_login!("New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
+      status = :failed
+    elsif needs_email_verification?(password)
+      send_login_verification!
+      status = :needs_email_verification
     else
-      UserEvent.create_from_request!(user, :failed_login, request)
-      errors.add(:base, "Incorrect username or password")
-      status = :failed
+      create_login_session!(:login)
+      session[:insecure_password] = true if PasswordValidator.breached?(password)
+      status = :logged_in
     end
 
     status
@@ -110,7 +86,7 @@ class UserLogin
       create_login_session!(:backup_code_login)
       :logged_in
     else
-      UserEvent.create_from_request!(user, :totp_failed_login, request)
+      create_event!(:totp_failed_login)
 
       if user.totp.blank? # 2FA was disabled after the user entered their password
         :totp_disabled
@@ -129,7 +105,7 @@ class UserLogin
       time = Time.now.utc.inspect
 
       login_session = LoginSession.create!(user: user, session_id: session[:session_id], last_seen_at: time)
-      UserEvent.create_from_request!(user, event_category, request, login_session: login_session)
+      create_event!(event_category, login_session: login_session)
       user.update!(last_logged_in_at: time, last_ip_addr: request.remote_ip)
 
       # Don't let a password confirmation from before the login carry over to the new user.
@@ -152,7 +128,7 @@ class UserLogin
   #   enabled).
   def reauthenticate(password, verification_code = nil)
     if !user.authenticate_password(password)
-      UserEvent.create_from_request!(user, :failed_reauthenticate, request)
+      create_event!(:failed_reauthenticate)
       errors.add(:password, "is incorrect")
       false
     elsif user.totp.blank?
@@ -168,7 +144,7 @@ class UserLogin
         confirm_password!(:backup_code_reauthenticate)
         true
       else
-        UserEvent.create_from_request!(user, :totp_failed_reauthenticate, request)
+        create_event!(:totp_failed_reauthenticate)
         errors.add(:verification_code, user.totp_code_error(verification_code))
         false
       end
@@ -181,7 +157,7 @@ class UserLogin
 
     user.with_lock do
       LoginSession.active.where(login_id: session[:login_id]).update_all(status: :logged_out, last_seen_at: Time.now.utc.inspect) if session[:login_id].present?
-      UserEvent.create_from_request!(user, :logout, request)
+      create_event!(:logout)
       cleanup_cookies
       request.reset_csrf_token
     end
@@ -197,12 +173,40 @@ class UserLogin
 
   private
 
+  # Record an event for the user, like a login or a failed login.
+  #
+  # @rbs category: Symbol -- The type of event.
+  # @rbs return: UserEvent
+  def create_event!(category, **options)
+    UserEvent.create_from_request!(user, category, request, **options)
+  end
+
+  # Record a failed login, unless the account doesn't exist, and add the error to show the user.
+  #
+  #: (String message) -> void
+  def refuse_login!(message)
+    create_event!(:failed_login) unless user.is_anonymous?
+    errors.add(:base, message)
+  end
+
+  # Email the user a link to verify this login, and add the message telling them to check their email.
+  def send_login_verification! #: void
+    user_event = create_event!(:login_pending_verification)
+    user.send_login_verification_email!(request, user_event)
+
+    if user.must_verify_every_login?
+      errors.add(:base, "Check your email to verify this login, then come back here and log in again")
+    else
+      errors.add(:base, "New login location detected. Check your email to verify this login, then come back here and log in again")
+    end
+  end
+
   # Record that the user confirmed their password, so they can use pages that need it for a while.
   #
   # @rbs event_category: Symbol -- The type of event to record.
   # @rbs return: void
   def confirm_password!(event_category)
-    UserEvent.create_from_request!(user, event_category, request)
+    create_event!(event_category)
     session[:last_authenticated_at] = Time.now.utc.inspect
   end
 
@@ -214,13 +218,46 @@ class UserLogin
     raise User::PrivilegeError if !user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
   end
 
-  # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
-  # linking an email address to its account or storing raw login inputs in the database.
+  # Limit attempts per name or email, to stop password guessing from many IPs without revealing whether an account
+  # exists. Skip it for non-proxy IPs the user has used before, so attackers can't lock them out. Those are still limited
+  # by UserLoginPolicy.
   #
-  #: (String name_or_email) -> String
-  def login_rate_limit_key(name_or_email)
+  # @rbs name_or_email: String -- The username or email address that was entered.
+  # @rbs return: void
+  # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
+  def limit_login_attempts!(name_or_email)
+    return if trusted_ip?
+
+    # Normalize and hash the name or email so variants of it share one rate limit, without linking an email address to
+    # its account or storing raw login inputs in the database.
     normalized = Danbooru::EmailAddress.canonicalize(name_or_email)&.to_s || User.normalize_name(name_or_email)
-    "login/#{Digest::SHA256.hexdigest(normalized)}"
+    key = "login/#{Digest::SHA256.hexdigest(normalized)}"
+
+    RateLimiter.new("sessions:login", [key], rate: 1.0 / 5.minutes, burst: 10).limit!
+  end
+
+  # Don't allow approvers or inactive accounts to login from proxies. Only used for users who don't have 2FA enabled.
+  def proxy_login_forbidden? #: bool
+    (user.is_approver? || user.last_logged_in_at.nil? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy?
+  end
+
+  # True if the user has to verify every login by email, but doesn't have an email address that can receive mail.
+  def missing_required_email? #: bool
+    user.must_verify_every_login? && !user.can_receive_email?(require_verified_email: false)
+  end
+
+  # Don't let builders without 2FA log in from a new location when their email bounced, since they can't verify it.
+  def new_location_with_bounced_email? #: bool
+    user.is_builder? && user.email_address.present? && !user.email_address.is_deliverable? && !user.authorized_ip?(ip_address)
+  end
+
+  # Require email verification for users without 2FA who are logging in from a new location, if they're a builder or
+  # their password was leaked, and for users who must enable 2FA after they log in.
+  #
+  #: (String password) -> bool
+  def needs_email_verification?(password)
+    return false if !user.can_receive_email?(require_verified_email: false) || login_verified?
+    user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password))
   end
 
   # Only used for users who don't have 2FA enabled.
