@@ -324,8 +324,7 @@ GEM
       builder
       minitest (>= 5.0, < 7)
       ruby-progressbar
-    mocha (3.1.0)
-      ruby2_keywords (>= 0.0.5)
+    mocha (4.0.0)
     mock_redis (0.56.0)
       redis (>= 5, < 7)
     msgpack (1.8.8)
@@ -650,7 +649,7 @@ DEPENDENCIES
   memory_profiler (~> 1)
   minitest (~> 6)
   minitest-reporters (~> 1)
-  mocha (~> 3)
+  mocha (~> 4)
   mock_redis (~> 0)
   net-sftp (~> 4)
   nokogiri (~> 1)
@@ -817,7 +816,7 @@ CHECKSUMS
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   minitest (6.1.0) sha256=ff373595aa8888631e8a5463986a76b3845346ae6d7fa46e139c1633d418076e
   minitest-reporters (1.8.0) sha256=8ce5280fb73ad3178ae525454df169b6f28c1b38b1d088ea91815d3a370ba384
-  mocha (3.1.0) sha256=75f42d69ebfb1f10b32489dff8f8431d37a418120ecdfc07afe3bc183d4e1d56
+  mocha (4.0.0) sha256=910e9668b91503e790863b1af0ea67321d3339e75406dc6cfd234a4127951c51
   mock_redis (0.56.0) sha256=23ee18b119bdb37950efa639bbbe2d9bf73af3bf5f16a3bfbe962db5f04d93af
   msgpack (1.8.8) sha256=c7eab4ba08d2b272bf1d8bf1c2f9342b90d8e7a230efd2bf66389052f123320e
   multi_json (1.21.2) sha256=245531eaf54bdba57aba515ff08b4503505c5e09911daa89c5a561e2f85bea8e

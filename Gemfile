@@ -99,7 +99,7 @@ group :test do
   gem "shoulda-context", "~> 2"
   gem "shoulda-matchers", "~> 8"
   gem "factory_bot", "~> 6"
-  gem "mocha", "~> 3", require: "mocha/minitest"
+  gem "mocha", "~> 4", require: "mocha/minitest"
   gem "simplecov", "~> 1", require: false
   gem "simplecov-cobertura", "~> 4", require: false
   gem "minitest", "~> 6"
