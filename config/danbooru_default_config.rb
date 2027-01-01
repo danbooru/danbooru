@@ -258,7 +258,8 @@ module Danbooru
     # sent to the API. If the API is down or slow, the password is allowed. Disabled by default in development and testing.
     #
     # Users without 2FA whose existing password was in a breach are asked to change it, and have to verify logins from new
-    # locations by email if they have an email address and your site can send emails (see `mail_delivery_url`).
+    # locations by email. If they don't have a working email address, or your site can't send emails (see
+    # `mail_delivery_url`), they can only log in from locations they've logged in from before.
     def pwned_passwords_enabled?
       !Rails.env.local?
     end

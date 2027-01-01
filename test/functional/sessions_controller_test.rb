@@ -754,25 +754,36 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer login_verification] })
         end
 
-        should "allow logins from a new IP address if the user doesn't have an email address, and ask them to change their password" do
+        should "deny logins from a new IP address if the user doesn't have an email address" do
           user = create(:user, password: "password", allow_insecure_password: true)
           login(user.name, "password", "1.2.3.4")
 
-          assert_redirected_to root_path
-          assert_equal(user.id, session[:user_id])
+          assert_response 401
+          assert_match(/Your password has appeared in a data breach/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(false, user.login_sessions.exists?)
+          assert_equal(true, user.user_events.failed_login.exists?)
           assert_no_enqueued_jobs
-
-          get user_path(user)
-          assert_select ".insecure-password-notice"
         end
 
-        should "allow logins from a new IP address if the user's email address is undeliverable" do
+        should "deny logins from a new IP address if the user's email address is undeliverable" do
           user = create(:user, password: "password", allow_insecure_password: true, email_address_attributes: { address: "user@example.com", is_deliverable: false })
           login(user.name, "password", "1.2.3.4")
 
-          assert_redirected_to root_path
-          assert_equal(user.id, session[:user_id])
+          assert_response 401
+          assert_match(/Your password has appeared in a data breach/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(true, user.user_events.failed_login.exists?)
           assert_no_enqueued_jobs
+        end
+
+        should "deny logins from a new IP address if the user is a builder without an email address" do
+          user = create(:builder_user, password: "password", allow_insecure_password: true)
+          login(user.name, "password", "1.2.3.4")
+
+          assert_response 401
+          assert_match(/Your password has appeared in a data breach/, response.body)
+          assert_nil(session[:user_id])
         end
 
         should "allow logins from an authorized IP address, and ask the user to change their password" do
@@ -837,12 +848,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_no_match(/data breach/, response.body)
         end
 
-        should "allow logins from a new IP address if the site can't send email" do
+        should "deny logins from a new IP address if the site can't send email" do
           Danbooru.config.stubs(:mail_delivery_url).returns(nil)
           login(@user.name, "password", "1.2.3.4")
 
-          assert_redirected_to root_path
-          assert_equal(@user.id, session[:user_id])
+          assert_response 401
+          assert_match(/Your password has appeared in a data breach/, response.body)
+          assert_no_match(/Check your email/, response.body)
+          assert_nil(session[:user_id])
+          assert_equal(true, @user.user_events.failed_login.exists?)
           assert_no_enqueued_jobs
         end
 

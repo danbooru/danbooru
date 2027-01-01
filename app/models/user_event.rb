@@ -44,7 +44,7 @@ class UserEvent < ApplicationRecord
     login_location_verified: 16,          # The login location the user verified. Has the IP, session, and device of the
                                           # login, not of the device the user verified it from.
     reauthenticate: 25,                   # The user entered the correct password on the confirm password page. Only used for users without 2FA enabled.
-    failed_login: 50,                     # The user entered an incorrect password on the login page.
+    failed_login: 50,                     # The user entered an incorrect password on the login page, or the login was refused, for example because it was from a proxy.
     failed_reauthenticate: 75,            # The user entered an incorrect password on the confirm password page.
     logout: 100,
     login_session_revoke: 110,            # The user logged out one of their other sessions on the login sessions page.
