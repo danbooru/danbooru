@@ -234,6 +234,15 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for a blank post ID" do
+        assert_no_difference("Pool.count") do
+          post_auth pools_path, @user, params: { pool: { name: "xyz", post_ids: [""] }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["must only contain post IDs"], response.parsed_body.dig("errors", "post_ids"))
+      end
+
       should "return an error for a missing name" do
         assert_no_difference("Pool.count") do
           post_auth pools_path, @user, params: { pool: { description: "abc" }}, as: :json
