@@ -8,7 +8,7 @@
 
   <% if policy(new_favorite_group).can_enable_privacy? %>
     <div>
-      <%= f.input :is_private, label: "Private", as: :boolean, hint: "Don't allow others to view this favgroup." %>
+      <%= f.input :is_public, label: "Private", as: :boolean, checked_value: "false", unchecked_value: "true", hint: "Don't allow others to view this favgroup.", input_html: { checked: false } %>
     </div>
   <% end %>
 <% end %>

@@ -155,7 +155,8 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "input[name='favorite_group[name]']"
-        assert_select "input[type=checkbox][name='favorite_group[is_private]']"
+        assert_select "input[type=hidden][name='favorite_group[is_public]'][value=true]"
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][value=false]:not([checked])"
       end
 
       should "render the add to favorite group dialog for a post" do
@@ -166,6 +167,8 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_favorite_group_path(post_id: post.id), @user, xhr: true, as: :js
         assert_response :success
         assert_includes response.body, "Danbooru.Dialog.open("
+        assert_includes response.body, 'name=\"favorite_group[is_public]\" type=\"hidden\" value=\"true\"'
+        assert_includes response.body, 'type=\"checkbox\" value=\"false\" name=\"favorite_group[is_public]\"'
       end
 
       should "return 404 for a nonexistent post and 400 for js without post_id" do
@@ -216,18 +219,14 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "allow Gold users to create private favgroups" do
-        post_auth favorite_groups_path(format: :json), @user, params: { favorite_group: { name: "foo", is_private: true }}, as: :json
+        post_auth favorite_groups_path(format: :json), @user, params: { favorite_group: { name: "foo", is_public: false }}, as: :json
 
         assert_response 201
-        assert_equal(true, @user.favorite_groups.find_by(name: "foo").is_private?)
+        assert_equal(false, @user.favorite_groups.find_by(name: "foo").is_public?)
       end
 
       should "not allow Members to create private favgroups" do
         user = create(:user)
-
-        post_auth favorite_groups_path(format: :json), user, params: { favorite_group: { name: "foo", is_private: true }}, as: :json
-        assert_response 422
-        assert_equal(["Can't enable privacy without a Gold account"], response.parsed_body.dig("errors", "base"))
 
         post_auth favorite_groups_path(format: :json), user, params: { favorite_group: { name: "foo", is_public: false }}, as: :json
         assert_response 422
@@ -263,12 +262,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should "only let Gold users make a public favgroup private" do
         get_auth edit_favorite_group_path(@favgroup), @user
         assert_response :success
-        assert_select "input[type=checkbox][name='favorite_group[is_private]']:not([disabled])"
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][value=false]:not([checked]):not([disabled])"
+
+        get_auth edit_favorite_group_path(@private_favgroup), @user
+        assert_response :success
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][value=false][checked]:not([disabled])"
 
         @user.update!(level: User::Levels::MEMBER)
         get_auth edit_favorite_group_path(@favgroup), @user
         assert_response :success
-        assert_select "input[type=checkbox][name='favorite_group[is_private]'][disabled]"
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][disabled]"
         assert_select "a[href='#{new_user_upgrade_path}']", text: "Upgrade to Gold to enable private favgroups"
       end
 
@@ -277,7 +280,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth edit_favorite_group_path(@private_favgroup), @user
         assert_response :success
-        assert_select "input[type=checkbox][name='favorite_group[is_private]'][checked]:not([disabled])"
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][value=false][checked]:not([disabled])"
         assert_select "form", text: /you can't re-enable it without upgrading to Gold/
       end
 
@@ -350,10 +353,10 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should "not allow non-Gold users to enable private favgroups" do
         @member = create(:user)
         @member_favgroup = create(:favorite_group, creator: @member)
-        put_auth favorite_group_path(@member_favgroup), @member, params: { favorite_group: { is_private: true }}
+        put_auth favorite_group_path(@member_favgroup), @member, params: { favorite_group: { is_public: false }}
 
         assert_response :success
-        assert_equal(false, @member_favgroup.reload.is_private?)
+        assert_equal(true, @member_favgroup.reload.is_public?)
       end
 
       should "rate limit edits by the API limit of the user's level" do

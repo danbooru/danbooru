@@ -186,18 +186,6 @@ class FavoriteGroup < ApplicationRecord
     post_ids.include?(post_id)
   end
 
-  def is_private=(value)
-    self.is_public = !ActiveModel::Type::Boolean.new.cast(value)
-  end
-
-  def is_private
-    !is_public?
-  end
-
-  def is_private?
-    !is_public?
-  end
-
   def self.available_includes
     [:creator]
   end
