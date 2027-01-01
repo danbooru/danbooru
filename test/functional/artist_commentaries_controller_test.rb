@@ -304,6 +304,17 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         put_auth create_or_update_post_artist_commentary_path(create(:post)), @user, params: { artist_commentary: { original_title: "x" * 601 }}
         assert_rate_limit("artist_commentaries:write:invalid", per_minute: 60, burst: 1)
       end
+
+      should "tag the post without creating a new version when only the commentary tag is changed" do
+        post = as(@user) { create(:post, tag_string: "aaaa") }
+        commentary = as(@user) { create(:artist_commentary, post: post, original_title: "old title", original_description: "") }
+        put_auth create_or_update_post_artist_commentary_path(post, format: :json), create(:user), params: { artist_commentary: { commentary_tags: "commentary" }}
+
+        assert_response :success
+        assert_equal("aaaa commentary", post.reload.tag_string)
+        assert_equal("old title", commentary.reload.original_title)
+        assert_equal(1, commentary.versions.count)
+      end
     end
 
     context "revert action" do
@@ -354,6 +365,20 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
         put_auth revert_artist_commentary_path(@commentary.post_id), @user, params: { version_id: { a: @commentary.versions.first.id }}
         assert_response 400
+      end
+
+      should "leave the post's commentary tags alone when reverting" do
+        post = as(@user) { create(:post, tag_string: "aaaa") }
+        commentary = as(@user) { create(:artist_commentary, post: post, original_title: "old title", original_description: "") }
+        old_version = commentary.versions.first
+        as(create(:user)) { ArtistCommentary.find(commentary.id).update!(original_title: "new title") }
+        post.reload.update!(tag_string: "aaaa partial_commentary")
+
+        put_auth revert_artist_commentary_path(post.id, version_id: old_version.id, format: :json), @user
+
+        assert_response :success
+        assert_equal("old title", commentary.reload.original_title)
+        assert_equal("aaaa partial_commentary", post.reload.tag_string)
       end
     end
   end
