@@ -449,6 +449,125 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
             assert_equal([1, 1], response.parsed_body.pluck("posts").select(&:positive?))
           end
         end
+
+        should "only offer time zones in the settings that the database knows" do
+          # Reports convert times to the user's time zone in SQL, and Postgres has its own list of time zones.
+          zones = ActiveSupport::TimeZone.all.map { |zone| zone.tzinfo.name }
+          database_zones = ApplicationRecord.connection.select_values("SELECT name FROM pg_timezone_names")
+
+          assert_equal([], zones - database_zones)
+        end
+
+        context "for a user whose time zone is an IANA name" do
+          # Requests set Time.zone to the user's time zone.
+          teardown { Time.zone = nil } # rubocop:disable Rails/TimeZoneAssignment
+
+          setup do
+            @user.update!(time_zone: "America/New_York")
+            @zone = Time.find_zone!("America/New_York")
+          end
+
+          should "group days in the user's time zone after it's changed through the API" do
+            create(:post, created_at: Time.utc(2026, 11, 20, 20, 0)) # 2026-11-21 01:30 in India
+
+            put_auth user_path(@user, format: :json), @user, params: { user: { time_zone: "Asia/Kolkata" }}
+            assert_response 204
+
+            get_auth report_path("posts", format: :json, search: { period: "day", from: "2026-11-20", to: "2026-11-21" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2026-11-21", "posts" => 1 }, { "date" => "2026-11-20", "posts" => 0 }], response.parsed_body)
+          end
+
+          should "count the same posts in reports, popular posts, and date: searches when daylight saving time starts" do
+            create(:post, created_at: @zone.local(2026, 3, 7, 23, 30))
+            first = create(:post, created_at: @zone.local(2026, 3, 8, 0, 30), score: 2)
+            last = create(:post, created_at: @zone.local(2026, 3, 8, 23, 30), score: 1)
+            create(:post, created_at: @zone.local(2026, 3, 9, 0, 0))
+
+            get_auth report_path("posts", format: :json, search: { period: "day", from: "2026-03-07", to: "2026-03-09" }), @user
+            assert_equal([["2026-03-09", 1], ["2026-03-08", 2], ["2026-03-07", 1]], response.parsed_body.pluck("date", "posts"))
+
+            get_auth report_path("posts", format: :json, search: { from: "2026-03-08", to: "2026-03-08" }), @user
+            assert_equal([2], response.parsed_body.pluck("posts"))
+
+            get_auth popular_explore_posts_path(format: :json, date: "2026-03-08"), @user
+            assert_equal([first.id, last.id], response.parsed_body.pluck("id"))
+
+            get_auth posts_path(format: :json, tags: "date:2026-03-08"), @user
+            assert_equal([last.id, first.id], response.parsed_body.pluck("id"))
+          end
+
+          should "count the same posts in reports, popular posts, and date: searches when daylight saving time ends" do
+            create(:post, created_at: @zone.local(2026, 10, 31, 23, 30))
+            first = create(:post, created_at: @zone.local(2026, 11, 1, 0, 30), score: 2)
+            last = create(:post, created_at: @zone.local(2026, 11, 1, 23, 30), score: 1)
+            create(:post, created_at: @zone.local(2026, 11, 2, 0, 0))
+
+            get_auth report_path("posts", format: :json, search: { period: "day", from: "2026-10-31", to: "2026-11-02" }), @user
+            assert_equal([["2026-11-02", 1], ["2026-11-01", 2], ["2026-10-31", 1]], response.parsed_body.pluck("date", "posts"))
+
+            get_auth report_path("posts", format: :json, search: { from: "2026-11-01", to: "2026-11-01" }), @user
+            assert_equal([2], response.parsed_body.pluck("posts"))
+
+            get_auth popular_explore_posts_path(format: :json, date: "2026-11-01"), @user
+            assert_equal([first.id, last.id], response.parsed_body.pluck("id"))
+
+            get_auth posts_path(format: :json, tags: "date:2026-11-01"), @user
+            assert_equal([last.id, first.id], response.parsed_body.pluck("id"))
+          end
+        end
+
+        context "for posts in May 2026" do
+          setup do
+            @dates = { from: "2026-05-01", to: "2026-05-31" }
+          end
+
+          should "count deleted posts when searching for a tag" do
+            create(:post, tag_string: "touhou", created_at: Time.utc(2026, 5, 9, 12))
+            create_list(:post, 2, tag_string: "touhou", is_deleted: true, created_at: Time.utc(2026, 5, 9, 12))
+            create(:post, created_at: Time.utc(2026, 5, 9, 12))
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "touhou" }), @user
+            assert_response :success
+            assert_equal([{ "posts" => 3 }], response.parsed_body)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "touhou", group: "is_deleted" }), @user
+            assert_response :success
+            assert_equal([{ "is_deleted" => true, "posts" => 2 }, { "is_deleted" => false, "posts" => 1 }], response.parsed_body)
+          end
+
+          should "count a post with several comments or disapprovals once" do
+            post = create(:pending_post, uploader: @user, created_at: Time.utc(2026, 5, 9, 12))
+            create_list(:comment, 3, post: post)
+            create_list(:post_disapproval, 2, post: post)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "comment_count:>2" }), @user
+            assert_response :success
+            assert_equal([{ "posts" => 1 }], response.parsed_body)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "comment_count:>2", period: "month", group: "uploader" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2026-05-01", @user.pretty_name => 1 }], response.parsed_body)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "order:disapprovals" }), @user
+            assert_response :success
+            assert_equal([{ "posts" => 1 }], response.parsed_body)
+
+            get_auth report_path("posts", format: :json, search: { **@dates, tags: "order:disapprovals", period: "month", group: "uploader" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2026-05-01", @user.pretty_name => 1 }], response.parsed_body)
+          end
+
+          should "name each column when showing several columns by date and group" do
+            create_list(:post, 2, uploader: @user, created_at: Time.utc(2026, 5, 9, 12))
+            create(:post, uploader: create(:gold_user), created_at: Time.utc(2026, 5, 9, 12))
+            create(:post, uploader: create(:gold_user), created_at: Time.utc(2026, 5, 9, 12))
+
+            get_auth report_path("posts", format: :json, search: { **@dates, columns: "posts uploaders", period: "month", group: "uploader.level" }), @user
+            assert_response :success
+            assert_equal([{ "date" => "2026-05-01", "Member_posts" => 2, "Member_uploaders" => 1, "Gold_posts" => 2, "Gold_uploaders" => 2 }], response.parsed_body)
+          end
+        end
       end
 
       context "post approvals report" do
