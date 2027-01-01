@@ -45,32 +45,9 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         get_auth new_session_path, @user
         assert_response 403
       end
-
-      should "redirect links from login verification emails to the login verification page" do
-        get new_session_path, params: { signed_login_event: "abc" }
-        assert_redirected_to new_login_verification_path(signed_login_event: "abc")
-
-        get_auth new_session_path, @user, params: { signed_login_event: "abc" }
-        assert_redirected_to new_login_verification_path(signed_login_event: "abc")
-      end
-
-      should "ignore a blank login event" do
-        get new_session_path, params: { signed_login_event: "" }
-
-        assert_response :success
-        assert_nil(flash[:notice])
-      end
     end
 
     context "new action with malformed params" do
-      should "return 400 for a signed_login_event param that is an array or hash" do
-        get new_session_path, params: { signed_login_event: ["x"] }
-        assert_response 400
-
-        get new_session_path, params: { signed_login_event: { a: "x" }}
-        assert_response 400
-      end
-
       should "return 400 for a session param that isn't a hash" do
         get new_session_path, params: { session: ["x"] }
         assert_response 400

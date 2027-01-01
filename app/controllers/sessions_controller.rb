@@ -13,14 +13,6 @@ class SessionsController < ApplicationController
   end
 
   def new
-    # Links in login verification emails sent before the login verification page existed. Checked before `authorize`,
-    # since the link may be opened on a device where the user is already logged in.
-    if params[:signed_login_event].present?
-      skip_authorization
-      redirect_to new_login_verification_path(signed_login_event: params.expect(:signed_login_event).to_s)
-      return
-    end
-
     @session = authorize SessionLoader.new(request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
     respond_with(@session)
