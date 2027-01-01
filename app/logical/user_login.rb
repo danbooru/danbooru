@@ -9,7 +9,8 @@
 # * `reauthenticate`: confirm the current user's password before a sensitive action.
 # * `logout`: log the current user out.
 #
-# `user` is the account being logged into, even if the password was wrong.
+# `user` is the account being logged into, even if the password was wrong, or the anonymous user if there's no such
+# account.
 #
 # @see SessionsController
 class UserLogin
@@ -40,10 +41,10 @@ class UserLogin
     # Those are still limited by UserLoginPolicy.
     RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?
 
-    password_valid = user.present? ? user.authenticate_password(password) : User.verify_dummy_password?(password)
+    password_valid = user.authenticate_password(password)
 
     # Check after the password, so the response doesn't reveal whether an email address belongs to a moderator.
-    ip_ban_check!(password_valid ? user : nil)
+    ip_ban_check!(password_valid ? user : User.anonymous)
 
     if password_valid
       # Don't allow approvers or inactive accounts to login from proxies, unless the user has 2FA enabled.
@@ -81,7 +82,7 @@ class UserLogin
         session[:insecure_password] = true if PasswordValidator.breached?(password)
         status = :logged_in
       end
-    elsif user.nil?
+    elsif user.is_anonymous?
       errors.add(:base, "Incorrect username or password")
       status = :failed
     else
@@ -201,10 +202,10 @@ class UserLogin
 
   # Moderators aren't affected by IP bans, so they can't be locked out by another moderator's IP ban.
   #
-  # @rbs user: User? -- The user logging in, or nil if they don't exist or the password was wrong.
+  # @rbs user: User -- The user logging in, or the anonymous user if they don't exist or the password was wrong.
   # @raise [User::PrivilegeError] If the user isn't a moderator and their IP is banned.
   def ip_ban_check!(user)
-    raise User::PrivilegeError if !user&.is_moderator? && IpBan.hit!(:full, request.remote_ip)
+    raise User::PrivilegeError if !user.is_moderator? && IpBan.hit!(:full, request.remote_ip)
   end
 
   # Normalize and hash the submitted name or email so variants of the same identifier share one rate limit without
@@ -232,6 +233,6 @@ class UserLogin
 
   # @rbs return: bool -- True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
   def trusted_ip?
-    user.present? && user.authorized_ip?(ip_address) && !ip_address.is_proxy?
+    user.authorized_ip?(ip_address) && !ip_address.is_proxy?
   end
 end

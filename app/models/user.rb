@@ -404,15 +404,6 @@ class User < ApplicationRecord
 
   concerning :AuthenticationMethods do
     class_methods do
-      # Check a password against a dummy hash so failed logins for nonexistent accounts take the same time as real ones.
-      #
-      # @rbs password: String -- The password to check.
-      # @rbs return: bool -- Always false.
-      def verify_dummy_password?(password)
-        @dummy_password_hash = BCrypt::Password.create("") if @dummy_password_hash&.cost != BCrypt::Engine.cost
-        (@dummy_password_hash == hash_password(password)) && false
-      end
-
       # @rbs password: String -- The password to hash.
       # @rbs return: String -- The pre-bcrypt SHA1 digest of the password.
       def hash_password(password)
@@ -434,8 +425,14 @@ class User < ApplicationRecord
 
     # @rbs return: User | bool -- Return the user if the password is correct, or false if it isn't.
     def authenticate_password(password)
-      password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
-      !is_deleted? && !is_system? && password_correct && self
+      if is_anonymous?
+        # Hash the password anyway, so failed logins for nonexistent accounts take the same time as real ones.
+        BCrypt::Password.create(hash_password(password))
+        false
+      else
+        password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
+        !is_deleted? && !is_system? && password_correct && self
+      end
     end
   end
 

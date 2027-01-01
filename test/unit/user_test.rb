@@ -171,6 +171,11 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, @user.authenticate_password("password"))
     end
 
+    should "hash the password even when authenticating the anonymous user" do
+      BCrypt::Password.expects(:create).once
+      assert_equal(false, User.anonymous.authenticate_password("password"))
+    end
+
     should "not authenticate the system user" do
       Danbooru.config.stubs(:system_user).returns(@user.name)
       api_key = create(:api_key, user: @user)
@@ -200,11 +205,6 @@ class UserTest < ActiveSupport::TestCase
 
         assert_raises(ActiveRecord::RecordNotFound) { User.system }
       end
-    end
-
-    should "verify a dummy password against bcrypt and always return false" do
-      BCrypt::Password.any_instance.expects(:==).once.returns(true)
-      assert_equal(false, User.verify_dummy_password?(""))
     end
 
     context "password" do

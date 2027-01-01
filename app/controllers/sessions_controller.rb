@@ -22,7 +22,7 @@ class SessionsController < ApplicationController
   def create
     authorize UserLogin
     name = params.dig(:session, :name)
-    @user = User.find_by_name_or_email(name)
+    @user = User.find_by_name_or_email(name) || User.anonymous
     @session = UserLogin.new(user: @user, request: request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 

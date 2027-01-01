@@ -151,8 +151,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.failed_login.exists?(login_session_id: nil))
       end
 
-      should "check a dummy password hash when given an unregistered email" do
-        BCrypt::Password.any_instance.expects(:==).once.returns(false)
+      should "hash the password even when given an unregistered email" do
+        BCrypt::Password.expects(:create).once
         post session_path, params: { session: { name: "foo@gmail.com", password: "" }}
 
         assert_response 401
@@ -161,8 +161,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:last_authenticated_at])
       end
 
-      should "check a dummy password hash when given a nonexistent username" do
-        BCrypt::Password.any_instance.expects(:==).once.returns(false)
+      should "hash the password even when given a nonexistent username" do
+        BCrypt::Password.expects(:create).once
         post session_path, params: { session: { name: "dne", password: "" }}
 
         assert_response 401
