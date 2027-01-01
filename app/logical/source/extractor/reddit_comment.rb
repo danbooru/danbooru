@@ -16,7 +16,7 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
   end
 
   def html_artist_commentary_desc
-    CGI.unescapeHTML(comment["body_html"])
+    CGI.unescapeHTML(comment["body_html"].to_s)
   end
 
   def dtext_artist_commentary_desc
@@ -47,6 +47,6 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
   end
 
   memoize def comment
-    find_comment(comment_id)
+    find_comment(comment_id).to_h
   end
 end

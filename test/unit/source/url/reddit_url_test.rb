@@ -23,18 +23,20 @@ module Source::Tests::URL
         "https://www.reddit.com/ttyccp",
         "https://redd.it/ttyccp",
         "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
         "https://www.redditmedia.com/mediaembed/wi4nfq",
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
         "https://www.reddit.com/comments/1cruel0/comment/l43980q/",
         "https://old.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/monolith_soft_2023_brochure_art/jahip48/",
         "https://www.reddit.com/user/blank_page_drawings/comments/nfjz0d/",
         "https://www.reddit.com/user/blank_page_drawings/comments/nfjz0d/a_sleepy_orc/",
+        "https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/",
+        "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/",
       )
 
       should be_profile_url(
         "https://www.reddit.com/user/xSlimes",
         "https://www.reddit.com/u/Valshier",
-        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
         "https://old.reddit.com/user/etm18boi/submitted",
       )
 
@@ -42,10 +44,14 @@ module Source::Tests::URL
 
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/").into(extractor_class: Source::Extractor::RedditComment)
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/").into(extractor_class: Source::Extractor::Reddit)
+      should parse_url("https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/").into(extractor_class: Source::Extractor::RedditComment)
+      should parse_url("https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/").into(extractor_class: Source::Extractor::RedditComment)
     end
 
     should parse_url("https://i.redd.it/p5utgk06ryq81").into(full_image_url: nil)
     should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
+    should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(page_url: "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND")
+    should parse_url("https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/").into(page_url: "https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn")
     should parse_url("https://www.reddit.com/login").into(page_url: nil)
     should parse_url("https://www.reddit.com/settings").into(page_url: nil)
 

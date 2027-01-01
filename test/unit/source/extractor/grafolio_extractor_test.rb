@@ -106,5 +106,23 @@ module Source::Tests::Extractor
         dtext_artist_commentary_desc: "",
       )
     end
+
+    context "A profile URL" do
+      strategy_should_work(
+        "https://grafolio.ogq.me/profile/리니/projects",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://grafolio.ogq.me/profile/리니/projects",
+        profile_urls: %w[https://grafolio.ogq.me/profile/리니/projects],
+        display_name: nil,
+        username: "리니",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+        artist_commentary_desc: nil,
+      )
+    end
   end
 end

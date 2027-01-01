@@ -53,7 +53,7 @@ class Source::Extractor::NaverCafe < Source::Extractor
   end
 
   def artist_commentary_desc
-    article&.slice(:contentHtml, :contentElements)&.to_json
+    article.slice(:contentHtml, :contentElements).presence&.to_json
   end
 
   memoize def html_artist_commentary_desc

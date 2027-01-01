@@ -532,6 +532,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A nonexistent reddit comment" do
+      strategy_should_work(
+        "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/zzzzzzz/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/thank_you_for_the_great_responses_to_my_seika/",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A reddit comment image URL" do
       strategy_should_work(
         "https://preview.redd.it/thank-you-for-the-great-responses-to-my-seika-drawings-here-v0-tvapvd0fph0d1.png?width=2549&format=png&auto=webp&s=115a8f1c99df4a0ddb8c61f769a28548abe4ee17",

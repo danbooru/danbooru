@@ -14,13 +14,7 @@ class Source::Extractor::Google < Source::Extractor
   end
 
   def image_urls
-    if sub_extractor.present?
-      sub_extractor.image_urls
-    elsif parsed_url.full_image_url.present?
-      [parsed_url.full_image_url]
-    else
-      []
-    end
+    [parsed_url.full_image_url || parsed_url.to_s]
   end
 
   def other_names
@@ -40,7 +34,6 @@ class Source::Extractor::Google < Source::Extractor
   end
 
   memoize def sub_extractor #: Source::Extractor?
-    return nil if parsed_referer&.extractor_class == self.class
-    parsed_referer&.extractor_class&.new(parsed_url, referer_url: parsed_referer, parent_extractor: self)
+    parsed_referer&.extractor(parent_extractor: self)
   end
 end
