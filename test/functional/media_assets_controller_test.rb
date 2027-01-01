@@ -322,11 +322,11 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
         get media_assets_path(format: :json, search: { metadata: "foo" })
         assert_response 422
-        assert_equal("metadata has an invalid value", response.parsed_body["message"])
+        assert_equal("metadata must be a hash", response.parsed_body["message"])
 
         get media_assets_path(format: :json, search: { metadata: ["foo"] })
         assert_response 422
-        assert_equal("metadata has an invalid value", response.parsed_body["message"])
+        assert_equal("metadata must be a hash", response.parsed_body["message"])
       end
     end
 

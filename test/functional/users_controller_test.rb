@@ -307,6 +307,10 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
 
         get users_path(search: { is_banned: false, max_level: User::Levels::MEMBER }), as: :json
         assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
+
+        get users_path, params: { search: { is_banned: false, max_level: User::Levels::MEMBER }}, as: :json
+        assert_response :success
+        assert_equal([@uploader.id, @user.id], response.parsed_body.pluck("id"))
       end
 
       should "search for users by their current and past names" do

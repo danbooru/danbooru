@@ -204,6 +204,13 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("a,b,c", [:string, { split: "," }], max_items: 2) }
     end
 
+    should "parse hashes" do
+      assert_equal({ "a" => "b" }, Searchable::ValueParser.parse_param({ "a" => "b" }, :hash))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param("a", :hash) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(["a"], :hash) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(false, :hash) }
+    end
+
     should "raise ListTooLongError for lists with more than `max_items` items" do
       assert_equal([1, 2], Searchable::ValueParser.parse_param("1,2", [:integer], max_items: 2))
       assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("1,2,3", [:integer], max_items: 2) }

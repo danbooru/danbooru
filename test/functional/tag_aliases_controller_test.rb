@@ -84,7 +84,7 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         get tag_aliases_path(search: { antecedent_tag: "foo" })
 
         assert_response 422
-        assert_select "#page", text: /antecedent_tag has an invalid value/
+        assert_select "#page", text: /antecedent_tag must be a hash/
       end
 
       setup do

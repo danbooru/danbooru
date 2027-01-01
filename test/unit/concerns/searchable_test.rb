@@ -387,6 +387,9 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level_not: ["a"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { WikiPage.search({ tag: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ModerationReport.search({ Comment: false }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: ["1", "2"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { ForumPostVote.search({ forum_post: "abc" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { ForumPostVote.search({ forum_post: ["1", "2"] }, User.anonymous).load }

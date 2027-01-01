@@ -561,7 +561,6 @@ module Searchable
       when :enum
         single_keys = [name.to_s, "#{name}_not", *numeric_operators.map { "#{name}_id#{it}" }]
       when :jsonb
-        raise SearchError, "#{name} has an invalid value" if params[name].present? && !params[name].is_a?(Hash)
         single_keys = ["#{name}_has_key", "has_#{name}"]
       when :array
         list_keys = %w[_include_any_array _include_all_array _include_any_lower_array _include_all_lower_array].map { "#{name}#{it}" }
@@ -775,8 +774,10 @@ module Searchable
     def search_jsonb_attribute(name)
       relation = self.relation
 
-      if params[name].present?
-        relation = visible(relation, name).where_json_contains(name, params[name])
+      json_params = parse_params(name => :hash)[name]
+
+      if json_params
+        relation = visible(relation, name).where_json_contains(name, json_params)
       end
 
       if params["#{name}_has_key"]
@@ -883,7 +884,7 @@ module Searchable
     def search_association_attribute(attr)
       association = relation.reflect_on_association(attr)
       relation = self.relation
-      raise SearchError, "#{attr} has an invalid value" if params[attr].present? && !parameter_hash?(params[attr])
+      association_params = parse_params(attr => :hash)[attr]
 
       if association.polymorphic?
         return search_polymorphic_attribute(attr)
@@ -916,8 +917,8 @@ module Searchable
         relation = search_context(relation).search_has_include(attr, has_value, model)
       end
 
-      if parameter_hash?(params[attr])
-        subquery = model.visible(current_user).search(params[attr], current_user).reorder(nil)
+      if association_params
+        subquery = model.visible(current_user).search(association_params, current_user).reorder(nil)
         relation = where_association(visible(relation, attr), association, subquery)
       end
 
@@ -950,14 +951,14 @@ module Searchable
       return relation.none if model_keys.length > 1
 
       relation = self.relation
-      model_key = model_keys[0]
-      raise SearchError, "#{model_key} has an invalid value" if model_key && params[model_key].present? && !parameter_hash?(params[model_key])
+      model_key = model_keys.first
+      model_params = parse_params(model_key => :hash)[model_key] if model_key
 
-      if model_keys.length == 1 && parameter_hash?(params[model_key])
+      if model_params
         # Returning none here for the same reason specified above
         return relation.none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
         model = Kernel.const_get(model_key)
-        relation = visible(relation, attr).where(attr => model.visible(current_user).search(params[model_key], current_user))
+        relation = visible(relation, attr).where(attr => model.visible(current_user).search(model_params, current_user))
       end
 
       relation = search_context(relation).search_attribute("#{attr}_id")

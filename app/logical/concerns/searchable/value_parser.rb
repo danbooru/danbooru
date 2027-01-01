@@ -92,7 +92,7 @@ class Searchable::ValueParser
   #
   # @rbs value: untyped -- The param, which can be any type of JSON value
   # @rbs type: untyped -- One of:
-  #   * :string, :integer, :boolean, :enum, or :ip.
+  #   * :string, :integer, :boolean, :enum, :ip, or :hash.
   #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
   #     unless it's a list of strings. Use `split:` to split on another separator, or `split: false` to
   #     treat a string as a single item.
@@ -114,6 +114,8 @@ class Searchable::ValueParser
       parse_param(value.scan(/[^[:space:],]+/), type, max_items: max_items)
     in [[item_type, *], _]
       [parse_param(value, item_type)]
+    in [:hash, _] if value.respond_to?(:each_value) # a Hash or ActionController::Parameters
+      value
     in [:string, String | Integer | Float]
       value.to_s
     in [:boolean, true | false]
@@ -135,7 +137,7 @@ class Searchable::ValueParser
     in [item_type, *]
       { string: "a list of strings", integer: "a list of integers", enum: "a list of names", ip: "a list of IP addresses" }.fetch(item_type)
     else
-      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name", ip: "an IP address" }.fetch(type)
+      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name", ip: "an IP address", hash: "a hash" }.fetch(type)
     end
   end
 
