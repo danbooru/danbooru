@@ -36,6 +36,9 @@ class UserLogin
   # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
   # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
   def login_with_password(name_or_email, password)
+    # Look up the IP for every login, so the time it takes doesn't reveal whether the account exists.
+    IpGeolocation.find_or_lookup!(request.remote_ip)
+
     limit_login_attempts!(name_or_email)
 
     password_valid = user.authenticate_password(password)
