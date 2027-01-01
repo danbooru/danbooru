@@ -129,35 +129,6 @@ class ArtistTest < ActiveSupport::TestCase
       end
     end
 
-    context "when validating is_deleted" do
-      subject { build(:artist) }
-
-      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
-    end
-
-    context "with an invalid name" do
-      subject { build(:artist) }
-
-      should_not allow_value("-blah").for(:name)
-      should_not allow_value("_").for(:name)
-      should_not allow_value("").for(:name)
-      should_not allow_value("-foo").for(:name)
-      should_not allow_value("user:foo").for(:name)
-      should_not allow_value("foo,bar").for(:name)
-      should_not allow_value("foo*bar").for(:name)
-      should_not allow_value("foo(bar").for(:name)
-
-      should "allow editing an artist with an invalid name when the name isn't changed" do
-        artist = build(:artist, name: "foo(bar")
-        artist.save!(validate: false)
-
-        artist.update!(other_names: ["foo"])
-        assert_equal(true, artist.valid?)
-        assert_equal("foo(bar", artist.name)
-        assert_equal(["foo"], artist.other_names)
-      end
-    end
-
     context "that has been banned" do
       setup do
         @artist = create(:artist, name: "aaa")
@@ -375,78 +346,97 @@ class ArtistTest < ActiveSupport::TestCase
       end
     end
 
-    context "validating other names" do
+    context "during validation" do
       subject { build(:artist) }
 
-      should normalize_attribute(:other_names).from(["   foo"]).to(["foo"])
-      should normalize_attribute(:other_names).from(["foo   "]).to(["foo"])
-      should normalize_attribute(:other_names).from(["___foo"]).to(["___foo"])
-      should normalize_attribute(:other_names).from(["foo___"]).to(["foo___"])
-      should normalize_attribute(:other_names).from(["foo\n"]).to(["foo"])
-      should normalize_attribute(:other_names).from(["foo bar"]).to(["foo_bar"])
-      should normalize_attribute(:other_names).from(["foo   bar"]).to(["foo_bar"])
-      should normalize_attribute(:other_names).from(["foo___bar"]).to(["foo___bar"])
-      should normalize_attribute(:other_names).from([" _Foo Bar_ "]).to(["_Foo_Bar_"])
-      should normalize_attribute(:other_names).from(["foo 1", "bar 2"]).to(["foo_1", "bar_2"])
-      should normalize_attribute(:other_names).from(["foo", nil, "", " ", "bar"]).to(["foo", "bar"])
-      should normalize_attribute(:other_names).from([nil, "", " "]).to([])
-      should normalize_attribute(:other_names).from(["pokémon".unicode_normalize(:nfd)]).to(["pokémon".unicode_normalize(:nfkc)])
-      should normalize_attribute(:other_names).from(["foo", "foo"]).to(["foo"])
-      should normalize_attribute(:other_names).from(["🏳️‍🌈"]).to(["🏳️‍🌈"])
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
 
-      should normalize_attribute(:other_names).from("foo foo").to(["foo"])
-      should normalize_attribute(:other_names).from("foo bar").to(["foo", "bar"])
-      should normalize_attribute(:other_names).from("_foo_ Bar").to(["_foo_", "Bar"])
+      context "of the name" do
+        should normalize_attribute(:name).from("   foo").to("foo")
+        should normalize_attribute(:name).from("foo   ").to("foo")
+        should normalize_attribute(:name).from("foo\n").to("foo")
+        should normalize_attribute(:name).from("Foo Bar").to("foo_bar")
 
-      should_not allow_value(51.times.to_a.map(&:to_s)).for(:other_names)
-      should allow_value(50.times.to_a.map(&:to_s)).for(:other_names)
+        should_not allow_value("-blah").for(:name)
+        should_not allow_value("_").for(:name)
+        should_not allow_value("").for(:name)
+        should_not allow_value("-foo").for(:name)
+        should_not allow_value("user:foo").for(:name)
+        should_not allow_value("foo,bar").for(:name)
+        should_not allow_value("foo*bar").for(:name)
+        should_not allow_value("foo(bar").for(:name)
 
-      should_not allow_value(["x" * 81]).for(:other_names).with_message("can't have names more than 80 characters long")
-      should allow_value(["x" * 80]).for(:other_names)
-    end
+        should "allow editing an artist with an invalid name when the name isn't changed" do
+          artist = build(:artist, name: "foo(bar")
+          artist.save!(validate: false)
 
-    context "validating the group name" do
-      subject { build(:artist) }
-
-      should normalize_attribute(:group_name).from("   ").to("")
-      should normalize_attribute(:group_name).from(nil).to("")
-      should normalize_attribute(:group_name).from("   foo").to("foo")
-      should normalize_attribute(:group_name).from("foo   ").to("foo")
-      should normalize_attribute(:group_name).from("___foo").to("___foo")
-      should normalize_attribute(:group_name).from("foo___").to("foo___")
-      should normalize_attribute(:group_name).from("foo\n").to("foo")
-      should normalize_attribute(:group_name).from("foo bar").to("foo_bar")
-      should normalize_attribute(:group_name).from("foo   bar").to("foo_bar")
-      should normalize_attribute(:group_name).from("foo___bar").to("foo___bar")
-      should normalize_attribute(:group_name).from(" _Foo Bar_ ").to("_Foo_Bar_")
-      should normalize_attribute(:group_name).from("_foo_ Bar").to("_foo__Bar")
-      should normalize_attribute(:group_name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfkc))
-      should normalize_attribute(:group_name).from("🏳️‍🌈").to("🏳️‍🌈")
-
-      should_not allow_value("x" * 81).for(:group_name)
-      should allow_value("x" * 80).for(:group_name)
-    end
-
-    context "normalizing the name" do
-      subject { build(:artist) }
-
-      should normalize_attribute(:name).from("   foo").to("foo")
-      should normalize_attribute(:name).from("foo   ").to("foo")
-      should normalize_attribute(:name).from("foo\n").to("foo")
-      should normalize_attribute(:name).from("Foo Bar").to("foo_bar")
-    end
-
-    context "validating the URLs" do
-      should "allow valid URLs" do
-        assert_equal(true, build(:artist, url_string: "https://example.com").valid?)
-        assert_equal(true, build(:artist, url_string: "http://example.com/#{"x" * 280}").valid?)
-        assert_equal(true, build(:artist, url_string: 150.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
+          artist.update!(other_names: ["foo"])
+          assert_equal(true, artist.valid?)
+          assert_equal("foo(bar", artist.name)
+          assert_equal(["foo"], artist.other_names)
+        end
       end
 
-      should "not allow invalid URLs" do
-        assert_equal(false, build(:artist, url_string: "invalid").valid?)
-        assert_equal(false, build(:artist, url_string: "http://example.com/#{"x" * 300}").valid?)
-        assert_equal(false, build(:artist, url_string: 151.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
+      context "of other names" do
+        should normalize_attribute(:other_names).from(["   foo"]).to(["foo"])
+        should normalize_attribute(:other_names).from(["foo   "]).to(["foo"])
+        should normalize_attribute(:other_names).from(["___foo"]).to(["___foo"])
+        should normalize_attribute(:other_names).from(["foo___"]).to(["foo___"])
+        should normalize_attribute(:other_names).from(["foo\n"]).to(["foo"])
+        should normalize_attribute(:other_names).from(["foo bar"]).to(["foo_bar"])
+        should normalize_attribute(:other_names).from(["foo   bar"]).to(["foo_bar"])
+        should normalize_attribute(:other_names).from(["foo___bar"]).to(["foo___bar"])
+        should normalize_attribute(:other_names).from([" _Foo Bar_ "]).to(["_Foo_Bar_"])
+        should normalize_attribute(:other_names).from(["foo 1", "bar 2"]).to(["foo_1", "bar_2"])
+        should normalize_attribute(:other_names).from(["foo", nil, "", " ", "bar"]).to(["foo", "bar"])
+        should normalize_attribute(:other_names).from([nil, "", " "]).to([])
+        should normalize_attribute(:other_names).from(["pokémon".unicode_normalize(:nfd)]).to(["pokémon".unicode_normalize(:nfkc)])
+        should normalize_attribute(:other_names).from(["foo", "foo"]).to(["foo"])
+        should normalize_attribute(:other_names).from(["🏳️‍🌈"]).to(["🏳️‍🌈"])
+
+        should normalize_attribute(:other_names).from("foo foo").to(["foo"])
+        should normalize_attribute(:other_names).from("foo bar").to(["foo", "bar"])
+        should normalize_attribute(:other_names).from("_foo_ Bar").to(["_foo_", "Bar"])
+
+        should_not allow_value(51.times.to_a.map(&:to_s)).for(:other_names)
+        should allow_value(50.times.to_a.map(&:to_s)).for(:other_names)
+
+        should_not allow_value(["x" * 81]).for(:other_names).with_message("can't have names more than 80 characters long")
+        should allow_value(["x" * 80]).for(:other_names)
+      end
+
+      context "of the group name" do
+        should normalize_attribute(:group_name).from("   ").to("")
+        should normalize_attribute(:group_name).from(nil).to("")
+        should normalize_attribute(:group_name).from("   foo").to("foo")
+        should normalize_attribute(:group_name).from("foo   ").to("foo")
+        should normalize_attribute(:group_name).from("___foo").to("___foo")
+        should normalize_attribute(:group_name).from("foo___").to("foo___")
+        should normalize_attribute(:group_name).from("foo\n").to("foo")
+        should normalize_attribute(:group_name).from("foo bar").to("foo_bar")
+        should normalize_attribute(:group_name).from("foo   bar").to("foo_bar")
+        should normalize_attribute(:group_name).from("foo___bar").to("foo___bar")
+        should normalize_attribute(:group_name).from(" _Foo Bar_ ").to("_Foo_Bar_")
+        should normalize_attribute(:group_name).from("_foo_ Bar").to("_foo__Bar")
+        should normalize_attribute(:group_name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfkc))
+        should normalize_attribute(:group_name).from("🏳️‍🌈").to("🏳️‍🌈")
+
+        should_not allow_value("x" * 81).for(:group_name)
+        should allow_value("x" * 80).for(:group_name)
+      end
+
+      context "of the URLs" do
+        should "allow valid URLs" do
+          assert_equal(true, build(:artist, url_string: "https://example.com").valid?)
+          assert_equal(true, build(:artist, url_string: "http://example.com/#{"x" * 280}").valid?)
+          assert_equal(true, build(:artist, url_string: 150.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
+        end
+
+        should "not allow invalid URLs" do
+          assert_equal(false, build(:artist, url_string: "invalid").valid?)
+          assert_equal(false, build(:artist, url_string: "http://example.com/#{"x" * 300}").valid?)
+          assert_equal(false, build(:artist, url_string: 151.times.map { |n| "https://example.com/#{n}" }.join(" ")).valid?)
+        end
       end
     end
 

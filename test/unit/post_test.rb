@@ -748,83 +748,6 @@ class PostTest < ActiveSupport::TestCase
         end
       end
 
-      context "tagged with a valid tag" do
-        subject { @post }
-
-        setup do
-          create(:tag, name: "hakurei_reimu")
-        end
-
-        should allow_value("touhou 100%").for(:tag_string)
-        should allow_value("touhou FOO").for(:tag_string)
-        should allow_value("touhou -foo").for(:tag_string)
-        should allow_value("touhou pool:foo").for(:tag_string)
-        should allow_value("touhou -pool:foo").for(:tag_string)
-        should allow_value("touhou newpool:foo").for(:tag_string)
-        should allow_value("touhou newfavgroup:foo").for(:tag_string)
-        should allow_value("touhou fav:self").for(:tag_string)
-        should allow_value("touhou -fav:self").for(:tag_string)
-        should allow_value("touhou upvote:self").for(:tag_string)
-        should allow_value("touhou downvote:self").for(:tag_string)
-        should allow_value("touhou -upvote:self").for(:tag_string)
-        should allow_value("touhou -downvote:self").for(:tag_string)
-        should allow_value("touhou parent:1").for(:tag_string)
-        should allow_value("touhou child:1").for(:tag_string)
-        should allow_value("touhou source:foo").for(:tag_string)
-        should allow_value("touhou rating:z").for(:tag_string)
-
-        # \u3000 = ideographic space, \u00A0 = no-break space
-        should allow_value("touhou\u3000foo").for(:tag_string)
-        should allow_value("touhou\u00A0foo").for(:tag_string)
-
-        should allow_value("/hr").for(:tag_string)
-      end
-
-      context "tagged with an invalid tag" do
-        context "that doesn't already exist" do
-          assert_invalid_tag("user:evazion")
-          assert_invalid_tag("*~foo")
-          assert_invalid_tag("*-foo")
-          assert_invalid_tag(",-foo")
-
-          assert_invalid_tag("___")
-          assert_invalid_tag("~foo")
-          assert_invalid_tag("_foo")
-          assert_invalid_tag("foo_")
-          assert_invalid_tag("foo__bar")
-          assert_invalid_tag("foo*bar")
-          assert_invalid_tag("foo,bar")
-          assert_invalid_tag("foo\abar")
-          assert_invalid_tag("café")
-          assert_invalid_tag("東方")
-          assert_invalid_tag("gen:char:foo")
-          assert_invalid_tag("general:newpool:a")
-          assert_invalid_tag("general:newfavgroup:a")
-          assert_invalid_tag("general:rating:g")
-        end
-
-        context "that already exists" do
-          setup do
-            %W[___ ~foo _foo foo_ foo__bar foo*bar foo,bar foo\abar café 東方 new search].each do |tag|
-              build(:tag, name: tag).save(validate: false)
-            end
-          end
-
-          assert_invalid_tag("___")
-          assert_invalid_tag("~foo")
-          assert_invalid_tag("_foo")
-          assert_invalid_tag("foo_")
-          assert_invalid_tag("foo__bar")
-          assert_invalid_tag("foo*bar")
-          assert_invalid_tag("foo,bar")
-          assert_invalid_tag("foo\abar")
-          assert_invalid_tag("café")
-          assert_invalid_tag("東方")
-          assert_invalid_tag("new")
-          assert_invalid_tag("search")
-        end
-      end
-
       context "tagged with an abbreviation" do
         should "expand the abbreviation" do
           create(:tag, name: "hair_ribbon", post_count: 300_000)
@@ -2752,6 +2675,87 @@ class PostTest < ActiveSupport::TestCase
     end
   end
 
+  context "Validation:" do
+    subject { create(:post) }
+
+    should_not allow_values(nil, "no", "not").for(:has_embedded_notes).with_message("must be true or false")
+
+    context "of a valid tag" do
+      setup do
+        create(:tag, name: "hakurei_reimu")
+      end
+
+      should allow_value("touhou 100%").for(:tag_string)
+      should allow_value("touhou FOO").for(:tag_string)
+      should allow_value("touhou -foo").for(:tag_string)
+      should allow_value("touhou pool:foo").for(:tag_string)
+      should allow_value("touhou -pool:foo").for(:tag_string)
+      should allow_value("touhou newpool:foo").for(:tag_string)
+      should allow_value("touhou newfavgroup:foo").for(:tag_string)
+      should allow_value("touhou fav:self").for(:tag_string)
+      should allow_value("touhou -fav:self").for(:tag_string)
+      should allow_value("touhou upvote:self").for(:tag_string)
+      should allow_value("touhou downvote:self").for(:tag_string)
+      should allow_value("touhou -upvote:self").for(:tag_string)
+      should allow_value("touhou -downvote:self").for(:tag_string)
+      should allow_value("touhou parent:1").for(:tag_string)
+      should allow_value("touhou child:1").for(:tag_string)
+      should allow_value("touhou source:foo").for(:tag_string)
+      should allow_value("touhou rating:z").for(:tag_string)
+
+      # \u3000 = ideographic space, \u00A0 = no-break space
+      should allow_value("touhou\u3000foo").for(:tag_string)
+      should allow_value("touhou\u00A0foo").for(:tag_string)
+
+      should allow_value("/hr").for(:tag_string)
+    end
+
+    context "of an invalid tag" do
+      context "that doesn't already exist" do
+        assert_invalid_tag("user:evazion")
+        assert_invalid_tag("*~foo")
+        assert_invalid_tag("*-foo")
+        assert_invalid_tag(",-foo")
+
+        assert_invalid_tag("___")
+        assert_invalid_tag("~foo")
+        assert_invalid_tag("_foo")
+        assert_invalid_tag("foo_")
+        assert_invalid_tag("foo__bar")
+        assert_invalid_tag("foo*bar")
+        assert_invalid_tag("foo,bar")
+        assert_invalid_tag("foo\abar")
+        assert_invalid_tag("café")
+        assert_invalid_tag("東方")
+        assert_invalid_tag("gen:char:foo")
+        assert_invalid_tag("general:newpool:a")
+        assert_invalid_tag("general:newfavgroup:a")
+        assert_invalid_tag("general:rating:g")
+      end
+
+      context "that already exists" do
+        setup do
+          %W[___ ~foo _foo foo_ foo__bar foo*bar foo,bar foo\abar café 東方 new search].each do |tag|
+            build(:tag, name: tag).save(validate: false)
+          end
+        end
+
+        assert_invalid_tag("___")
+        assert_invalid_tag("~foo")
+        assert_invalid_tag("_foo")
+        assert_invalid_tag("foo_")
+        assert_invalid_tag("foo__bar")
+        assert_invalid_tag("foo*bar")
+        assert_invalid_tag("foo,bar")
+        assert_invalid_tag("foo\abar")
+        assert_invalid_tag("café")
+        assert_invalid_tag("東方")
+        assert_invalid_tag("new")
+        assert_invalid_tag("search")
+      end
+    end
+  end
+
   context "Updating:" do
     context "an existing post" do
       setup { @post = create(:post) }
@@ -2850,12 +2854,6 @@ class PostTest < ActiveSupport::TestCase
           assert(subject.valid?)
         end
       end
-    end
-
-    context "during validation" do
-      subject { create(:post) }
-
-      should_not allow_values(nil, "no", "not").for(:has_embedded_notes).with_message("must be true or false")
     end
   end
 

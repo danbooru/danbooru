@@ -121,15 +121,6 @@ class TagTest < ActiveSupport::TestCase
 
       assert_equal(Tag.categories.artist, Cache.read("tag-category:#{Cache.hash(tag.name)}"))
     end
-
-    context "not be settable to an invalid category" do
-      should validate_inclusion_of(:category).in_array(TagCategory.category_ids)
-      should_not allow_value("abc").for(:category).with_message("is not a number")
-      should_not allow_value("1abc").for(:category).with_message("is not a number")
-      should_not allow_value("1.9").for(:category).with_message("must be an integer")
-    end
-
-    should_not allow_values(nil, "no").for(:is_deprecated).with_message("must be true or false")
   end
 
   context "When a tag is created" do
@@ -406,77 +397,88 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(%w[m.u.g.e.n], Tag.new(name: "m.u.g.e.n").words)
     end
 
-    context "during name validation" do
-      # tags with spaces or uppercase are allowed because they are normalized
-      # to lowercase with underscores.
-      should allow_value(" foo ").for(:name).on(:create)
-      should allow_value("foo bar").for(:name).on(:create)
-      should allow_value("FOO").for(:name).on(:create)
+    context "during validation" do
+      should_not allow_values(nil, "no").for(:is_deprecated).with_message("must be true or false")
 
-      should allow_value(":)").for(:name).on(:create)
-      should allow_value(":(").for(:name).on(:create)
-      should allow_value(";)").for(:name).on(:create)
-      should allow_value(";(").for(:name).on(:create)
-      should allow_value(">:)").for(:name).on(:create)
-      should allow_value(">:(").for(:name).on(:create)
-
-      should allow_value("foo_(bar)").for(:name).on(:create)
-      should allow_value("foo_(bar_(baz))").for(:name).on(:create)
-
-      should_not allow_value("").for(:name).on(:create)
-      should_not allow_value("___").for(:name).on(:create)
-      should_not allow_value("~foo").for(:name).on(:create)
-      should_not allow_value("-foo").for(:name).on(:create)
-      should_not allow_value("/foo").for(:name).on(:create)
-      should_not allow_value("`foo").for(:name).on(:create)
-      should_not allow_value("%foo").for(:name).on(:create)
-      should_not allow_value("(foo").for(:name).on(:create)
-      should_not allow_value(")foo").for(:name).on(:create)
-      should_not allow_value("{foo").for(:name).on(:create)
-      should_not allow_value("}foo").for(:name).on(:create)
-      should_not allow_value("]foo").for(:name).on(:create)
-      should_not allow_value("_foo").for(:name).on(:create)
-      should_not allow_value("foo_").for(:name).on(:create)
-      should_not allow_value("foo__bar").for(:name).on(:create)
-      should_not allow_value("foo*bar").for(:name).on(:create)
-      should_not allow_value("foo,bar").for(:name).on(:create)
-      should_not allow_value("foo\abar").for(:name).on(:create)
-      should_not allow_value("café").for(:name).on(:create)
-      should_not allow_value("東方").for(:name).on(:create)
-      should_not allow_value("FAV:blah").for(:name).on(:create)
-      should allow_value("X" * 170).for(:name).on(:create)
-      should_not allow_value("X" * 171).for(:name).on(:create)
-
-      should_not allow_value("new").for(:name).on(:create)
-      should_not allow_value("search").for(:name).on(:create)
-      should_not allow_value("and").for(:name).on(:create)
-      should_not allow_value("or").for(:name).on(:create)
-      should_not allow_value("not").for(:name).on(:create)
-
-      should_not allow_value("foo)").for(:name).on(:create)
-      should_not allow_value("foo(").for(:name).on(:create)
-      should_not allow_value("foo)(").for(:name).on(:create)
-      should_not allow_value("foo(()").for(:name).on(:create)
-      should_not allow_value("foo())").for(:name).on(:create)
-
-      metatags = PostQueryBuilder::METATAGS + TagCategory.mapping.keys
-      metatags.each do |metatag|
-        should_not allow_value("#{metatag}:foo").for(:name).on(:create)
+      context "of the category" do
+        should validate_inclusion_of(:category).in_array(TagCategory.category_ids)
+        should_not allow_value("abc").for(:category).with_message("is not a number")
+        should_not allow_value("1abc").for(:category).with_message("is not a number")
+        should_not allow_value("1.9").for(:category).with_message("must be an integer")
       end
 
-      context "a cosplay tag" do
-        setup do
-          create(:tag, name: "bkub", category: Tag.categories.artist)
-          create(:tag, name: "fumimi", category: Tag.categories.character)
-          create(:tag_alias, antecedent_name: "orin", consequent_name: "kaenbyou_rin")
-          create(:tag, name: "hijiri_byakuren", category: Tag.categories.character, is_deprecated: true)
+      context "of the name" do
+        # tags with spaces or uppercase are allowed because they are normalized
+        # to lowercase with underscores.
+        should allow_value(" foo ").for(:name).on(:create)
+        should allow_value("foo bar").for(:name).on(:create)
+        should allow_value("FOO").for(:name).on(:create)
+
+        should allow_value(":)").for(:name).on(:create)
+        should allow_value(":(").for(:name).on(:create)
+        should allow_value(";)").for(:name).on(:create)
+        should allow_value(";(").for(:name).on(:create)
+        should allow_value(">:)").for(:name).on(:create)
+        should allow_value(">:(").for(:name).on(:create)
+
+        should allow_value("foo_(bar)").for(:name).on(:create)
+        should allow_value("foo_(bar_(baz))").for(:name).on(:create)
+
+        should_not allow_value("").for(:name).on(:create)
+        should_not allow_value("___").for(:name).on(:create)
+        should_not allow_value("~foo").for(:name).on(:create)
+        should_not allow_value("-foo").for(:name).on(:create)
+        should_not allow_value("/foo").for(:name).on(:create)
+        should_not allow_value("`foo").for(:name).on(:create)
+        should_not allow_value("%foo").for(:name).on(:create)
+        should_not allow_value("(foo").for(:name).on(:create)
+        should_not allow_value(")foo").for(:name).on(:create)
+        should_not allow_value("{foo").for(:name).on(:create)
+        should_not allow_value("}foo").for(:name).on(:create)
+        should_not allow_value("]foo").for(:name).on(:create)
+        should_not allow_value("_foo").for(:name).on(:create)
+        should_not allow_value("foo_").for(:name).on(:create)
+        should_not allow_value("foo__bar").for(:name).on(:create)
+        should_not allow_value("foo*bar").for(:name).on(:create)
+        should_not allow_value("foo,bar").for(:name).on(:create)
+        should_not allow_value("foo\abar").for(:name).on(:create)
+        should_not allow_value("café").for(:name).on(:create)
+        should_not allow_value("東方").for(:name).on(:create)
+        should_not allow_value("FAV:blah").for(:name).on(:create)
+        should allow_value("X" * 170).for(:name).on(:create)
+        should_not allow_value("X" * 171).for(:name).on(:create)
+
+        should_not allow_value("new").for(:name).on(:create)
+        should_not allow_value("search").for(:name).on(:create)
+        should_not allow_value("and").for(:name).on(:create)
+        should_not allow_value("or").for(:name).on(:create)
+        should_not allow_value("not").for(:name).on(:create)
+
+        should_not allow_value("foo)").for(:name).on(:create)
+        should_not allow_value("foo(").for(:name).on(:create)
+        should_not allow_value("foo)(").for(:name).on(:create)
+        should_not allow_value("foo(()").for(:name).on(:create)
+        should_not allow_value("foo())").for(:name).on(:create)
+
+        metatags = PostQueryBuilder::METATAGS + TagCategory.mapping.keys
+        metatags.each do |metatag|
+          should_not allow_value("#{metatag}:foo").for(:name).on(:create)
         end
 
-        should allow_value("fumimi_(cosplay)").for(:name)
-        should allow_value("new_tag_(cosplay)").for(:name)
-        should_not allow_value("bkub_(cosplay)").for(:name)
-        should_not allow_value("orin_(cosplay)").for(:name)
-        should_not allow_value("hijiri_byakuren_(cosplay)").for(:name)
+        context "a cosplay tag" do
+          setup do
+            create(:tag, name: "bkub", category: Tag.categories.artist)
+            create(:tag, name: "fumimi", category: Tag.categories.character)
+            create(:tag_alias, antecedent_name: "orin", consequent_name: "kaenbyou_rin")
+            create(:tag, name: "hijiri_byakuren", category: Tag.categories.character, is_deprecated: true)
+          end
+
+          should allow_value("fumimi_(cosplay)").for(:name)
+          should allow_value("new_tag_(cosplay)").for(:name)
+          should_not allow_value("bkub_(cosplay)").for(:name)
+          should_not allow_value("orin_(cosplay)").for(:name)
+          should_not allow_value("hijiri_byakuren_(cosplay)").for(:name)
+        end
       end
     end
   end
