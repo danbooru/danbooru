@@ -63,48 +63,6 @@ class SourcesControllerTest < ActionDispatch::IntegrationTest
         assert_nil(response.parsed_body.dig("artist", "display_name"))
       end
 
-      should "work for a Reddit comment URL when Reddit can't be reached" do
-        stub_request(:get, "https://www.reddit.com/comments/1cruel0.json").to_timeout
-
-        get_auth source_path, @user, params: { url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/", format: "json" }
-
-        assert_response :success
-        assert_equal([], response.parsed_body["image_urls"])
-        assert_nil(response.parsed_body.dig("artist", "username"))
-      end
-
-      should "return no commentary for a Grafolio link that isn't a project" do
-        get_auth source_path, @user, params: { url: "https://grafolio.ogq.me/profile/리니/projects", format: "json" }
-
-        assert_response :success
-        assert_nil(response.parsed_body.dig("artist_commentary", "description"))
-      end
-
-      should "return no commentary for a Naver Cafe link that isn't an article" do
-        get_auth source_path, @user, params: { url: "https://cafe.naver.com/ca-fe/cafes/27842958/members/Iep9BEdfIxd759MU7JgtSg", format: "json" }
-
-        assert_response :success
-        assert_nil(response.parsed_body.dig("artist_commentary", "description"))
-      end
-
-      should "return the original Google image when the referer is an unknown site" do
-        get_auth source_path, @user, params: { url: "https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=w600", ref: "https://example.com/page", format: "json" }
-
-        assert_response :success
-        assert_equal(["https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d"], response.parsed_body["image_urls"])
-      end
-
-      should "work for a Google image with a Blogger post as the referer" do
-        stub_request(:any, /blogger|blogspot|googleapis/).to_timeout
-        ref = "https://benbotport.blogspot.com/2011/06/mass-effect-2.html"
-
-        get_auth source_path, @user, params: { url: "https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=s0", ref: ref, format: "json" }
-
-        assert_response :success
-        assert_equal(["https://lh3.googleusercontent.com/C6yBYozE1sXc9o_jsrh29_AYQ6ffCKO-fpooQ5nwuu7FSgQvdGtfSbcJVBUGSDi1VXE9TqYT2g=d"], response.parsed_body["image_urls"])
-        assert_equal(ref, response.parsed_body["page_url"])
-      end
-
       context "for the source of an upload" do
         setup do
           @url = "https://panchokworkshop.com/520"

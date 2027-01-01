@@ -121,6 +121,14 @@ module Source::Tests::Extractor
       end
     end
 
+    context "A video url with no referer" do
+      should "raise a download error if the video can't be downloaded" do
+        video_url = "https://v16-webapp-prime.tiktok.com/video/tos/alisg/tos-alisg-ve-0068c800-sg/oMAQ7FPCfdpFDyzCjfcC4WIeA4EBDWJEXTT4Ii/?a=1988&bti=ODszNWYuMDE6&&bt=981&mime_type=video_mp4&expire=1794761549&ply_type=2&policy=2&signature=4c62d7d23aec94c84d7e6b028d958588&tk=tt_chain_token&btag=e000b8000"
+
+        assert_raises(Danbooru::Http::DownloadError) { Source::Extractor.find(video_url).download_file!(video_url) }
+      end
+    end
+
     context "A tiktokcdn image url" do
       strategy_should_work(
         "https://p16-common-sign.tiktokcdn-us.com/tos-useast5-i-photomode-tx/c997051aa88446328e44de163d83a30c~tplv-photomode-image.jpeg?dr=9616&x-expires=1774238400&x-signature=mnDyZBX35%2BTC4y8Uvno95%2FiewDU%3D&t=4d5b0474&ps=13740610&shp=81f88b70&shcp=9b759fb9&idc=useast5&ftpl=1",

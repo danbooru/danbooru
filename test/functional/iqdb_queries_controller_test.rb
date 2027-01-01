@@ -52,16 +52,6 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], Dir.glob("#{Dir.tmpdir}/danbooru-video-preview-0f97e9a5f9493ac52aad4eee1ba28d8c-*"))
       end
 
-      should "show an error for a TikTok video file URL that can't be downloaded" do
-        url = "https://v16-webapp-prime.tiktok.com/video/tos/alisg/tos-alisg-ve-0068c800-sg/oMAQ7FPCfdpFDyzCjfcC4WIeA4EBDWJEXTT4Ii/?a=1988&bti=ODszNWYuMDE6&&bt=981&mime_type=video_mp4&expire=1794761549&ply_type=2&policy=2&signature=4c62d7d23aec94c84d7e6b028d958588&tk=tt_chain_token&btag=e000b8000"
-        stub_request(:get, %r{\Ahttps://v16-webapp-prime\.tiktok\.com/video/tos/}).to_timeout
-
-        get_auth iqdb_queries_path, @user, params: { url: url }
-
-        assert_response :success
-        assert_select "#notice", text: /Couldn't download the file from v16-webapp-prime\.tiktok\.com/
-      end
-
       should "be rate limited" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         create(:rate_limit, action: "iqdb_queries:show", key: @user.cache_key, limited: true)
