@@ -491,12 +491,30 @@ class UserTest < ActiveSupport::TestCase
       subject { build(:user) }
 
       context "of the name" do
-        should "not contain whitespace" do
-          # U+2007: https://en.wikipedia.org/wiki/Figure_space
-          user = build(:user, name: "foo\u2007bar")
-          user.save
-          assert_equal(["Name can't contain whitespace"], user.errors.full_messages)
-        end
+        should allow_value("xy").for(:name)
+        should allow_values("山田", "한국어", "ひらがな", "ハンカク").for(:name)
+
+        should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
+        should_not allow_value("a" * 25).for(:name).with_message("must be less than 25 characters long")
+
+        # U+2007: https://en.wikipedia.org/wiki/Figure_space
+        should_not allow_value("foo\u2007bar").for(:name).with_message("can't contain whitespace")
+        should_not allow_values("foo_\u115F", "foo_\u1160", "foo_\u3164", "foo_\uFFA0").for(:name).with_message("can't contain whitespace")
+
+        should_not allow_value("a:b").for(:name).with_message("can't contain ':'")
+        should_not allow_value("_x").for(:name).with_message("can't start with '_'")
+        should_not allow_value("x_").for(:name).with_message("can't end with '_'")
+        should_not allow_value("x__y").for(:name).with_message("can't contain multiple underscores in a row")
+        should_not allow_value("evazion.json").for(:name).with_message("can't end with a file extension")
+        should_not allow_value("Pokémon").for(:name).with_message("must contain only basic letters or numbers")
+
+        # Kangxi radicals, halfwidth Katakana, and CJK compatibility ideographs that look like normal characters.
+        should_not allow_value("⼭田").for(:name).with_message("must be written as '山田'")
+        should_not allow_value("ﾊﾝｶｸ").for(:name).with_message("must be written as 'ハンカク'")
+        should_not allow_value("豈a").for(:name).with_message("must be written as '豈a'")
+
+        should_not allow_values("user_1234", "User_1234").for(:name).with_message("can't be the same as a deleted user")
+        should_not allow_values("any", "none", "new", "admin", "mod", "moderator").for(:name).with_message("is a reserved name and can't be used")
 
         should "not conflict with an existing name" do
           create(:user, name: "bkub")
@@ -514,54 +532,6 @@ class UserTest < ActiveSupport::TestCase
           assert_equal(["Name was recently used by another user"], new_user.errors.full_messages)
         end
 
-        should "be less than 25 characters long" do
-          user = build(:user, name: "a" * 25)
-          user.save
-          assert_equal(["Name must be less than 25 characters long"], user.errors.full_messages)
-        end
-
-        should "not contain a colon" do
-          user = build(:user, name: "a:b")
-          user.save
-          assert_equal(["Name can't contain ':'"], user.errors.full_messages)
-        end
-
-        should "not begin with an underscore" do
-          user = build(:user, name: "_x")
-          user.save
-          assert_equal(["Name can't start with '_'"], user.errors.full_messages)
-        end
-
-        should "not end with an underscore" do
-          user = build(:user, name: "x_")
-          user.save
-          assert_equal(["Name can't end with '_'"], user.errors.full_messages)
-        end
-
-        should "not contain consecutive underscores" do
-          user = build(:user, name: "x__y")
-          user.save
-          assert_equal(["Name can't contain multiple underscores in a row"], user.errors.full_messages)
-        end
-
-        should "not allow non-ASCII characters" do
-          user = build(:user, name: "Pokémon")
-          user.save
-          assert_equal(["Name must contain only basic letters or numbers"], user.errors.full_messages)
-        end
-
-        should "not allow Kangxi radicals that look like Han characters" do
-          user = build(:user, name: "⼭田")
-          user.save
-          assert_equal(["Name must be written as '山田'"], user.errors.full_messages)
-        end
-
-        should "not allow halfwidth Katakana" do
-          user = build(:user, name: "ﾊﾝｶｸ")
-          user.save
-          assert_equal(["Name must be written as 'ハンカク'"], user.errors.full_messages)
-        end
-
         should "not make existing names with halfwidth Katakana invalid" do
           user = create(:user)
           user.update!(name: "ﾊﾝｶｸ")
@@ -575,25 +545,6 @@ class UserTest < ActiveSupport::TestCase
           assert_equal(["Desired name must be written as 'ハンカク'"], request.errors.full_messages)
         end
 
-        should "not allow CJK compatibility ideographs" do
-          user = build(:user, name: "豈a")
-          user.save
-          assert_equal(["Name must be written as '豈a'"], user.errors.full_messages)
-        end
-
-        should "allow normal Han, Hangul, Hiragana, and Katakana characters" do
-          assert(create(:user, name: "山田").valid?)
-          assert(create(:user, name: "한국어").valid?)
-          assert(create(:user, name: "ひらがな").valid?)
-          assert(create(:user, name: "ハンカク").valid?)
-        end
-
-        should "not allow names ending in file extensions" do
-          user = build(:user, name: "evazion.json")
-          user.save
-          assert_equal(["Name can't end with a file extension"], user.errors.full_messages)
-        end
-
         should "not allow the system user's name" do
           Danbooru.config.stubs(:system_user).returns("SystemBot")
           user = build(:user, name: "systembot")
@@ -605,37 +556,12 @@ class UserTest < ActiveSupport::TestCase
           assert_equal(false, User.system.name_invalid?)
         end
 
-        should "not be in the same format as a deleted user" do
-          user = build(:user, name: "user_1234")
-          user.save
-          assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
-
-          user = build(:user, name: "User_1234")
-          user.save
-          assert_equal(["Name can't be the same as a deleted user"], user.errors.full_messages)
-        end
-
         should "not allow blacklisted names" do
           Danbooru.config.stubs(:user_name_blacklist).returns(["voldemort"])
           user = build(:user, name: "voldemort42")
           user.save
           assert_equal(["Name is not allowed"], user.errors.full_messages)
         end
-
-        should_not allow_value("any").for(:name)
-        should_not allow_value("none").for(:name)
-        should_not allow_value("new").for(:name)
-        should_not allow_value("admin").for(:name)
-        should_not allow_value("mod").for(:name)
-        should_not allow_value("moderator").for(:name)
-
-        should allow_value("xy").for(:name)
-        should_not allow_value("x").for(:name).with_message("must be more than 1 character long")
-
-        should_not allow_value("foo_\u115F").for(:name)
-        should_not allow_value("foo_\u1160").for(:name)
-        should_not allow_value("foo_\u3164").for(:name)
-        should_not allow_value("foo_\uFFA0").for(:name)
       end
 
       context "of level" do
