@@ -487,6 +487,23 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit comment hidden in a large thread" do
+      strategy_should_work(
+        "https://www.reddit.com/r/anime/comments/1yvunbb/comment/19utic4vb3b42/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/anime/comments/1yvunbb/comment/19utic4vb3b42",
+        profile_url: "https://www.reddit.com/user/tiniestjazzhands",
+        profile_urls: %w[https://www.reddit.com/user/tiniestjazzhands],
+        display_name: "tiniestjazzhands",
+        username: "tiniestjazzhands",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Good",
+      )
+    end
+
     context "A www.redditmedia.com/mediaembed/ URL" do
       strategy_should_work(
         "https://www.redditmedia.com/mediaembed/wi4nfq",

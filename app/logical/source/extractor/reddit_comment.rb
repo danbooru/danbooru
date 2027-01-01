@@ -54,6 +54,11 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
     parsed_url.comment_id || parsed_referer&.comment_id
   end
 
+  # Request the comment itself, because large threads don't include every comment.
+  def api_url #: String?
+    "https://www.reddit.com/comments/#{work_id}.json?comment=#{comment_id}" if work_id.present? && comment_id.present?
+  end
+
   memoize def comment
     find_comment(comment_id).to_h
   end
