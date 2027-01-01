@@ -389,8 +389,8 @@ GEM
     raabro (1.5.0)
     racc (1.8.1)
     rack (3.2.9)
-    rack-mini-profiler (5.0.2)
-      rack (>= 2.1.0)
+    rack-mini-profiler (6.0.0)
+      rack (>= 2.2.0)
     rack-proxy (2.0.2)
       rack (>= 2.0, < 4)
     rack-session (2.1.2)
@@ -662,7 +662,7 @@ DEPENDENCIES
   puma_worker_killer (~> 1)
   pundit (~> 2)
   rack (~> 3)
-  rack-mini-profiler (~> 5)
+  rack-mini-profiler (~> 6)
   rack-session (~> 2)
   rack-timeout (~> 0.7)
   rackup (~> 2)
@@ -854,7 +854,7 @@ CHECKSUMS
   raabro (1.5.0) sha256=3f998a7bc84f9c84df3ab580634d2e0a5bda4f0841168d56035f529c9877440a
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f
   rack (3.2.9) sha256=8235c1d08f0c461bedcff4413bbeba888173e5b09e1332ae951c98f0ee460dcc
-  rack-mini-profiler (5.0.2) sha256=06c149325d47a122b131281c4ad32be5f5b1c2dc2d4d1fa545418cce0d84cbf7
+  rack-mini-profiler (6.0.0) sha256=3d327a11c81e878e86b40bc8d0e1280025e26e12d725062b233c5671ec535101
   rack-proxy (2.0.2) sha256=87f7464ec0c2453a8f939277cb284fb3c3505b47830e2327e526db6307bc2c44
   rack-session (2.1.2) sha256=595434f8c0c3473ae7d7ac56ecda6cc6dfd9d37c0b2b5255330aa1576967ffe8
   rack-test (2.3.0) sha256=b118d177cc002c572fc1b6fd8d19c9ed5881a36e8d6f689f9e618f9f861241e8
