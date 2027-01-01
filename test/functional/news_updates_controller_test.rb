@@ -187,6 +187,17 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "keep the message and duration in the form after a validation error" do
+        message = "a" * 281
+        post_auth news_updates_path, @admin, params: { news_update: { message: message, duration: "P7D" }}
+
+        assert_response :success
+        assert_match(/is too long/, response.body)
+        assert_select "input[name='news_update[message]'][value='#{message}']"
+        assert_select "select[name='news_update[duration]'] option[selected]", count: 1, text: "7 days"
+        assert_equal(0, NewsUpdate.count)
+      end
+
       should "work for an admin" do
         assert_difference("NewsUpdate.active.count") do
           post_auth news_updates_path, @admin, params: { news_update: { message: "zzz" }}

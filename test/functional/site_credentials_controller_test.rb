@@ -91,6 +91,14 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, SiteCredential.count)
       end
 
+      should "show the form again for an unknown site without a credential" do
+        post_auth site_credentials_path, @admin, params: { site_credential: { site: "Foo" }}, reauthenticate: true
+
+        assert_response :success
+        assert_select "select[name='site_credential[site]']"
+        assert_equal(0, SiteCredential.count)
+      end
+
       should "keep the selected site and entered values when the form fails validation" do
         post_auth site_credentials_path, @admin, params: { site_credential: { site: "Gelbooru", credential: { user_id: "1234" }}}, reauthenticate: true
         assert_response :success
