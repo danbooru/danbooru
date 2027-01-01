@@ -122,6 +122,11 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "work for a folder param that is a number" do
+        post_auth dmails_path, @user, params: { search: { folder: 5 }}, headers: { "X-Http-Method-Override": "GET", "Accept": "text/html" }, as: :json
+        assert_response :success
+      end
+
       should "not list reported dmails owned by other users to moderators" do
         create(:moderation_report, model: @received_dmail, creator: @user)
 
