@@ -317,6 +317,22 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["can't have more than 1000 favorite tags"], response.parsed_body.dig("errors", "favorite_tags"))
       end
 
+      should "not change a setting that isn't true or false" do
+        @user.update!(enable_safe_mode: true)
+        put_auth settings_path, @user, params: { user: { enable_safe_mode: "no" }}, as: :json
+
+        assert_response 422
+        assert_equal(["must be true or false"], response.parsed_body.dig("errors", "enable_safe_mode"))
+        assert_equal(true, @user.reload.enable_safe_mode)
+      end
+
+      should "turn on a setting that's set to 'on'" do
+        put_auth settings_path, @user, params: { user: { enable_safe_mode: "on" }}, as: :json
+
+        assert_response 204
+        assert_equal(true, @user.reload.enable_safe_mode)
+      end
+
       should "allow banned users to update their settings" do
         user = create(:banned_user)
         put_auth settings_path, user, params: { user: { favorite_tags: "xyz" }}

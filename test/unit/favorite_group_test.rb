@@ -110,6 +110,12 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     end
   end
 
+  context "when validating is_public" do
+    subject { build(:favorite_group) }
+
+    should_not allow_values(nil, "no").for(:is_public).with_message("must be true or false")
+  end
+
   context "when validating names" do
     subject { build(:favorite_group) }
 

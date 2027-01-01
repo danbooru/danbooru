@@ -153,6 +153,9 @@ class DmailTest < ActiveSupport::TestCase
       should_not allow_value(nil).for(:owner)
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
 
+      should_not allow_values(nil, "no").for(:is_read).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+
       should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
         valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
         assert_equal(true, build(:dmail, body: valid_body).valid?)

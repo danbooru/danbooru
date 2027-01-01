@@ -398,6 +398,10 @@ class CommentTest < ActiveSupport::TestCase
       should allow_value("a\n" * 1000).for(:body)
       should_not allow_value("[expand]#{"a\n" * 1000}[/expand]").for(:body)
 
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:is_sticky).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:do_not_bump_post).with_message("must be true or false")
+
       should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
         valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
         assert_equal(true, build(:comment, body: valid_body).valid?)

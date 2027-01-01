@@ -43,6 +43,8 @@ class IpBanTest < ActiveSupport::TestCase
     should_not allow_value("ABCD::1234/32").for(:ip_addr).with_message("may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
     should_not allow_value("ABCD::1234/47").for(:ip_addr).with_message("may not have a subnet bigger than /24 for IPv4 or /48 for IPv6")
 
+    should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+
     should allow_value("partial").for(:category)
     should_not allow_value("bogus").for(:category).with_message("is not included in the list")
 

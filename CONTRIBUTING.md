@@ -248,6 +248,7 @@ tests: remove unused fixtures.
 - Check self-referencing data (parent posts, implications, nested extractors) for cycles and unlimited depth. Check the whole chain, not only direct self-references ([1183341a4], [6fdc41a1b], [365e04b5f], [fde15d979]).
 - Add a maximum length validation to every string and array attribute users can edit ([58e471948], [02ba1e37b], [c3f834f79], [46027e9eb]).
 - Validate the value the user sent for integer and ID attributes, with `numericality: { only_integer: true }` or by checking `*_before_type_cast`. Rails casts `"1abc"`, `"1.9"`, and `true` to 1 and `"abc"` to 0 before validations run, so `inclusion:` and `presence:` accept them ([643809a6c], [53b44c5c1], [f7002aab2]).
+- Validate booleans users can set with `boolean: true`, without an `if:`, because setting a field that's already true to `"no"` doesn't count as a change. It refuses blank and unknown values. Rails casts any string it doesn't recognize to true, even `"no"`, so `inclusion: { in: [true, false] }` accepts it.
 - Use enums for status and category columns, and watch out for how Rails handles unknown values:
   - Declare enums that users can set with `validate: { if: -> { new_record? || x_changed? } }`. Without it, an unknown value raises `ArgumentError`, and the request returns a 500 ([00db70a52], [025943c61]).
   - Don't pass user input straight to `where(x: ...)` on an enum. Rails turns unknown names into `IS NULL`, which matches the wrong rows ([4217952d0]).

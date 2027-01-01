@@ -486,7 +486,7 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
         put_auth note_path(note, format: :json), @user, params: { note: { is_active: nil }}, as: :json
 
         assert_response 422
-        assert_equal(["Is active is not included in the list"], response.parsed_body["reasons"])
+        assert_equal(["Is active must be true or false"], response.parsed_body["reasons"])
         assert_equal(true, note.reload.is_active)
       end
 

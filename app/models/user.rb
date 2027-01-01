@@ -137,6 +137,7 @@ class User < ApplicationRecord
   validates :level, inclusion: { in: User::Levels.constants.map { |c| User::Levels.const_get(c) }}, if: :level_changed?
   validates :level, exclusion: { in: [User::Levels::ANONYMOUS] }, if: :level_changed?
   validates :password, password: true, if: -> { !allow_insecure_password && bcrypt_password_hash_changed? }
+  validates(*ACTIVE_BOOLEAN_ATTRIBUTES, boolean: true)
   validate :validate_enable_private_favorites, on: :update
   validate :validate_blacklisted_tags, if: :blacklisted_tags_changed?
   validate :validate_favorite_tags, if: :favorite_tags_changed?

@@ -371,14 +371,6 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
-      should "not allow is_read or is_deleted to be null" do
-        put_auth dmail_path(@dmail), @user, params: { dmail: { is_read: nil }}, as: :json
-        assert_response 422
-
-        put_auth dmail_path(@dmail), @user, params: { dmail: { is_deleted: nil }}, as: :json
-        assert_response 422
-      end
-
       should "allow deletion if the dmail is owned by the current user" do
         put_auth dmail_path(@dmail), @user, params: { dmail: { is_deleted: true }}
 

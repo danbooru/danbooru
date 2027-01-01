@@ -366,6 +366,8 @@ class NoteTest < ActiveSupport::TestCase
       should_not allow_value("   ").for(:body)
       should_not allow_value("\u200B").for(:body)
       should_not allow_value("a" * 5001).for(:body)
+
+      should_not allow_values(nil, "no").for(:is_active).with_message("must be true or false")
     end
 
     context "#sanitized_body" do

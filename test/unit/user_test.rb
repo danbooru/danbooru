@@ -756,6 +756,22 @@ class UserTest < ActiveSupport::TestCase
         should_not allow_value("bogus").for(:theme).with_message("is not included in the list")
       end
 
+      context "of true/false settings" do
+        should_not allow_values(nil, "no", "not").for(:receive_email_notifications).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:new_post_navigation_layout).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:enable_private_favorites).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:show_deleted_posts).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:show_deleted_children).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:disable_tagged_filenames).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:disable_mobile_gestures).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:enable_safe_mode).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:enable_desktop_mode).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:disable_post_tooltips).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:is_banned).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:requires_verification).with_message("must be true or false")
+        should_not allow_values(nil, "no", "not").for(:is_verified).with_message("must be true or false")
+      end
+
       context "of private favorites" do
         should "not allow enabling private favorites without a Gold account" do
           user = create(:user, enable_private_favorites: false)

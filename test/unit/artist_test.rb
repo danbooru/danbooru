@@ -129,6 +129,12 @@ class ArtistTest < ActiveSupport::TestCase
       end
     end
 
+    context "when validating is_deleted" do
+      subject { build(:artist) }
+
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+    end
+
     context "with an invalid name" do
       subject { build(:artist) }
 
