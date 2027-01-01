@@ -274,12 +274,6 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
-      should "not allow is_deleted to be null" do
-        put_auth user_feedback_path(@user_feedback), @mod, params: { user_feedback: { is_deleted: nil }}, as: :json
-
-        assert_response 422
-      end
-
       should "allow updating undeleted feedbacks" do
         put_auth user_feedback_path(@user_feedback), @critic, params: { user_feedback: { category: "positive" }}
 

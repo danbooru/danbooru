@@ -156,6 +156,13 @@ class WikiPageTest < ActiveSupport::TestCase
       should_not allow_value(["x" * 101]).for(:other_names).with_message("can't have names more than 100 characters long")
     end
 
+    context "when validating is_deleted and is_locked" do
+      subject { build(:wiki_page) }
+
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:is_locked).with_message("must be true or false")
+    end
+
     context "during title validation" do
       should normalize_attribute(:title).from(" foo ").to("foo")
       should normalize_attribute(:title).from("~foo").to("foo")

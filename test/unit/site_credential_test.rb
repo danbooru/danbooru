@@ -12,6 +12,8 @@ class SiteCredentialTest < ActiveSupport::TestCase
       should define_enum_for(:status).with_prefix(:is).with_default(:unknown)
       should_not allow_value("bogus").for(:status)
       should_not allow_value("bogus").for(:site)
+
+      should_not allow_values(nil, "no").for(:is_enabled).with_message("must be true or false")
     end
 
     should "be enabled and public by default" do

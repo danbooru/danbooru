@@ -719,12 +719,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#comment_#{comment.id} .edit-notice", count: 0
       end
 
-      should "not allow is_deleted or is_sticky to be null" do
-        put_auth comment_path(@comment.id), @mod, params: { comment: { is_deleted: nil }}, as: :json
-        assert_response 422
+      should "not allow is_deleted to be something other than true or false" do
+        put_auth comment_path(@comment.id), @mod, params: { comment: { is_deleted: "no" }}, as: :json
 
-        put_auth comment_path(@comment.id), @mod, params: { comment: { is_sticky: nil }}, as: :json
         assert_response 422
+        assert_equal(["must be true or false"], response.parsed_body.dig("errors", "is_deleted"))
+        assert_equal(false, @comment.reload.is_deleted?)
       end
     end
 
@@ -794,12 +794,6 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
-      should "return an error for a blank do_not_bump_post" do
-        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "abc", do_not_bump_post: "" }}, as: :json
-
-        assert_response 422
-      end
-
       should "return an error for a missing body" do
         assert_no_difference("Comment.count") do
           post_auth comments_path, @user, params: { comment: { post_id: @post.id }}, as: :json

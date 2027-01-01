@@ -94,6 +94,16 @@ class BanTest < ActiveSupport::TestCase
         assert_not(@post_vote.reload.is_deleted)
       end
 
+      should "not ban the user or delete anything if an option isn't true or false" do
+        @comment = create(:comment, creator: @bannee)
+        @ban = build(:ban, user: @bannee, banner: @banner, delete_comments: "no")
+
+        assert_not(@ban.save)
+        assert_equal(["Delete comments must be true or false"], @ban.errors.full_messages)
+        assert_equal(false, @comment.reload.is_deleted)
+        assert_equal(false, @bannee.reload.is_banned?)
+      end
+
       should "not delete data more than 3 days old" do
         @comment = create(:comment, creator: @bannee, created_at: 4.days.ago)
         create(:ban, user: @bannee, delete_comments: true)
@@ -340,6 +350,12 @@ class BanTest < ActiveSupport::TestCase
       should_not allow_value("x" * 601).for(:reason)
       should_not allow_value(" ").for(:reason)
       should_not allow_value(nil).for(:reason).with_message("can't be blank")
+
+      should_not allow_values(nil, "no").for(:delete_posts).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:delete_forum_posts).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:delete_comments).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:delete_post_votes).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:delete_comment_votes).with_message("must be true or false")
     end
   end
 

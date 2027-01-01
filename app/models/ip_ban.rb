@@ -9,7 +9,7 @@ class IpBan < ApplicationRecord
 
   validate :validate_ip_addr
   validates :reason, visible_string: true, length: { maximum: 140 }, if: -> { new_record? || reason_changed? }
-  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
+  validates :is_deleted, boolean: true
 
   after_save :create_mod_action
 

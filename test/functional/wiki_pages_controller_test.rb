@@ -789,14 +789,6 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "not allow is_deleted or is_locked to be null" do
-        put_auth wiki_page_path(@wiki_page), @builder, params: { wiki_page: { is_deleted: nil }}, as: :json
-        assert_response 422
-
-        put_auth wiki_page_path(@wiki_page), @builder, params: { wiki_page: { is_locked: nil }}, as: :json
-        assert_response 422
-      end
-
       should "update a wiki_page" do
         put_auth wiki_page_path(@wiki_page), @user, params: { wiki_page: { body: "xyz" }}
 

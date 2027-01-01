@@ -33,7 +33,7 @@ class SiteCredential < ApplicationRecord
 
   validates :site, presence: true, if: -> { new_record? || site_changed? }
   validates :credential, presence: true
-  validates :is_enabled, inclusion: { in: [true, false] }, if: :is_enabled_changed?
+  validates :is_enabled, boolean: true
   validate :validate_credential, if: :credential_changed?
 
   normalizes :credential, with: ->(credential) { credential.transform_values { |value| value.is_a?(String) ? value.strip : value } }

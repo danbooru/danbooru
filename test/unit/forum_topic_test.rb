@@ -207,6 +207,9 @@ class ForumTopicTest < ActiveSupport::TestCase
       subject { build(:forum_topic) }
 
       should define_enum_for(:min_level).with_default("None")
+      should_not allow_values(nil, "no").for(:is_sticky).with_message("must be true or false")
+      should_not allow_values(nil, "no").for(:is_locked).with_message("must be true or false")
+
       should allow_value("General").for(:category)
       should allow_value("Tags").for(:category)
       should allow_value("Bugs & Features").for(:category)

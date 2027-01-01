@@ -292,13 +292,6 @@ class SiteCredentialsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
-      should "not allow is_enabled to be null" do
-        @site_credential = create(:site_credential)
-        put_auth site_credential_path(@site_credential), @admin, params: { site_credential: { is_enabled: nil }}, as: :json, reauthenticate: true
-
-        assert_response 422
-      end
-
       should "allow admins to disable credentials" do
         @site_credential = create(:site_credential)
         put_auth site_credential_path(@site_credential), @admin, params: { site_credential: { is_enabled: false }}, reauthenticate: true

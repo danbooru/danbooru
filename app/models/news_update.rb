@@ -16,7 +16,7 @@ class NewsUpdate < ApplicationRecord
 
   validates :duration, inclusion: { in: DURATIONS, message: "is not a valid duration" }, if: :duration_changed?
   validates :message, presence: true, length: { maximum: 280 }, if: -> { new_record? || message_changed? }
-  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
+  validates :is_deleted, boolean: true
   validate :validate_active, if: :duration
 
   after_save :create_mod_action

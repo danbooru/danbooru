@@ -128,6 +128,8 @@ class TagTest < ActiveSupport::TestCase
       should_not allow_value("1abc").for(:category).with_message("is not a number")
       should_not allow_value("1.9").for(:category).with_message("must be an integer")
     end
+
+    should_not allow_values(nil, "no").for(:is_deprecated).with_message("must be true or false")
   end
 
   context "When a tag is created" do

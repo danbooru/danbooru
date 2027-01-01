@@ -32,6 +32,8 @@ class NewsUpdateTest < ActiveSupport::TestCase
       should_not allow_value(0.days).for(:duration).with_message("is not a valid duration")
       should_not allow_value(30.days).for(:duration).with_message("is not a valid duration")
 
+      should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
+
       should "not allow more than one active news update at a time" do
         create(:news_update)
         news_update = build(:news_update)

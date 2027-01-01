@@ -22,7 +22,7 @@ class Note < ApplicationRecord
   validates :width, numericality: { only_integer: true, allow_nil: true }, if: :width_changed?
   validates :height, numericality: { only_integer: true, allow_nil: true }, if: :height_changed?
   validates :post_id, numericality: { only_integer: true, allow_nil: true }, if: :post_id_changed?
-  validates :is_active, inclusion: { in: [true, false] }
+  validates :is_active, boolean: true
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }
   validate :validate_body_html, if: -> { new_record? || body_changed? }, except_on: :rate_limit # Don't parse the HTML until after the rate limit is checked.
