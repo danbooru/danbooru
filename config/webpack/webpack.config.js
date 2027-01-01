@@ -28,7 +28,7 @@ module.exports = generateWebpackConfig({
 
 // The manifest lists each font a chunk uses under the chunk's name (`application.woff`), so these keys point to whichever
 // font was processed last, which changes between builds. Drop them, so the build is reproducible. Each font is still
-// listed under its own name (`static/lora-latin-700-italic.woff`).
+// listed under its own name (`static/lora-latin-700-italic.woff2`).
 let manifestPlugin = module.exports.plugins.find(plugin => plugin.constructor.name === "WebpackAssetsManifest");
 manifestPlugin.hooks.customize.tap("Danbooru", entry => {
   return (entry && !entry.key.includes("/") && entry.value.includes("/static/")) ? false : entry;
