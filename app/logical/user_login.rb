@@ -109,8 +109,7 @@ class UserLogin
       user.update!(last_logged_in_at: time, last_ip_addr: request.remote_ip)
 
       # Don't let a password confirmation from before the login carry over to the new user.
-      session.delete(:last_authenticated_at)
-      session.delete(:insecure_password)
+      cleanup_cookies
       request.reset_csrf_token
 
       session[:user_id] = user.id
@@ -163,7 +162,7 @@ class UserLogin
     end
   end
 
-  # Delete the keys set by `create_login_session!` from the session cookie. Other keys, like the session ID, are kept.
+  # Delete everything about the current login from the session cookie. Other keys, like the session ID, are kept.
   def cleanup_cookies #: void
     session.delete(:user_id)
     session.delete(:login_id)

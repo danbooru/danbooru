@@ -14,7 +14,7 @@ class SessionsController < ApplicationController
 
   def new
     @session = authorize UserLogin.new(user: User.anonymous, request: request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @url = return_url
     respond_with(@session)
   end
 
@@ -22,9 +22,9 @@ class SessionsController < ApplicationController
   def create
     authorize UserLogin
     name = params.dig(:session, :name)
-    @user = User.find_by_name_or_email(name) || User.anonymous
-    @session = UserLogin.new(user: @user, request: request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    user = User.find_by_name_or_email(name) || User.anonymous
+    @session = UserLogin.new(user: user, request: request)
+    @url = return_url
 
     case @session.login_with_password(name, params.dig(:session, :password))
     when :logged_in
@@ -38,16 +38,14 @@ class SessionsController < ApplicationController
 
   # Ask for the user's password before sensitive actions.
   def confirm_password
-    @user = current_user
-    @session = authorize UserLogin.new(user: @user, request: request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @url = return_url
   end
 
   # Verify the user's password and 2FA code before sensitive actions.
   def reauthenticate
-    @user = current_user
-    @session = authorize UserLogin.new(user: @user, request: request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @url = return_url
 
     if @session.reauthenticate(params.dig(:session, :password), params.dig(:session, :verification_code))
       redirect_to @url
@@ -59,9 +57,9 @@ class SessionsController < ApplicationController
   # Verify the user's 2FA code after they log in with their password.
   def verify_totp
     totp = params.expect(totp: [:user_id, :code, :url])
-    @user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
+    user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
     @url = local_path(totp[:url]) || root_path
-    @session = authorize UserLogin.new(user: @user, request: request)
+    @session = authorize UserLogin.new(user: user, request: request)
 
     case @session.login_with_totp(totp[:code])
     when :logged_in
@@ -69,7 +67,7 @@ class SessionsController < ApplicationController
     when :totp_disabled
       redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
     else
-      @user.totp.errors.add(:code, @user.totp_code_error(totp[:code]))
+      user.totp.errors.add(:code, user.totp_code_error(totp[:code]))
       render :confirm_totp
     end
   end
@@ -84,5 +82,12 @@ class SessionsController < ApplicationController
   def logout
     @session = authorize UserLogin.new(user: current_user, request: request)
     render layout: "blank"
+  end
+
+  private
+
+  # The page to go to after logging in or confirming a password. Ignores URLs to other sites.
+  def return_url #: String
+    local_path(params.dig(:session, :url).presence || params[:url]) || root_path
   end
 end

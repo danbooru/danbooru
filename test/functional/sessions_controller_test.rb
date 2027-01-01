@@ -1705,6 +1705,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
         assert_nil(session[:user_id])
       end
+
+      should "not change when the user's login session was ended from another session" do
+        get login_path
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": csrf_token }
+        get confirm_password_session_path
+        old_token = csrf_token
+
+        @user.login_sessions.active.each(&:revoke!)
+        get login_path
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": old_token }
+        assert_redirected_to root_path
+        assert_equal(@user.id, session[:user_id])
+      end
     end
 
     context "destroy action" do
