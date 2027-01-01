@@ -154,6 +154,20 @@ class ForumPostVotesControllerTest < ActionDispatch::IntegrationTest
         post_auth forum_post_votes_path(format: :js), @user, params: { forum_post_id: @forum_post.id, forum_post_vote: { score: -1 }}
         assert_rate_limit("forum_post_votes:write", per_minute: 4, burst: 20)
       end
+
+      should "keep the first vote and show an error when a user votes twice" do
+        user = create(:user)
+        forum_post = as(create(:user)) { create(:forum_post) }
+        create(:bulk_update_request, forum_post: forum_post)
+
+        post_auth forum_post_votes_path(format: :js), user, params: { forum_post_id: forum_post.id, forum_post_vote: { score: 1 }}
+        assert_response :success
+        assert_equal([1], forum_post.votes.pluck(:score))
+
+        post_auth forum_post_votes_path(format: :js), user, params: { forum_post_id: forum_post.id, forum_post_vote: { score: -1 }}
+        assert_js_notice(:error, "Your vote has already been taken")
+        assert_equal([1], forum_post.votes.pluck(:score))
+      end
     end
 
     context "destroy action" do

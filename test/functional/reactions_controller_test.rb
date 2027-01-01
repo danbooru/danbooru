@@ -37,6 +37,20 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([comment_reaction.id, @public_reaction.id], response.parsed_body.pluck("id"))
       end
 
+      should "not show the text or author of deleted comments" do
+        comment = create(:comment, is_deleted: true)
+        Reaction.new(creator: @user, model: comment, reaction_id: "like").save!(validate: false)
+
+        get reactions_path(search: { model_type: "Comment" }, only: "id,model", format: :json)
+        assert_response :success
+        assert_equal(comment.id, response.parsed_body.sole.dig("model", "id"))
+        assert_not_includes(response.parsed_body.sole["model"].keys, "body")
+        assert_not_includes(response.parsed_body.sole["model"].keys, "creator_id")
+
+        get_auth reactions_path(search: { model_type: "Comment" }, only: "id,model", format: :json), create(:moderator_user)
+        assert_equal(comment.body, response.parsed_body.sole.dig("model", "body"))
+      end
+
       should "return no results when searching two types of model" do
         get_auth reactions_path(search: { Comment: { id: 1 }, ForumPost: { id: @public_post.id }}), @user, as: :json
 

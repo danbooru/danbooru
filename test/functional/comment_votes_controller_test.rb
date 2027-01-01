@@ -185,6 +185,13 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
         assert_match(%r{<a href=\\"/comments/new\?}, response.body)
       end
 
+      should "render the comment with the given component options when voting" do
+        post_auth comment_comment_votes_path(@comment, format: :js), @user, params: { score: 1, component: { classes: "foo-class" }}, xhr: true
+
+        assert_response :success
+        assert_match(/foo-class/, response.body)
+      end
+
       should "not allow anonymous users to vote" do
         post comment_comment_votes_path(comment_id: @comment.id, score: "1"), xhr: true
         assert_response 403
@@ -346,6 +353,14 @@ class CommentVotesControllerTest < ActionDispatch::IntegrationTest
 
           assert_equal(false, ModAction.comment_vote_delete.exists?)
         end
+      end
+
+      should "render the comment with the given component options when unvoting" do
+        vote = create(:comment_vote, comment: @comment, user: @user)
+        delete_auth comment_vote_path(vote, format: :js), @user, params: { component: { classes: "foo-class" }}, xhr: true
+
+        assert_response :success
+        assert_match(/foo-class/, response.body)
       end
 
       should "allow users to remove their vote from a deleted comment without showing the comment" do

@@ -428,6 +428,19 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         post_auth forum_posts_path, @user, params: { forum_post: { body: "", topic_id: @forum_topic.id }}
         assert_rate_limit("forum_posts:create:invalid", per_minute: 60, burst: 1)
       end
+
+      should "redirect to the page with the new reply when it fills up a page or starts a new one" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        topic = create(:forum_topic, original_post: build(:forum_post))
+
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: topic.id, body: "second" }}
+        assert_redirected_to forum_topic_path(topic)
+
+        post_auth forum_posts_path, @user, params: { forum_post: { topic_id: topic.id, body: "third" }}
+        assert_redirected_to forum_topic_path(topic, page: 2)
+        follow_redirect!
+        assert_select "#forum_post_#{ForumPost.last.id}", text: /third/
+      end
     end
 
     context "update action" do

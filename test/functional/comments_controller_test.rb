@@ -137,6 +137,18 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_select "article.comment", count: 1
         end
 
+        should "link to the tag in wiki links with a full-width or non-breaking space" do
+          create(:tag, name: "long_hair", post_count: 1)
+          create(:wiki_page, title: "long_hair")
+          comment = create(:comment, body: "[[long\u3000hair]] [[Long\u00A0hair]] [[long hair]]")
+
+          get comments_path(group_by: "comment")
+          assert_response :success
+          assert_select ".comment a.dtext-wiki-link[href='/wiki_pages/long_hair']", count: 3
+          assert_select ".comment a.dtext-wiki-does-not-exist", count: 0
+          assert_equal(["long_hair"], comment.dtext_body.wiki_titles)
+        end
+
         should "only keep the page and group_by params in the login links for anonymous users" do
           create(:comment)
           get comments_path(group_by: "comment", page: 1, limit: 10)
@@ -202,6 +214,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_equal([comment.id], response.parsed_body.pluck("id"))
+        end
+
+        should "keep the Bumped? option selected after searching" do
+          get comments_path(group_by: "comment", search: { do_not_bump_post: "false" })
+          assert_select "#search_do_not_bump_post option[selected]", count: 1, text: "Yes"
+
+          get comments_path(group_by: "comment", search: { do_not_bump_post: "true" })
+          assert_select "#search_do_not_bump_post option[selected]", count: 1, text: "No"
         end
       end
 
@@ -447,6 +467,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([evening.id, morning.id], response.parsed_body.pluck("id"))
         end
 
+        should "return an error for a time without minutes or without a colon" do
+          get comments_path(format: :json, group_by: "comment", search: { created_at: "2026-11-01..2026-11-21T12" })
+          assert_response 422
+
+          get comments_path(format: :json, group_by: "comment", search: { created_at: "2026-11-01..2026-11-21T1200" })
+          assert_response 422
+        end
+
         should "leave out the user's own whole day in created_at_not searches" do
           tokyo_user = create(:user, time_zone: "Asia/Tokyo")
           eastern_user = create(:user, time_zone: "Eastern Time (US & Canada)")
@@ -639,6 +667,21 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response 403
           assert_equal(false, @comment.reload.is_sticky)
+        end
+
+        should "keep the comment's layout and kind of Reply link after stickying it in a comment search" do
+          comment = create(:comment)
+
+          put_auth comment_path(comment, format: :js), @mod, params: { comment: { is_sticky: true }, component: { classes: "flex-1", context: "index_by_comment" }}, xhr: true
+          html = Nokogiri::HTML5.fragment(response.body.gsub("\\n", "\n").gsub(/\\(.)/, '\1'))
+          assert_equal(true, comment.reload.is_sticky?)
+          assert_equal(1, html.css("article.comment.flex-1").size)
+          assert_equal([nil], html.css(".comment-reply a").pluck("data-remote"))
+
+          put_auth comment_path(comment, format: :js), @mod, params: { comment: { is_sticky: false }, component: { context: "index_by_post" }}, xhr: true
+          html = Nokogiri::HTML5.fragment(response.body.gsub("\\n", "\n").gsub(/\\(.)/, '\1'))
+          assert_equal(0, html.css("article.comment.flex-1").size)
+          assert_equal(["true"], html.css(".comment-reply a").pluck("data-remote"))
         end
       end
 
@@ -916,6 +959,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_nil(RateLimit.find_by(action: "mentions", key: @user.cache_key))
         end
+
+        should "notify the user when a fullwidth space and more text follow the name" do
+          post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "@#{@user2.name}　こんにちは" }}
+
+          assert_equal(1, @user2.dmails.received.count)
+        end
       end
 
       should "not allow members to create sticky comments" do
@@ -956,6 +1005,13 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         post_auth comments_path, @user, params: { comment: { post_id: comment.post_id, body: "a reply" }}, headers: { Referer: comments_url(page: 2) }
 
         assert_redirected_to comments_url(page: 2)
+      end
+
+      should "create a comment from a JSON body without the `comment` key" do
+        post_auth comments_path(format: :json), @user, params: { post_id: @post.id, body: "hello" }, as: :json
+
+        assert_response 201
+        assert_equal([@post.id, "hello", @user.id], Comment.last.values_at(:post_id, :body, :creator_id))
       end
     end
 
