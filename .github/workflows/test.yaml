@@ -352,7 +352,7 @@ jobs:
 
       # https://github.com/marketplace/actions/codecov
       - name: Upload coverage reports to Codecov
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           use_oidc: true
           disable_search: true
@@ -367,7 +367,7 @@ jobs:
       # https://docs.codecov.com/docs/test-analytics
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7.1.1
+        uses: codecov/codecov-action@v7.2.0
         with:
           use_oidc: true
           disable_search: true
