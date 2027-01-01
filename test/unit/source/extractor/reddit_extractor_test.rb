@@ -354,6 +354,25 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit image URL with a post from a banned subreddit as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/p5utgk06ryq81.png",
+        referer: "https://www.reddit.com/r/ArknightsHQ/comments/qoy11i/utages_beauty/",
+        image_urls: %w[https://i.redd.it/p5utgk06ryq81.png],
+        media_files: [{ file_size: 608_908 }],
+        page_url: "https://www.reddit.com/r/ArknightsHQ/comments/qoy11i/utages_beauty",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A reddit image" do
       strategy_should_work(
         "https://i.redd.it/oc5y8k06ryq81.png",

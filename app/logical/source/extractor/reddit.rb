@@ -52,7 +52,7 @@ module Source
       end
 
       def page_url
-        return parsed_url.page_url unless post_data.present?
+        return super unless post_data.present?
 
         if user_post?
           "https://www.reddit.com#{post_data["permalink"].sub(%r{^/r/u_}, "/user/")}"
