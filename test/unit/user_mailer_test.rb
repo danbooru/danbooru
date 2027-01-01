@@ -118,6 +118,15 @@ class UserMailerTest < ActionMailer::TestCase
         mail = UserMailer.dmail_notice(@dmail)
         assert_emails(0) { mail.deliver_now }
       end
+
+      should "show HTML in the title as text" do
+        user = create(:user, email_address: build(:email_address))
+        dmail = create(:dmail, owner: user, to: user, title: "a <b> & c", body: "hello")
+        html = UserMailer.dmail_notice(dmail).body.to_s
+
+        assert_includes(html, "a &lt;b&gt; &amp; c")
+        assert_equal("a <b> & c", html.parse_html.at_css(".prose > b").text)
+      end
     end
 
     context "password_reset method" do

@@ -251,6 +251,31 @@ class UserDeletionTest < ActiveSupport::TestCase
       assert_equal(false, @user.reload.is_deleted)
       assert_equal(0, ModAction.count)
     end
+
+    should "only take the user's downvotes off the score once if the job runs twice" do
+      user = create(:user)
+      post = create(:post)
+      create(:post_vote, user: user, post: post, score: -1)
+      assert_equal([-1, -1], [post.reload.score, post.down_score])
+
+      UserDeletion.new(user: user, deleter: create(:superadmin_user)).delete!
+      perform_enqueued_jobs(only: DeleteUserJob)
+      DeleteUserJob.perform_now(User.find(user.id))
+
+      assert_equal([0, 0], [post.reload.score, post.down_score])
+    end
+
+    should "keep other users from taking the user's old name for a year" do
+      user = create(:user, name: "Carlos")
+      assert_equal(true, UserDeletion.new(user: user, deleter: create(:superadmin_user)).delete!)
+
+      new_user = build(:user, name: "carlos")
+      assert_equal(false, new_user.valid?)
+      assert_equal(["Name was recently used by another user"], new_user.errors.full_messages)
+
+      travel_to(1.year.from_now + 1.day)
+      assert_equal(true, new_user.valid?)
+    end
   end
 
   context "undeleting a user's account" do

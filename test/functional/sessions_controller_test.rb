@@ -468,6 +468,20 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to "/posts?tags=1girl+100%25&page=2"
       end
 
+      should "return to the page with its params after logging in" do
+        user = create(:user, password: "password")
+        url = "/uploads/new?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2"
+
+        get url
+        assert_response 403
+
+        get css_select("a").find { |link| link.text == "logging in" }["href"]
+        assert_response :success
+
+        post session_path, params: { session: { name: user.name, password: "password", url: css_select("input[name='session[url]']").first["value"] }}
+        assert_redirected_to url
+      end
+
       context "for a builder" do
         context "with 2FA and with an email address" do
           should "not send a login verification email when logging in from a new IP address" do

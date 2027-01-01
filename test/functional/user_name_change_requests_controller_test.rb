@@ -231,6 +231,18 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to @restricted
         assert_equal("zun", @restricted.reload.name)
       end
+
+      should "show the form again with the new name and an error when a user changes their name twice in a week" do
+        user = create(:user, name: "alice")
+        post_auth user_name_change_requests_path, user, params: { user_name_change_request: { user_id: user.id, desired_name: "alice2" }}, reauthenticate: true
+        assert_redirected_to user
+
+        post_auth user_name_change_requests_path, user, params: { user_name_change_request: { user_id: user.id, desired_name: "alice3" }}, reauthenticate: true
+        assert_response :success
+        assert_select "#user_name_change_request_desired_name[value='alice3']"
+        assert_select "#a-new", text: /You can only submit one name change request per week/
+        assert_equal("alice2", user.reload.name)
+      end
     end
 
     context "show action" do

@@ -559,6 +559,16 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
           assert_performed_jobs(1, only: MailDeliveryJob)
         end
 
+        should "allow changing only the capitalization and dots of a Gmail address" do
+          user = create(:user, email_address: build(:email_address, address: "foobar@gmail.com", is_verified: true))
+          put_auth user_email_path(user), user, params: { email_address: { address: "Foo.Bar@gmail.com" }}, reauthenticate: true
+
+          assert_redirected_to(settings_path)
+          assert_equal("Foo.Bar@gmail.com", user.reload.email_address.address)
+          assert_equal(false, user.email_address.is_verified)
+          assert_enqueued_with(job: MailDeliveryJob, args: ->(args) { args[0..1] == %w[UserMailer email_change_confirmation] })
+        end
+
         should "not allow banned users to change their email address" do
           create(:ban, user: @user, duration: 1.week)
           put_auth user_email_path(@user), @user, params: { email_address: { address: "new@danbooru.donmai.us" }}, reauthenticate: true

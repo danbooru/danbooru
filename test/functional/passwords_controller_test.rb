@@ -174,6 +174,15 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
 
+      should "not ask you to change your username when the current password is wrong" do
+        user = create(:user)
+        put_auth user_password_path(user), user, params: { user: { current_password: "wrong", password: "abcdefgh", password_confirmation: "abcdefgh" }}
+
+        assert_response :success
+        assert_select ".user_current_password", text: /is incorrect/
+        assert_select "#invalid-name-notice", count: 0
+      end
+
       should "not update the password when password confirmation fails for the new password" do
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "qerogijqe" }}
 
@@ -226,6 +235,16 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           assert_redirected_to @user
           assert_equal(true, @user.reload.authenticate_password("abcdefgh"))
           assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
+        end
+
+        should "change the user's password when the current password and verification code are numbers in JSON" do
+          user = create(:user_with_2fa, password: "987654321")
+          login_as(user)
+          # 2FA codes can start with a zero, which a JSON number can't.
+          travel_to(30.seconds.from_now) while user.totp.code.start_with?("0")
+          put user_password_path(user, format: :html), params: { user: { current_password: 987_654_321, password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: user.totp.code.to_i }}, as: :json
+
+          assert_equal(true, user.reload.authenticate_password("abcdefgh").present?)
         end
 
         should "not change the user's password when the verification code has already been used" do

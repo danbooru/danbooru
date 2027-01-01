@@ -73,6 +73,15 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select ".chip-red", text: "Undeliverable email"
         assert_select "a[href='#{confirm_recover_user_backup_codes_path(user_id: user.id)}'][disabled]"
       end
+
+      should "show that a user with 2FA and an email address can recover their account" do
+        user = create(:user, :with_2fa, :with_email)
+        get_auth edit_admin_user_path(user), @admin
+
+        assert_response :success
+        assert_select ".chip-red", text: "2FA Disabled", count: 0
+        assert_select "a[href='#{confirm_recover_user_backup_codes_path(user_id: user.id)}']:not([disabled])"
+      end
     end
 
     context "#update" do
@@ -191,6 +200,15 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @user.dmails.received.exists?)
           assert_equal(false, @user.mod_actions.user_level_change.exists?)
         end
+      end
+
+      should "not let a moderator demote another moderator" do
+        other_mod = create(:moderator_user)
+        put_auth admin_user_path(other_mod), @mod, params: { user: { level: User::Levels::MEMBER }}, reauthenticate: true
+
+        assert_response 403
+        assert_equal(User::Levels::MODERATOR, other_mod.reload.level)
+        assert_equal(false, other_mod.mod_actions.user_level_change.exists?)
       end
     end
   end

@@ -136,6 +136,15 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#user-upgrade-#{@gift_upgrade.id}", count: 0
       end
 
+      should "not show upgrades to logged-out users" do
+        get user_upgrades_path, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get user_upgrade_path(@gift_upgrade), as: :json
+        assert_response 403
+      end
+
       should "not show other users' upgrades to superadmins" do
         get_auth user_upgrades_path, create(:superadmin_user)
 
@@ -313,6 +322,13 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
       assert_select "form[action^='/user_upgrades'] button[disabled]", text: "Upgrade to Gold"
       assert_select "form[action^='/user_upgrades'] button:not([disabled])", count: 0
       assert_select "a[href='#{redeem_upgrade_codes_path}']"
+    end
+
+    should "say that upgrades are disabled when upgrading your own account" do
+      get_auth new_user_upgrade_path, create(:user)
+
+      assert_response :success
+      assert_select "#a-new", text: /Gold upgrades are temporarily disabled/
     end
   end
 

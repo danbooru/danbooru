@@ -279,6 +279,23 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
             get users_path, params: { name: "nobody", variant: "tooltip" }
             assert_response 404
           end
+
+          should "redirect to the user's tooltip when given one of their past names" do
+            name_change = create(:user_name_change_request, user: @user)
+
+            get_auth users_path, @other_user, params: { name: name_change.original_name, variant: "tooltip" }
+            assert_redirected_to(user_path(@user, variant: "tooltip"))
+          end
+        end
+
+        should "redirect to the user's JSON in the API" do
+          user = create(:user)
+          get users_path(name: user.name, format: :json)
+          assert_redirected_to user_path(user, format: :json)
+
+          follow_redirect!
+          assert_response :success
+          assert_equal(user.name, response.parsed_body["name"])
         end
       end
 
@@ -1026,6 +1043,21 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_select ".user-tooltip-badge-admin", text: "Admin"
         end
       end
+
+      should "render for a deactivated user" do
+        user = create(:user, name: "old_name", email_address: build(:email_address))
+        admin = create(:admin_user)
+        UserDeletion.new(user: user, deleter: admin).delete!(validate: false)
+        perform_enqueued_jobs(only: DeleteUserJob)
+        assert_nil(user.reload.last_logged_in_at)
+        assert_nil(user.email_address)
+
+        get_auth user_path(user), admin
+        assert_response :success
+        assert_select "h1", text: "user #{user.id}"
+        assert_select "tr", text: /Last Seen\s+unknown/
+        assert_select "tr", text: /Previous Names\s+old_name/
+      end
     end
 
     context "profile action" do
@@ -1260,6 +1292,18 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           assert_nil(session[:last_authenticated_at])
           assert_no_enqueued_jobs
         end
+      end
+
+      should "keep the name, email address, and return URL when the passwords don't match" do
+        assert_no_difference(["User.count", "EmailAddress.count"]) do
+          post users_path, params: { user: { name: "xxx", password: "xxxxxxx1", password_confirmation: "xxxxx2", email_address: { address: "somebody@example.com" }, url: "/posts/1" }}
+        end
+
+        assert_response :success
+        assert_select "#signup-form input[name='user[name]'][value='xxx']"
+        assert_select "#signup-form input[name='user[email_address][address]'][value='somebody@example.com']"
+        assert_select "#signup-form input[name='user[url]'][value='/posts/1']"
+        assert_select "#signup-form .notice-error", text: /Passwords don't match/
       end
 
       should "not create a user with an invalid email" do
