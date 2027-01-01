@@ -86,6 +86,17 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a", text: "Mistagged posts", count: 0
       end
 
+      should "show the matching alias for a wildcard search with a space" do
+        create(:tag, name: "black_hair", post_count: 10)
+        create(:tag_alias, antecedent_name: "dark_hair", consequent_name: "black_hair")
+
+        get tags_path(search: { name_or_alias_matches: "dark_h*" })
+        assert_select "a.fineprint", text: "dark_hair"
+
+        get tags_path(search: { name_or_alias_matches: "dark h*" })
+        assert_select "a.fineprint", text: "dark_hair"
+      end
+
       should "render for a sitemap" do
         get tags_path(format: :sitemap)
         assert_response :success
@@ -263,6 +274,35 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
           assert_search_equals([tag], name_like: "\\o*")
         end
       end
+
+      should "include the ID of each type of linked record with only=dtext_links[model[id]]" do
+        wiki_page = create(:wiki_page, title: "about_touhou", body: "[[touhou]]")
+        forum_post = create(:forum_post, body: "[[touhou]]")
+
+        get tags_path(search: { name: "touhou" }, only: "dtext_links[model[id]]"), as: :json
+
+        assert_response :success
+        assert_equal([wiki_page.id, forum_post.id].sort, response.parsed_body.sole["dtext_links"].map { it.dig("model", "id") }.sort)
+      end
+
+      should "find a tag by name with the quick search box" do
+        create(:tag, name: "bkub", post_count: 1)
+
+        get tags_path
+        param = css_select(".quick-search-form input[data-shortcut=q]").first["name"]
+        get tags_path, params: { param => "touhou" }
+
+        assert_response :success
+        assert_select "#tags-table tbody tr", count: 1
+        assert_select "#tag-#{@tag.id}"
+      end
+
+      should "link to a tag's forum discussions" do
+        get tags_path
+
+        assert_response :success
+        assert_select "a[href=?]", forum_posts_path(search: { linked_to: "touhou" }), text: "Discussions"
+      end
     end
 
     context "show action" do
@@ -301,6 +341,20 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         get "/tags/p5.js.json"
         assert_response :success
         assert_equal("p5.js", response.parsed_body["name"])
+      end
+
+      should "return JSON for a name that ends in /edit or contains a question mark" do
+        create(:tag, name: "a")
+        create(:tag, name: "a/edit")
+        create(:tag, name: "a?b")
+
+        get tag_path("a/edit", format: :json)
+        assert_response :success
+        assert_equal("a/edit", response.parsed_body["name"])
+
+        get tag_path("a?b", format: :json)
+        assert_response :success
+        assert_equal("a?b", response.parsed_body["name"])
       end
 
       should "find the tag by a name with capital letters and spaces" do
@@ -631,6 +685,20 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, @tag_with_deleted_wiki.reload.is_deprecated?)
           assert_equal(0, @tag_with_deleted_wiki.versions.count)
         end
+      end
+
+      should "show a tag's new category on its posts right away" do
+        post = create(:post, tag_string: "bkub")
+
+        get post_path(post, format: :json)
+        assert_equal("bkub", response.parsed_body["tag_string_general"])
+
+        put_auth tag_path(Tag.find_by!(name: "bkub"), format: :json), @user, params: { tag: { category: Tag.categories.artist }}
+        assert_response :success
+
+        get post_path(post, format: :json)
+        assert_equal("bkub", response.parsed_body["tag_string_artist"])
+        assert_equal("", response.parsed_body["tag_string_general"])
       end
     end
   end

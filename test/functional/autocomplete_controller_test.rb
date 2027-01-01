@@ -316,6 +316,21 @@ class AutocompleteControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["user:alfred"], response.parsed_body.css("li").pluck("data-autocomplete-value"))
         assert_not_equal(true, response.cache_control[:public])
       end
+
+      should "list an exact match first under its own name when one of its aliases matches too" do
+        create(:tag, name: "blue_eyes", post_count: 500)
+        create(:tag, name: "blue_eyes_white_dragon", post_count: 5000)
+        create(:tag_alias, antecedent_name: "blue_eyes_(color)", consequent_name: "blue_eyes")
+
+        assert_equal(["blue_eyes", "blue_eyes_white_dragon"], autocomplete("blue_eyes"))
+        assert_select "li[data-autocomplete-value='blue_eyes'] .autocomplete-antecedent", count: 0
+      end
+
+      should "return nothing for saved searches when logged out" do
+        create(:saved_search, query: "bkub", labels: ["artists"], user: create(:user))
+
+        assert_equal([], autocomplete("search:a"))
+      end
     end
   end
 end
