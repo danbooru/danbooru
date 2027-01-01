@@ -20,7 +20,7 @@ class WikiPage < ApplicationRecord
   validates :title, tag_name: true, presence: true, uniqueness: true, if: -> { new_record? || title_changed? }
   validates :body, visible_string: true, unless: -> { is_deleted? || other_names.present? }
   validates :body, length: { maximum: MAX_WIKI_LENGTH }, if: :body_changed?
-  validates :other_names, length: { maximum: 80, too_long: "can't have more than 80 names" }, if: :other_names_changed?
+  validates :other_names, length: { maximum: 80, too_long: "can't have more than 80 names" }, array: { length: { maximum: 100, too_long: "can't have names more than 100 characters long" }}, if: :other_names_changed?
   validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
   validates :is_locked, inclusion: { in: [true, false] }, if: :is_locked_changed?
   validate :validate_other_names, if: :other_names_changed?
@@ -158,10 +158,6 @@ class WikiPage < ApplicationRecord
   def validate_other_names
     if other_names.present? && tag&.artist?
       errors.add(:base, "An artist wiki can't have other names")
-    end
-
-    if other_names.any? { |name| name.length > 100 }
-      errors.add(:other_names, "can't have names more than 100 characters long")
     end
   end
 

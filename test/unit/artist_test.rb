@@ -395,7 +395,7 @@ class ArtistTest < ActiveSupport::TestCase
       should_not allow_value(51.times.to_a.map(&:to_s)).for(:other_names)
       should allow_value(50.times.to_a.map(&:to_s)).for(:other_names)
 
-      should_not allow_value(["x" * 81]).for(:other_names)
+      should_not allow_value(["x" * 81]).for(:other_names).with_message("can't have names more than 80 characters long")
       should allow_value(["x" * 80]).for(:other_names)
     end
 

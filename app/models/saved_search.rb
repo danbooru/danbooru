@@ -20,8 +20,8 @@ class SavedSearch < ApplicationRecord
   validates :query, uniqueness: { scope: :user_id, message: "has already been saved" }, if: -> { new_record? || query_changed? }
   # Merging duplicate searches can go over the limit, so only enforce it when labels are added.
   validates :labels, length: { maximum: 20, too_long: "can't have more than 20 labels" }, if: -> { labels_changed? && labels.size > labels_was.to_a.size }
+  validates :labels, array: { length: { maximum: 100, too_long: "can't have labels more than 100 characters long" }}, if: :labels_changed?
   validate :validate_query, if: :query_changed?
-  validate :validate_labels, if: :labels_changed?
   validate :validate_count, on: :create
 
   scope :labeled, ->(label) { where_array_includes_any_lower(:labels, [normalize_label(label)]) }
@@ -235,12 +235,6 @@ class SavedSearch < ApplicationRecord
       errors.add(:query, "can't have more than #{user.tag_query_limit} tags")
     elsif (error = post_query.error)
       errors.add(:query, error)
-    end
-  end
-
-  def validate_labels
-    if labels.any? { |label| label.length > 100 }
-      errors.add(:labels, "can't have labels more than 100 characters long")
     end
   end
 

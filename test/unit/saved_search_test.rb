@@ -201,7 +201,7 @@ class SavedSearchTest < ActiveSupport::TestCase
     should allow_value(["x" * 100]).for(:labels)
     should allow_value(["x"] * 20).for(:labels)
 
-    should_not allow_value(["x" * 101]).for(:labels)
+    should_not allow_value(["x" * 101]).for(:labels).with_message("can't have labels more than 100 characters long")
     should_not allow_value(["x"] * 21).for(:labels)
 
     context "of a duplicate query" do
