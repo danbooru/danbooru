@@ -514,7 +514,7 @@ module Source::Tests::Extractor
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
         image_urls: %w[https://i.redd.it/tvapvd0fph0d1.png],
         media_files: [{ file_size: 1_763_231 }],
-        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/thank_you_for_the_great_responses_to_my_seika/",
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q",
         profile_url: "https://www.reddit.com/user/-Thu-",
         profile_urls: %w[https://www.reddit.com/user/-Thu-],
         display_name: "-Thu-",
@@ -532,11 +532,69 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit image URL with a comment as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/tvapvd0fph0d1.png",
+        referer: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
+        image_urls: %w[https://i.redd.it/tvapvd0fph0d1.png],
+        media_files: [{ file_size: 1_763_231 }],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q",
+        profile_url: "https://www.reddit.com/user/-Thu-",
+        profile_urls: %w[https://www.reddit.com/user/-Thu-],
+        display_name: "-Thu-",
+        username: "-Thu-",
+        artist_name: "-Thu-",
+        published_at: nil,
+        updated_at: nil,
+        tag_name: "thu",
+        other_names: ["-Thu-"],
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          How about some education from her instead?
+        EOS
+      )
+    end
+
+    context "A reddit comment on a profile post" do
+      strategy_should_work(
+        "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/comment/g9ce8si",
+        profile_url: "https://www.reddit.com/user/KibSquib47",
+        profile_urls: %w[https://www.reddit.com/user/KibSquib47],
+        display_name: "KibSquib47",
+        username: "KibSquib47",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Can you add support for smart battery cases? And have an option to either add it up to 200%, show the average percent like Quanta does, or show them separately (ex: \"90+50% Charged\")?",
+      )
+    end
+
+    context "A reddit comment by a deleted user" do
+      strategy_should_work(
+        "https://www.reddit.com/r/tales/comments/l3oi00/drew_sheena_for_someone_after_a_long_art_block/gkrryf2/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/tales/comments/l3oi00/comment/gkrryf2",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "This is lovely! I like the soft colors. The world always needs more Sheena love, thank you for sharing.",
+      )
+    end
+
     context "A nonexistent reddit comment" do
       strategy_should_work(
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/zzzzzzz/",
         image_urls: [],
-        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/thank_you_for_the_great_responses_to_my_seika/",
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/zzzzzzz",
         profile_url: nil,
         profile_urls: [],
         display_name: nil,

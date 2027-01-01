@@ -148,6 +148,15 @@ module Source
         end
       end
 
+      # Use the comment's extractor for images from a comment, so they're credited to the commenter, not the post's author.
+      def extractor(referer_url: nil, **)
+        if image_url? && Source::URL.parse(referer_url)&.extractor_class == Source::Extractor::RedditComment
+          Source::Extractor::RedditComment.new(self, referer_url:, **)
+        else
+          super
+        end
+      end
+
       def image_url?
         super || full_image_url.present?
       end

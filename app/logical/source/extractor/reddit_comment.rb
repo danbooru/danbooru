@@ -3,9 +3,15 @@
 # @see Source::Extractor::Reddit
 class Source::Extractor::RedditComment < Source::Extractor::Reddit
   def image_urls
+    return super if parsed_url.image_url?
+
     comment["media_metadata"].to_h.map do |_, media|
       Source::URL.parse(media.dig("s", "u")).full_image_url
     end
+  end
+
+  def page_url
+    parsed_url.page_url || parsed_referer&.page_url
   end
 
   def tags
@@ -39,7 +45,7 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
   end
 
   def username
-    comment["author"]
+    comment["author"] unless comment["author"] == "[deleted]"
   end
 
   def comment_id #: String?
