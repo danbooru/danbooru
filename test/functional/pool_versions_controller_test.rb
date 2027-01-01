@@ -51,8 +51,9 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         @user2 = create(:user)
         @user3 = create(:user)
 
-        as(@user2) { @pool.update(post_ids: "1 2") }
-        as(@user3) { @pool.update(post_ids: "1 2 3 4") }
+        @posts = create_list(:post, 4)
+        as(@user2) { @pool.update!(post_ids: @posts.first(2).pluck(:id)) }
+        as(@user3) { @pool.update!(post_ids: @posts.pluck(:id)) }
 
         @versions = @pool.versions
       end
@@ -73,8 +74,8 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#pool-version-#{@versions[2].id}", false
       end
 
-      should respond_to_search(post_id: "1").with { @versions[1] }
-      should respond_to_search(post_id: "4").with { @versions[2] }
+      should respond_to_search(post_id: -> { @posts[0].id }).with { @versions[1] }
+      should respond_to_search(post_id: -> { @posts[3].id }).with { @versions[2] }
       should respond_to_search(updater_name: -> { @user2.name }).with { @versions[1] }
       should respond_to_search(updater: { name: -> { @user2.name }}).with { @versions[1] }
       should respond_to_search(is_new: "true").with { @versions[0] }
@@ -91,11 +92,11 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "find the versions of a pool that added or removed a post" do
-        pool = as(@user) { create(:pool, post_ids: [1, 2]) }
-        as(@user2) { pool.update!(post_ids: [2]) }
-        as(@user3) { pool.update!(post_ids: [2, 3]) }
+        pool = as(@user) { create(:pool, post_ids: [@posts[0].id, @posts[1].id]) }
+        as(@user2) { pool.update!(post_ids: [@posts[1].id]) }
+        as(@user3) { pool.update!(post_ids: [@posts[1].id, @posts[2].id]) }
 
-        get pool_versions_path(search: { post_id: 1, pool_id: pool.id }), as: :json
+        get pool_versions_path(search: { post_id: @posts[0].id, pool_id: pool.id }), as: :json
         assert_response :success
         assert_equal([[pool.id, 2], [pool.id, 1]], response.parsed_body.map { |version| version.values_at("pool_id", "version") })
       end
@@ -109,14 +110,15 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show renamed pools and removed posts" do
-        as(@user) { @pool.update!(name: "new_name", post_ids: "1 2 4 5") }
+        post = create(:post)
+        as(@user) { @pool.update!(name: "new_name", post_ids: [@posts[0].id, @posts[1].id, @posts[3].id, post.id]) }
         version = @pool.versions.last
 
         get pool_versions_path
         assert_response :success
         assert_select "#pool-version-#{version.id} td.diff-body", text: /Rename:/
-        assert_select "#pool-version-#{version.id} .diff-list ins a[href='#{post_path(5)}']", text: "5"
-        assert_select "#pool-version-#{version.id} .diff-list del a[href='#{post_path(3)}']", text: "3"
+        assert_select "#pool-version-#{version.id} .diff-list ins a[href='#{post_path(post)}']", text: post.id.to_s
+        assert_select "#pool-version-#{version.id} .diff-list del a[href='#{post_path(@posts[2])}']", text: @posts[2].id.to_s
         assert_select "#pool-version-#{@versions[2].id} td.diff-body", text: /Rename:/, count: 0
       end
 
@@ -133,7 +135,7 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show reordered posts as a change" do
-        as(@user) { @pool.update!(post_ids: "4 3 2 1") }
+        as(@user) { @pool.update!(post_ids: @posts.pluck(:id).reverse) }
         version = @pool.versions.last
 
         get pool_versions_path, params: { search: { pool_id: @pool.id }}

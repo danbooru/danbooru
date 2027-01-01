@@ -80,8 +80,9 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
 
       should "link to the last page of pools with more than one page" do
         user = create(:user, per_page: 2)
-        short_pool = as(@user) { create(:pool, post_ids: [1, 2]) }
-        as(@user) { @pool.update!(post_ids: [1, 2, 3]) }
+        posts = create_list(:post, 3)
+        short_pool = as(@user) { create(:pool, post_ids: posts.first(2).pluck(:id)) }
+        as(@user) { @pool.update!(post_ids: posts.pluck(:id)) }
 
         get_auth pools_path, user
         assert_response :success
@@ -197,7 +198,9 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "use the first visible post as the cover" do
-        as(@user) { @pool.update!(category: "series", post_ids: [999_999_999, @post.id]) }
+        missing = create(:post)
+        as(@user) { @pool.update!(category: "series", post_ids: [missing.id, @post.id]) }
+        missing.destroy!
 
         get gallery_pools_path
         assert_response :success
@@ -232,6 +235,15 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response 422
+      end
+
+      should "return an error for a post that doesn't exist" do
+        assert_no_difference("Pool.count") do
+          post_auth pools_path, @user, params: { pool: { name: "xyz", post_ids: [0] }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["Can't add posts that don't exist: 0"], response.parsed_body.dig("errors", "base"))
       end
 
       should "return an error for a blank post ID" do
@@ -565,6 +577,19 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         put_auth revert_pool_path(@pool), @user, params: { version_id: version.id, format: "json" }
 
         assert_response 422
+        assert_equal([@post.id], @pool.reload.post_ids)
+      end
+
+      should "show an error if the old version contains an expunged post" do
+        post = create(:post_with_file)
+        as(create(:moderator_user)) { @pool.update!(post_ids: [@post.id, post.id]) }
+        version = @pool.versions.last
+        as(create(:admin_user)) { post.expunge! }
+
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id, format: "json" }
+
+        assert_response 422
+        assert_equal(["Can't add posts that don't exist: #{post.id}"], response.parsed_body.dig("errors", "base"))
         assert_equal([@post.id], @pool.reload.post_ids)
       end
 

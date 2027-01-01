@@ -96,7 +96,9 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
     end
 
     should "return 422 for a number that is too large for the database" do
-      post_auth pools_path, create(:builder_user), params: { pool: { name: "test", category: "series", post_ids: ["99999999999999999999"] }}, as: :json
+      Pool.stubs(:find).raises(ActiveModel::RangeError)
+
+      get pool_path(1), as: :json
       assert_response 422
       assert_equal("Number is out of range.", response.parsed_body["message"])
     end
