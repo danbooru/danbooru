@@ -9,7 +9,7 @@
         <p class="w-full">Enter the 6-digit code from your authenticator app to change your password.</p>
       <% end %>
 
-      <%= edit_form_for(@user, url: password_reset_path, method: "put", html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
+      <%= edit_form_for(@user, url: password_reset_path, method: "put", errors: :field, html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
         <%= f.input :signed_id, as: :hidden, input_html: { value: params.dig(:user, :signed_id) }  %>
 
         <% if @user.totp.present? %>

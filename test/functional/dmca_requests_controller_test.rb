@@ -98,7 +98,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       post dmca_path, params: { dmca_request: { **@valid_dmca, submitter_name: "Jane Doe", **@agreements }}
       assert_response 429
       assert_equal(3, DmcaRequest.count)
-      assert_select "#notice", text: /too many DMCA notices/
+      assert_select ".notice-error", text: /too many DMCA notices/
       assert_select "input[name='dmca_request[submitter_name]'][value='Jane Doe']"
       assert_select "textarea[name='dmca_request[infringing_urls]']", text: /2\.html/
     end
@@ -114,7 +114,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
 
       post dmca_path, params: { dmca_request: { **@valid_dmca, **@agreements }}
       assert_response 429
-      assert_select "#notice", text: /Wait a few minutes/
+      assert_select ".notice-error", text: /Wait a few minutes/
 
       travel 5.minutes
       post dmca_path, params: { dmca_request: { **@valid_dmca, **@agreements }}
@@ -144,7 +144,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
 
       post dmca_path, params: { dmca_request: { **@valid_dmca, submitter_email: "not an email", **@agreements }}
       assert_response 429
-      assert_select "#notice", text: /submitting too fast. Wait a few seconds/
+      assert_select ".notice-error", text: /submitting too fast. Wait a few seconds/
       assert_select "input[name='dmca_request[submitter_email]'][value='not an email']"
 
       post dmca_path, params: { dmca_request: { **@valid_dmca, **@agreements }}
@@ -194,7 +194,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_response 422
       assert_equal(0, DmcaRequest.count)
       assert_enqueued_emails 0
-      assert_select "#notice", text: /captcha wasn't completed/
+      assert_select ".notice-error", text: /captcha wasn't completed/
       assert_select "input[name='dmca_request[submitter_name]'][value='John Doe']"
       assert_select "textarea[name='dmca_request[infringing_urls]']", text: /2\.html/
       assert_select "textarea[name='dmca_request[proof]']", text: "source: me"
@@ -264,7 +264,7 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
       assert_equal(0, DmcaRequest.count)
       assert_enqueued_emails 0
 
-      assert_select "#notice", text: /Email is invalid/
+      assert_select ".notice-error", text: /Email is invalid/
       assert_select "input[name='dmca_request[submitter_name]'][value='John Doe']"
       assert_select "input[name='dmca_request[submitter_email]'][value='not an email']"
       assert_select "textarea[name='dmca_request[address]']", text: "123 Fake Street"

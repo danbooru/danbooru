@@ -2693,6 +2693,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("translated desc", @post.artist_commentary.translated_description)
       end
 
+      should "list the errors above the form when the post is invalid" do
+        asset = create(:upload_media_asset, upload: build(:upload, uploader: @user), media_asset: build(:media_asset), status: :active)
+        post_auth posts_path, @user, params: { upload_media_asset_id: asset.id, post: { rating: "", tag_string: "tagme", source: "x" * 5000 }}
+
+        assert_response :success
+        assert_select ".notice-error li", text: /Source is too long/
+        assert_select ".notice-error li", text: /Rating not selected/
+        assert_equal(1, response.body.scan("Source is too long").size)
+      end
+
       should "create a commentary record if a single commentary field is present" do
         assert_difference("ArtistCommentary.count", 1) do
           @post = create_post!(

@@ -7,7 +7,7 @@
 
     <%= render(TabPanelComponent.new(classes: "horizontal-tab-panel fixed-width-container", param: :tab, active: params[:tab]) do |t| %>
       <% t.panel("Basic", active: true) do %>
-        <%= edit_form_for @user, url: settings_form_path(@user, "basic"), error_notice: params[:tab] != "advanced", formatted_errors: true do |f| %>
+        <%= edit_form_for @user, url: settings_form_path(@user, "basic"), errors: (params[:tab] != "advanced" ? :form : :none) do |f| %>
           <div id="basic-settings-section">
             <div class="space-y-8 mb-8 max-w-480px">
               <div class="flex justify-between gap-4">
@@ -89,7 +89,7 @@
       <% end %>
 
       <% t.panel("Advanced") do %>
-        <%= edit_form_for @user, url: settings_form_path(@user, "advanced"), error_notice: params[:tab] == "advanced", formatted_errors: true do |f| %>
+        <%= edit_form_for @user, url: settings_form_path(@user, "advanced"), errors: (params[:tab] == "advanced" ? :form : :none) do |f| %>
           <div id="advanced-settings-section">
             <div class="input">
               <label>Account</label>

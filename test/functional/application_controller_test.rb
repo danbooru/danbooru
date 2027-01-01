@@ -791,9 +791,9 @@ class ApplicationControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not split emoji made of several characters when truncating a notice shown on a rendered page" do
-        ActiveModel::Errors.any_instance.stubs(:full_messages).returns(["👨‍👩‍👧" * 1000])
+        IqdbClient.any_instance.stubs(:search).raises(IqdbClient::Error, "👨‍👩‍👧" * 1000)
 
-        post_auth wiki_pages_path, create(:user), params: { wiki_page: { title: "" }}
+        post_auth iqdb_queries_path, create(:user), params: { search: { url: "https://example.com/1.jpg" }}
 
         assert_response :success
         assert_equal("#{"👨‍👩‍👧" * 27}...", flash[:notice])

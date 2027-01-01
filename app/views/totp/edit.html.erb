@@ -52,7 +52,7 @@
         <hr>
       </div>
 
-      <%= edit_form_for(@totp, url: user_totp_path(@user), method: "put", html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
+      <%= edit_form_for(@totp, url: user_totp_path(@user), method: "put", errors: :field, html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
         <%= f.input :signed_secret, as: :hidden, input_html: { value: @totp.signed_secret } %>
         <%= f.input :verification_code, placeholder: "123456", hint: "Enter the 6-digit code from your app", required: true, minlength: 6, maxlength: 6, pattern: '\d+', input_html: { value: nil } %>
 
@@ -71,7 +71,7 @@
           <p>To disable 2FA, click <b>Disable</b> below.</p>
         </div>
 
-        <%= edit_form_for(@totp, url: user_totp_path(@user), method: "delete", namespace: "disable", error_notice: false, html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
+        <%= edit_form_for(@totp, url: user_totp_path(@user), method: "delete", namespace: "disable", errors: :none, html: { class: "w-full stacked-form stacked-hints", "data-validate-form": "true" }) do |f| %>
           <%= f.submit "Disable", class: "button-outline-danger" %>
         <% end %>
       <% end %>

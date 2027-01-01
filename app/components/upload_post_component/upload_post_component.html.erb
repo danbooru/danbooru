@@ -69,7 +69,7 @@
       <div class="upload-divider px-4 cursor-col-resize"></div>
 
       <div class="upload-edit-container">
-        <%= edit_form_for(post, error_notice: false, html: { id: "form", class: "upload-form md:sticky top-4" }) do |f| %>
+        <%= edit_form_for(post, html: { id: "form", class: "upload-form md:sticky top-4" }) do |f| %>
           <%= hidden_field_tag :media_asset_id, media_asset.id %> <%# used by iqdb javascript %>
           <%= hidden_field_tag :upload_media_asset_id, upload_media_asset.id %>
 

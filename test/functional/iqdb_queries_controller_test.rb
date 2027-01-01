@@ -257,6 +257,15 @@ class IqdbQueriesControllerTest < ActionDispatch::IntegrationTest
           assert_select "#notice", "Couldn't download the file from 0.0.0.0 (connection failed)"
         end
 
+        should "not show the error again on the next page" do
+          post_auth iqdb_queries_path, @user, params: { url: "http://0.0.0.0/test.jpg" }
+          assert_select "#notice", text: /Couldn't download the file/
+
+          get posts_path
+          assert_response :success
+          assert_select "#notice", text: /Couldn't download the file/, count: 0
+        end
+
         should "return an error if the url is a webpage from an unsupported site" do
           get_auth iqdb_queries_path, @user, params: { url: "https://example.com" }
 

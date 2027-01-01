@@ -196,6 +196,20 @@ class UploadsSystemTest < ApplicationSystemTestCase
         assert_selector ".upload-container[data-dock='left']"
       end
 
+      should "scroll to the error when posting the upload fails and the form is below a tall image" do
+        page.current_window.resize_to(500, 800)
+        asset = create(:upload_media_asset, upload: build(:upload, uploader: @user, status: "completed", media_asset_count: 1), media_asset: MediaAsset.upload!("test/files/jpg/test-grey-rgb-profile-2.jpg"), status: :active)
+
+        visit upload_path(asset.upload)
+        fill_in "post_tag_string", with: "rating:q parent:abc"
+        click_button "Post"
+
+        error = find(".notice-error", text: "Could not update parent")
+        page.document.synchronize(errors: [Minitest::Assertion]) do
+          assert_operator error.evaluate_script("this.getBoundingClientRect().bottom"), :<=, page.evaluate_script("window.innerHeight")
+        end
+      end
+
       should "open and close the tag edit dialog and keep it open if rating is missing on submit" do
         image_width = find(".upload-image-container").evaluate_script("this.offsetWidth")
         find(".popup-menu:has(#open-edit-dialog) .popup-menu-button").click

@@ -191,7 +191,7 @@ class ApiKeysControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "#a-new"
-        assert_select ".error", text: /can't be blank/
+        assert_select ".notice-error", text: /can't be blank/
         assert_select "pre", count: 0
         assert_equal(0, moderator.api_keys.count)
       end
