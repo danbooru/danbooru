@@ -106,6 +106,76 @@ class BansControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "input[type=checkbox]", count: 0
         end
+
+        context "when the moderator is in another time zone" do
+          # Requests set Time.zone to the user's time zone.
+          teardown { Time.zone = nil } # rubocop:disable Rails/TimeZoneAssignment
+
+          should "link to the same pending posts and comments that the ban form counts" do
+            travel_to(Time.utc(2026, 12, 31, 21, 0)) do
+              mod = create(:moderator_user, time_zone: "Tokyo")
+              spammer = create(:user)
+              create(:pending_post, uploader: spammer, created_at: 73.hours.ago)
+              new_post = create(:pending_post, uploader: spammer, created_at: 71.hours.ago)
+              create(:comment, creator: spammer, created_at: 73.hours.ago)
+              new_comment = create(:comment, creator: spammer, created_at: 71.hours.ago)
+
+              get_auth new_ban_path(ban: { user_id: spammer.id }), mod, reauthenticate: true
+              assert_response :success
+              assert_select "label[for=ban_delete_posts]", text: "Delete 1 pending posts"
+              assert_select "label[for=ban_delete_comments]", text: "Delete 1 comments"
+              posts_link = css_select("form a[href^='/posts?']").first["href"]
+              comments_link = css_select("form a[href^='/comments?']").first["href"]
+
+              get_auth posts_link, mod, as: :json
+              assert_equal([new_post.id], response.parsed_body.pluck("id"))
+
+              get_auth "#{comments_link}&group_by=comment", mod, as: :json
+              assert_equal([new_comment.id], response.parsed_body.pluck("id"))
+            end
+          end
+        end
+      end
+
+      should "link the user's other accounts to user events that include the accounts shown" do
+        user = create(:user)
+        event = create(:user_event, user: user, ip_addr: "1.2.3.4")
+        create(:user_event, user: user, ip_addr: "2600:1700:1:2::1")
+        session_user = create(:user, name: "same_session")
+        ipv4_user = create(:user, name: "same_ipv4")
+        ipv6_user = create(:user, name: "same_ipv6")
+        create(:user_event, user: session_user, session_id: event.session_id, ip_addr: "5.6.7.8")
+        create(:user_event, user: ipv4_user, ip_addr: "1.2.3.99")
+        create(:user_event, user: ipv6_user, ip_addr: "2600:1700:1:2::9")
+        create(:ip_geolocation, ip_addr: "1.2.3.4")
+        create(:ip_geolocation, ip_addr: "1.2.3.99", city: "Paris", country: "FR")
+        create(:ip_geolocation, ip_addr: "2600:1700:1:2::1")
+        create(:ip_geolocation, ip_addr: "2600:1700:1:2::9", city: "Lyon", country: "FR")
+
+        get_auth new_ban_path(ban: { user_id: user.id }), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        links = css_select("a.inactive-link[href^='/user_events']").to_h { |link| [link.text, link["href"]] }
+        assert_equal([event.session_id[0..6], "1.2.3.0/24", "Paris, FR", "2600:1700:1:2::/64", "Lyon, FR"].sort, links.keys.sort)
+
+        get links[event.session_id[0..6]]
+        assert_response :success
+        assert_select "#c-user-events a", text: "same session"
+        assert_select "#c-user-events a", text: "same ipv4", count: 0
+
+        get links["1.2.3.0/24"]
+        assert_response :success
+        assert_select "#c-user-events a", text: "same ipv4"
+        assert_select "#c-user-events a", text: "same ipv6", count: 0
+
+        get links["Paris, FR"]
+        assert_response :success
+        assert_select "#c-user-events a", text: "same ipv4"
+        assert_select "#c-user-events a", text: "same ipv6", count: 0
+
+        get links["2600:1700:1:2::/64"]
+        assert_response :success
+        assert_select "#c-user-events a", text: "same ipv6"
+        assert_select "#c-user-events a", text: "same ipv4", count: 0
       end
     end
 
@@ -141,6 +211,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[type=submit][value='Unban'][disabled]"
         assert_select "input[type=submit][value='Update'][disabled]"
+      end
+
+      should "select the ban's duration" do
+        ban = create(:ban, duration: 3.months)
+
+        get_auth edit_ban_path(ban), create(:moderator_user), reauthenticate: true
+
+        assert_response :success
+        assert_select "select[name='ban[duration]'] option[selected]", count: 1, text: "3 months"
       end
     end
 

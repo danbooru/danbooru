@@ -188,6 +188,15 @@ class ModeratorDashboardControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_match(/secret_comment_body/, response.body)
       end
+
+      should "use the default min date when it's blank" do
+        get_auth moderator_dashboard_path(search: { min_date: "", max_level: 20 }), create(:admin_user)
+        assert_redirected_to moderator_dashboard_path(search: { max_level: 20 })
+
+        follow_redirect!
+        assert_response :success
+        assert_select "input[name='search[min_date]'][value='#{1.week.ago.to_date}']"
+      end
     end
   end
 end

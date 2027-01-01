@@ -200,6 +200,16 @@ class BanTest < ActiveSupport::TestCase
       assert_equal(false, mod.is_banned?)
     end
 
+    should "not restore the user's level when the ban expires" do
+      mod = create(:moderator_user)
+      create(:ban, user: mod, banner: create(:admin_user), duration: 1.day)
+      assert_equal(true, mod.reload.is_banned?)
+
+      travel_to(2.days.from_now) { PruneBansJob.perform_now }
+      assert_equal(false, mod.reload.is_banned?)
+      assert_equal(User::Levels::MEMBER, mod.level)
+    end
+
     should "initialize the expiration date" do
       ban = create(:ban)
       assert_not_nil(ban.expires_at)

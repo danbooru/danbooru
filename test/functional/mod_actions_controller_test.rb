@@ -50,6 +50,17 @@ class ModActionsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to news_updates_path(search: { id: news_update.id })
       end
 
+      should "list the permanent deletion of a post" do
+        admin = create(:admin_user)
+        post = create(:post_with_file)
+        post.expunge!(admin)
+        get mod_actions_path
+
+        assert_response :success
+        assert_select "tr[id^='mod-action-']", text: /permanently deleted post ##{post.id}/
+        assert_select "a", text: "Details", count: 0
+      end
+
       should "only link to the user actions page for moderators" do
         get_auth mod_actions_path, create(:moderator_user)
         assert_select "a#subnav-user-actions[href='#{user_actions_path}']", count: 1

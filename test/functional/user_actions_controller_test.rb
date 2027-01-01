@@ -293,6 +293,29 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         get_auth user_actions_path(search: { user_name: { a: @user.name }}), create(:moderator_user), reauthenticate: true
         assert_response 422
       end
+
+      should "not list actions on an expunged post" do
+        user = create(:user)
+        post = create(:post_with_file, uploader: user)
+        as(user) do
+          create(:note, post: post)
+          create(:artist_commentary, post: post)
+        end
+        comment = create(:comment, post: post, creator: user)
+        create(:comment_vote, comment: comment, user: user)
+        create(:moderation_report, model: comment, creator: user)
+        create(:post_vote, post: post, user: user)
+        admin = create(:admin_user)
+
+        get_auth user_user_actions_path(user), admin, reauthenticate: true
+        assert_response :success
+        assert_equal(["Artist Commentary", "Comment", "Comment Vote", "Moderation Report", "Note", "Post", "Post Vote"], css_select("td.category-column a").map(&:text).uniq.sort - ["User"])
+
+        post.expunge!(admin)
+        get_auth user_user_actions_path(user), admin, reauthenticate: true
+        assert_response :success
+        assert_equal(["User"], css_select("td.category-column a").map(&:text).uniq)
+      end
     end
 
     context "index action for a single type of event" do
