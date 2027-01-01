@@ -200,6 +200,19 @@ class DmcaRequestTest < ActiveSupport::TestCase
         end
       end
 
+      should "only allow the IDs of existing posts" do
+        post = create(:post)
+        dmca_request = create(:dmca_request)
+
+        assert_equal(true, dmca_request.update(post_ids: [post.id]))
+
+        assert_equal(false, dmca_request.update(post_ids: [post.id, 0]))
+        assert_equal(["Can't add posts that don't exist: 0"], dmca_request.errors.full_messages)
+
+        assert_equal(false, dmca_request.update(post_ids: ["1abc"]))
+        assert_equal(["Post ids must only contain post IDs"], dmca_request.errors.full_messages)
+      end
+
       should "reject invalid email addresses" do
         ["not an email", "\u200B", "a@gmail.com, b@gmail.com", "a@gmail.com\nBcc: b@gmail.com", "<a@gmail.com>", "a@localhost", "#{"a" * 250}@gmail.com"].each do |email|
           dmca_request = build(:dmca_request, submitter_email: email)
