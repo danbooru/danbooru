@@ -53,7 +53,7 @@ class Pool < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, post_tags_match: :string, name_contains: :string, linked_to: :string, not_linked_to: :string, category: :string)
+      parsed = parse_search_params!(params, post_tags_match: :string, name_contains: :string, linked_to: :string, not_linked_to: :string, category: [:enum])
 
       if parsed[:post_tags_match]
         q = q.post_tags_match(parsed[:post_tags_match])
@@ -71,11 +71,8 @@ class Pool < ApplicationRecord
         q = q.not_linked_to(parsed[:not_linked_to])
       end
 
-      case parsed[:category]
-      when "series"
-        q = q.series
-      when "collection"
-        q = q.collection
+      if parsed[:category]
+        q = q.where(category: parsed[:category])
       end
 
       case params[:order]

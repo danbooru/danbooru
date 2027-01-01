@@ -144,6 +144,9 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
       should search.search_params(is_read: "true").with { @received_dmail }
       should search.search_params(is_deleted: "true").with { @deleted_dmail }
       should search.search_params(folder: "deleted").with { @deleted_dmail }
+      should search.search_params(folder: "all").with { [@deleted_dmail, @received_dmail, @system_dmail, @dmail] }
+      should search.search_params(folder: "foo").with { [] }
+      should search.search_params(folder: "Received").with { @received_dmail }
 
       should "list only unread dmails in the unread folder" do
         unread_dmail = create(:dmail, owner: @user, to: @user, from: @unrelated_user)

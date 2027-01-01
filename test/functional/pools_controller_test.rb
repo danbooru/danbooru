@@ -139,6 +139,9 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
 
         should respond_to_search(category: "collection").with { @collection }
         should respond_to_search(category: "series").with { @pool }
+        should respond_to_search(category: "foo").with { [] }
+        should respond_to_search(category: "Series").with { @pool }
+        should respond_to_search(category: "series,collection").with { [@collection, @pool] }
         should respond_to_search(order: "name").with { [@pool, @collection] }
 
         should "order pools by creation date" do
