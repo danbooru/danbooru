@@ -465,6 +465,20 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
           assert_equal(1, post.votes.active.count)
           assert_equal(1, post.votes.deleted.count)
         end
+
+        should "count a new vote once after an admin removed the user's first vote" do
+          old_vote = create(:post_vote, post: @post, user: @user, score: 1)
+          delete_auth post_vote_path(old_vote), create(:admin_user), as: :json
+          assert_equal(true, old_vote.reload.is_deleted?)
+          assert_equal(0, @post.reload.score)
+
+          post_auth post_post_votes_path(post_id: @post.id, score: 1), @user, as: :json
+          assert_response 201
+          assert_equal([old_vote.id], @post.votes.deleted.ids)
+          assert_equal(1, @post.votes.active.count)
+          assert_equal(1, @post.reload.score)
+          assert_equal(1, @post.up_score)
+        end
       end
 
       should "rate limit upvotes and downvotes by experience" do
@@ -542,12 +556,48 @@ class PostVotesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @vote.reload.is_deleted?)
       end
 
+      should "keep the user's new vote when they remove their old vote again" do
+        post = create(:post)
+        old_vote = create(:post_vote, post: post, user: @user, score: 1)
+        delete_auth post_vote_path(old_vote), @user, as: :json
+        assert_equal(0, post.reload.score)
+
+        post_auth post_post_votes_path(post_id: post.id, score: 1), @user, as: :json
+        assert_response 201
+        new_vote = post.votes.active.sole
+
+        delete_auth post_vote_path(old_vote), @user, as: :json
+        assert_response :success
+        assert_equal([new_vote.id], post.votes.active.ids)
+        assert_equal(1, post.reload.score)
+        assert_equal(1, post.up_score)
+      end
+
       should "return 400 for an id param that is an array or hash" do
         delete_auth post_post_votes_path(@post, id: [@vote.id]), @user
         assert_response 400
 
         delete_auth post_post_votes_path(@post, id: { a: @vote.id }), @user
         assert_response 400
+      end
+
+      should "only subtract the vote from the score once when it's removed twice at the same time" do
+        admin = create(:admin_user)
+        post = create(:post)
+        vote = create(:post_vote, post: post, user: @user, score: 1)
+        stale_vote = PostVote.find(vote.id)
+        stale_vote.post
+        assert_equal([1, 1], [post.reload.score, post.up_score])
+
+        delete_auth post_vote_path(vote), admin, xhr: true
+        assert_response :success
+        assert_equal([0, 0], [post.reload.score, post.up_score])
+
+        PostVote.stubs(:find).with(vote.id.to_s).returns(stale_vote)
+        delete_auth post_vote_path(vote), admin, xhr: true
+        assert_response :success
+        assert_equal([0, 0], [post.reload.score, post.up_score])
+        assert_equal(1, ModAction.post_vote_delete.count)
       end
     end
   end

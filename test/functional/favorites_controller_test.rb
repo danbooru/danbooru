@@ -213,6 +213,23 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         get favorites_path(search: { user_name: { a: @user.name }})
         assert_response 422
       end
+
+      should "keep favorites private after the user is demoted from Gold and saves their settings" do
+        favorite = create(:private_favorite)
+        user = favorite.user
+        user.update!(level: User::Levels::MEMBER)
+
+        put_auth settings_path(tab: "advanced"), user, params: { user: { enable_private_favorites: "1", per_page: "30" }}
+        assert_redirected_to settings_path(tab: "advanced")
+        assert_equal(30, user.reload.per_page)
+
+        get favorites_path(search: { user_id: user.id }, format: :json)
+        assert_equal([favorite.id], response.parsed_body.pluck("id"))
+
+        get_auth favorites_path(search: { user_id: user.id }, format: :json), create(:user)
+        assert_response :success
+        assert_equal([], response.parsed_body)
+      end
     end
 
     context "create action" do
@@ -434,6 +451,22 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
           delete_auth favorite_path(@faved_post.id), @banned_user, xhr: true
           assert_response :success
         end
+      end
+
+      should "remove the favorite from a post hidden by safe mode" do
+        user = create(:user)
+        post = create(:post, rating: "e")
+        create(:favorite, post: post, user: user)
+        user.update!(enable_safe_mode: true)
+
+        # Safe mode is on, so the post can't be favorited.
+        post_auth favorites_path(post_id: create(:post, rating: "e").id), user, as: :json
+        assert_response 403
+
+        delete_auth favorite_path(post.id), user, xhr: true
+        assert_response :success
+        assert_equal(0, post.favorites.count)
+        assert_equal(0, post.reload.fav_count)
       end
     end
   end

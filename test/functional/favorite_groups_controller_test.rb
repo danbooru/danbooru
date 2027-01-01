@@ -273,6 +273,14 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         post_auth favorite_groups_path, @user, params: { favorite_group: { name: "" }}
         assert_rate_limit("favorite_group:create:invalid", per_minute: 60, burst: 10)
       end
+
+      should "accept a JSON body that isn't wrapped in a favorite_group key" do
+        post = create(:post)
+        post_auth favorite_groups_path, @user, params: { name: "zz", post_ids: [post.id] }, as: :json
+
+        assert_response 201
+        assert_equal([post.id], FavoriteGroup.last.post_ids)
+      end
     end
 
     context "edit action" do
