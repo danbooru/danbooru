@@ -40,7 +40,15 @@ module Source::Tests::URL
         "https://old.reddit.com/user/etm18boi/submitted",
       )
 
+      should be_bad_source(
+        "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
+      )
+
       should parse_url("https://i.redd.it/p5utgk06ryq81.png").into(site_name: "Reddit")
+
+      should parse_url("https://www.reddit.com/r/tales/s/RtMDlrF5yo").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(extractor_class: Source::Extractor::URLShortener)
 
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/").into(extractor_class: Source::Extractor::RedditComment)
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/").into(extractor_class: Source::Extractor::Reddit)

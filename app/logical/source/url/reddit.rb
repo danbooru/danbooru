@@ -11,7 +11,7 @@ module Source
       end
 
       extractors do
-        [Source::Extractor::Reddit, Source::Extractor::RedditComment]
+        [Source::Extractor::Reddit, Source::Extractor::RedditComment, Source::Extractor::URLShortener]
       end
 
       RESERVED_NAMES = %w[answers best chat coins comments controversial explore gallery hot login media message new notifications password policies premium prefs r register rising search settings submit top topics u user wiki]
@@ -69,7 +69,7 @@ module Source
           @title = title
           @comment_id = comment_id
 
-        # https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND
+        # https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND (share link; may redirect to a profile, post, or comment)
         in _, "reddit.com", ("user" | "u"), username, "s", share_id
           @username = username
           @share_id = share_id
@@ -80,7 +80,7 @@ module Source
         in _, "reddit.com", ("user" | "u"), username, *rest
           @username = username
 
-        # https://www.reddit.com/r/tales/s/RtMDlrF5yo
+        # https://www.reddit.com/r/tales/s/RtMDlrF5yo (share link; may redirect to a post or comment)
         in _, "reddit.com", "r", subreddit, "s", share_id
           @subreddit = subreddit
           @share_id = share_id
@@ -141,17 +141,21 @@ module Source
       end
 
       def extractor_class
-        if comment_id.present?
+        if share_id.present?
+          Source::Extractor::URLShortener
+        elsif comment_id.present?
           Source::Extractor::RedditComment
         else
           Source::Extractor::Reddit
         end
       end
 
-      # Use the comment's extractor for images from a comment, so they're credited to the commenter, not the post's author.
+      # Use the referer's extractor for images, so images from a comment are credited to the commenter, not the post's author.
       def extractor(referer_url: nil, **)
-        if image_url? && Source::URL.parse(referer_url)&.extractor_class == Source::Extractor::RedditComment
-          Source::Extractor::RedditComment.new(self, referer_url:, **)
+        referer = Source::URL.parse(referer_url)
+
+        if image_url? && referer.is_a?(Source::URL::Reddit)
+          referer.extractor_class&.new(self, referer_url:, **)
         else
           super
         end
@@ -185,6 +189,11 @@ module Source
 
       def profile_url
         "https://www.reddit.com/user/#{username}" if username.present?
+      end
+
+      # Share links should be replaced with the URL they redirect to.
+      def bad_source?
+        share_id.present? || super
       end
     end
   end

@@ -125,16 +125,7 @@ module Source
       end
 
       def work_id #: String?
-        if share_url.present?
-          redirect_url = http.redirect_url(share_url)
-          Source::URL.parse(redirect_url)&.work_id
-        else
-          parsed_url.work_id || parsed_referer&.work_id
-        end
-      end
-
-      def share_url #: Source::URL?
-        parsed_urls.find(&:share_id)
+        parsed_url.work_id || parsed_referer&.work_id
       end
 
       def find_comment(id, parent_comments: comments)

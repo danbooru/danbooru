@@ -30,7 +30,13 @@ class Source::Extractor::URLShortener < Source::Extractor
     # In case the URL leads to a chain of URL shorteners, don't go more than five redirects deep.
     return nil if parent_extractors.grep(Source::Extractor::URLShortener).size > 5
 
-    Source::URL.parse(redirect_url)&.extractor(parent_extractor: self)
+    if parsed_referer.present?
+      # If this is an image with a shortened URL as the referer, expand the referer.
+      referer_url = Source::Extractor::URLShortener.new(parsed_referer, parent_extractor: self).redirect_url
+      parsed_url.extractor(referer_url:, parent_extractor: self)
+    else
+      Source::URL.parse(redirect_url)&.extractor(parent_extractor: self)
+    end
   end
 
   memoize def redirect_url #: String?
@@ -178,6 +184,12 @@ class Source::Extractor::URLShortener < Source::Extractor
     in "tiktok.com", *, id
       url = http.redirect_url(https_url)&.to_s
       url unless url == "https://www.tiktok.com/?_r=1"
+
+    # curl -I https://www.reddit.com/r/tales/s/RtMDlrF5yo
+    # curl -I https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND
+    # May redirect to a post, comment, or profile. Use the profile in /u/ links if the request fails.
+    in "reddit.com", *_rest
+      http.cookies(reddit_session: credentials[:session_cookie]).redirect_url(https_url)&.to_s || parsed_url.profile_url
 
     # curl -I https://t.co/Dxn7CuVErW
     # curl -I https://pic.twitter.com/Dxn7CuVErW

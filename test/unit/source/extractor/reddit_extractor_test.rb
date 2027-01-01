@@ -504,6 +504,99 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit mobile app share url for a comment" do
+      strategy_should_work(
+        "https://www.reddit.com/r/Gundam/s/8M6KpqaJz2",
+        image_urls: %w[https://i.redd.it/78zbecxn6oyh1.jpeg],
+        media_files: [{ file_size: 100_093 }],
+        page_url: "https://www.reddit.com/r/Gundam/comments/1xjpj6i/comment/19rwc5anzrt0g",
+        profile_url: "https://www.reddit.com/user/acvcani",
+        profile_urls: %w[https://www.reddit.com/user/acvcani],
+        display_name: "acvcani",
+        username: "acvcani",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Found it.",
+      )
+    end
+
+    context "A reddit image URL with a share url for a comment as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/78zbecxn6oyh1.jpeg",
+        referer: "https://www.reddit.com/r/Gundam/s/8M6KpqaJz2",
+        image_urls: %w[https://i.redd.it/78zbecxn6oyh1.jpeg],
+        media_files: [{ file_size: 100_093 }],
+        page_url: "https://www.reddit.com/r/Gundam/comments/1xjpj6i/comment/19rwc5anzrt0g",
+        profile_url: "https://www.reddit.com/user/acvcani",
+        profile_urls: %w[https://www.reddit.com/user/acvcani],
+        display_name: "acvcani",
+        username: "acvcani",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Found it.",
+      )
+    end
+
+    context "A reddit image URL with a share url as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/ds05uzmtd6d61.jpg",
+        referer: "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        image_urls: %w[https://i.redd.it/ds05uzmtd6d61.jpg],
+        media_files: [{ file_size: 248_183 }],
+        page_url: "https://www.reddit.com/r/tales/comments/l3oi00/drew_sheena_for_someone_after_a_long_art_block/",
+        profile_url: "https://www.reddit.com/user/aelgis",
+        profile_urls: %w[https://www.reddit.com/user/aelgis],
+        display_name: "aelgis",
+        username: "aelgis",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Fan Art", "https://www.reddit.com/r/tales/?f=flair_name:\"Fan%20Art\""],
+        ],
+        dtext_artist_commentary_title: "Drew Sheena for someone after a long art block :')",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A reddit mobile app share url for a post on a profile" do
+      strategy_should_work(
+        "https://www.reddit.com/u/Tailhook91/s/w4yAMbtOYm",
+        image_urls: %w[https://i.redd.it/vivrminbab6a1.jpg],
+        media_files: [{ file_size: 163_146 }],
+        page_url: "https://www.reddit.com/user/Tailhook91/comments/znfxbr/prove_it/",
+        profile_url: "https://www.reddit.com/user/Tailhook91",
+        profile_urls: %w[https://www.reddit.com/user/Tailhook91],
+        display_name: "Tailhook91",
+        username: "Tailhook91",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "“Prove it”",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A reddit mobile app share url for a profile" do
+      strategy_should_work(
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://www.reddit.com/user/Ichxgofuri",
+        profile_urls: %w[https://www.reddit.com/user/Ichxgofuri],
+        display_name: "Ichxgofuri",
+        username: "Ichxgofuri",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A www.redditmedia.com/mediaembed/ URL" do
       strategy_should_work(
         "https://www.redditmedia.com/mediaembed/wi4nfq",

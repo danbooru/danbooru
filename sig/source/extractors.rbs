@@ -437,8 +437,8 @@ class Source::Extractor::Twitter
 end
 
 class Source::Extractor::URLShortener
-  def parsed_url: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)
-  def parsed_referer: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)?
+  def parsed_url: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Reddit | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)
+  def parsed_referer: () -> (Source::URL::Bilibili | Source::URL::Crepe | Source::URL::DeviantArt | Source::URL::Douyin | Source::URL::Google | Source::URL::Miyoushe | Source::URL::NaverPost | Source::URL::Nijie | Source::URL::Piapro | Source::URL::Pinterest | Source::URL::Pixiv | Source::URL::Postype | Source::URL::Reddit | Source::URL::Tiktok | Source::URL::Tumblr | Source::URL::Twitter | Source::URL::URLShortener | Source::URL::Vk | Source::URL::Weibo | Source::URL::Xiaohongshu)?
 end
 
 class Source::Extractor::Vk
