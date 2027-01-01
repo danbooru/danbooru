@@ -4,7 +4,7 @@ class PostReplacementsController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    params[:search][:post_id] = params.delete(:post_id) if params.key?(:post_id)
+    search_params[:post_id] = Post.find(params.expect(:post_id)).id if params[:post_id]
     @post_replacements = authorize PostReplacement.paginated_search(params)
     if request.format.html?
       @post_replacements = @post_replacements.includes(:creator, :old_media_asset, :media_asset, post: [:uploader, :media_asset])

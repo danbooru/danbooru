@@ -6,16 +6,15 @@ class UserEventsController < ApplicationController
   after_action :no_store
 
   def index
-    user_id = params.expect(:user_id) if params[:user_id].present?
-    @defaults = { user_id: user_id }
-    @mode = params[:mode] || (user_id.present? ? "list" : "table")
+    @user = User.find(params.expect(:user_id)) if params[:user_id].present?
+    @defaults = { user_id: @user&.id }
+    @mode = params[:mode] || (@user.present? ? "list" : "table")
     @user_events = UserEvent.visible(current_user)
     # The search can override the user_id, so limit the results to what can be seen without reauthenticating.
     @user_events = @user_events.where(user: current_user) if own_events?
-    @user_events = authorize @user_events.paginated_search(params, max_limit: 100, count_pages: user_id.present? || params[:search].present?, defaults: @defaults)
+    @user_events = authorize @user_events.paginated_search(params, max_limit: 100, count_pages: @user.present? || params[:search].present?, defaults: @defaults)
 
     if request.format.html?
-      @user = User.find(user_id) if user_id.present?
       @user_events = @user_events.includes(:user, :ip_geolocation)
     end
 

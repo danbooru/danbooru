@@ -5,16 +5,13 @@ class UploadMediaAssetsController < ApplicationController
   respond_to :js, except: :show
 
   def index
-    @defaults = { upload_id: params[:upload_id] }
-    @defaults[:order] = "id_asc" if params[:upload_id].present?
+    @upload = Upload.find(params.expect(:upload_id)) if params[:upload_id]
+    @defaults = { upload_id: @upload&.id }
+    @defaults[:order] = "id_asc" if @upload
     @limit = params.fetch(:limit, 200).to_i.clamp(0, PostSets::Post::MAX_PER_PAGE)
 
     @upload_media_assets = authorize UploadMediaAsset.visible(current_user).paginated_search(params, limit: @limit, count_pages: true, defaults: @defaults)
     @upload_media_assets = @upload_media_assets.includes(:post, :media_asset, upload: :uploader) if request.format.html? || request.format.js?
-
-    if request.format.html? && params[:upload_id].present?
-      @upload = Upload.find(params[:upload_id])
-    end
 
     respond_with(@upload_media_assets)
   end

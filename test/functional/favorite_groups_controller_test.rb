@@ -64,6 +64,31 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("post_ids_include_any_array must be a list of integers", response.parsed_body["message"])
       end
 
+      should "only list the user's favgroups on /users/:id/favorite_groups" do
+        get user_favorite_groups_path(@user), as: :json
+        assert_response :success
+        assert_equal([@favgroup.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 400 for a user_id param that is an array or hash" do
+        get "/favorite_groups?user_id[]"
+        assert_response 400
+
+        get favorite_groups_path(user_id: [@user.id])
+        assert_response 400
+
+        get favorite_groups_path(user_id: { a: @user.id })
+        assert_response 400
+      end
+
+      should "return 404 on /users/:id/favorite_groups if the ID isn't a whole number" do
+        get "/users/#{@user.id},#{@mod_favgroup.creator_id}/favorite_groups.json"
+        assert_response 404
+
+        get "/users/#{@user.id}abc/favorite_groups"
+        assert_response 404
+      end
+
       should "search post IDs by regex" do
         get favorite_groups_path(format: :json, search: { any_post_id_matches_regex: "x" })
         assert_response :success
