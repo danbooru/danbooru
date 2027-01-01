@@ -99,6 +99,14 @@ class DanbooruEnumerableTest < ActiveSupport::TestCase
 
         assert_equal("failed", error.message)
       end
+
+      should "raise errors that aren't StandardErrors instead of hanging" do
+        assert_raises(NotImplementedError) do
+          Timeout.timeout(5.seconds) do
+            [1, 2].parallel_map { |x| (x == 1) ? raise(NotImplementedError) : x }
+          end
+        end
+      end
     end
   end
 end

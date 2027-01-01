@@ -51,6 +51,14 @@ class DanbooruMaintenanceTest < ActiveSupport::TestCase
         perform_enqueued_jobs
       end
     end
+
+    should "run the Sunday after daylight saving time starts, when it's an hour less than a week since the last run" do
+      event = Clockwork.manager.instance_variable_get(:@events).find { |event| event.to_s == "weekly" }
+      event.instance_variable_set(:@last, Time.utc(2026, 3, 8, 5).in_time_zone(Rails.configuration.time_zone))
+
+      assert_equal(false, event.run_now?(Time.utc(2026, 3, 14, 4)))
+      assert_equal(true, event.run_now?(Time.utc(2026, 3, 15, 4)))
+    end
   end
 
   context "monthly maintenance" do
