@@ -38,6 +38,17 @@ class NavbarComponentTest < ViewComponent::TestCase
       assert_no_css("#nav-forum")
     end
 
+    should "only link to comments when the setting is true, even if it's a string" do
+      Danbooru.config.stubs(:comments_enabled?).returns("true")
+      render_inline(NavbarComponent.new(current_user: User.anonymous))
+      assert_css("#nav-comments")
+
+      Danbooru.config.stubs(:comments_enabled?).returns("false")
+      render_inline(NavbarComponent.new(current_user: User.anonymous))
+      assert_css("#nav-posts")
+      assert_no_css("#nav-comments")
+    end
+
     should "highlight the forum link for Gold users with unread topics" do
       user = create(:gold_user, last_forum_read_at: 1.day.ago)
       topic = as(create(:user)) { create(:forum_topic) }

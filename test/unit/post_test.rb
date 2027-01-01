@@ -3161,6 +3161,17 @@ class PostTest < ActiveSupport::TestCase
       assert_equal([], Post.anon_tag_match("reacted:nobody"))
     end
 
+    should "ignore reactions to a comment with the same ID as a post" do
+      user = create(:user)
+      post = create(:post)
+      # Reactions are disabled by default, so skip the reaction_id validation.
+      Reaction.new(creator: user, model_type: "Comment", model_id: post.id, reaction_id: "like").save!(validate: false)
+      assert_equal([], Post.anon_tag_match("reacted:#{user.name}"))
+
+      Reaction.new(creator: user, model: post, reaction_id: "like").save!(validate: false)
+      assert_equal([post], Post.anon_tag_match("reacted:#{user.name}"))
+    end
+
     should "sort by the order param" do
       post1 = create(:post, score: 1)
       post2 = create(:post, score: 3)
