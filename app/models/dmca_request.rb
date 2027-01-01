@@ -40,6 +40,7 @@ class DmcaRequest < ApplicationRecord
   validates :proof, length: { maximum: 10_000 }
   validates :infringing_urls, visible_string: true, length: { maximum: 50_000 }
   validates :original_urls, visible_string: true, length: { maximum: 50_000 }
+  validates :post_ids, array: { numericality: { only_integer: true, message: "must only contain post IDs" }}, existing_posts: true, if: :post_ids_changed?
   validates :status, exclusion: { in: %w[pending], message: "can't be set back to pending" }, if: :status_changed?
   validates :updater, presence: true, on: :update, if: :status_changed?
   validate :validate_submitter_email, on: :create

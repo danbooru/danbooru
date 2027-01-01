@@ -261,11 +261,11 @@ class PoolTest < ActiveSupport::TestCase
     end
 
     should "not allow duplicate posts" do
-      @pool.update(category: "collection", post_ids: [1, 2, 2, 3, 1])
-      assert_equal([1, 2, 3], @pool.post_ids)
+      @pool.update!(category: "collection", post_ids: [@p1.id, @p2.id, @p2.id, @p1.id])
+      assert_equal([@p1.id, @p2.id], @pool.post_ids)
 
-      @pool.update(category: "series", post_ids: [1, 2, 2, 3, 1])
-      assert_equal([1, 2, 3], @pool.post_ids)
+      @pool.update!(category: "series", post_ids: [@p2.id, @p1.id, @p1.id, @p2.id])
+      assert_equal([@p2.id, @p1.id], @pool.post_ids)
     end
 
     context "when validating names" do
@@ -299,6 +299,31 @@ class PoolTest < ActiveSupport::TestCase
 
     context "when validating post_ids" do
       should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
+      should allow_value([]).for(:post_ids)
+      should_not allow_value([0]).for(:post_ids).with_message("Can't add posts that don't exist: 0", against: :base)
+      should_not allow_value([-1, 2**40]).for(:post_ids).with_message("Can't add posts that don't exist: -1 and 1099511627776", against: :base)
+      should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
+      should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
+
+      should "not list every missing post when adding many posts that don't exist" do
+        @pool.post_ids = (-12..-1).to_a
+
+        assert_equal(false, @pool.valid?)
+        assert_equal(["Can't add posts that don't exist: -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, and 2 more"], @pool.errors[:base])
+      end
+
+      should "still allow edits when the pool already contains a missing post" do
+        @pool.update!(post_ids: [@p1.id])
+        @p1.destroy!
+
+        assert_equal(true, @pool.update(post_ids: [@p1.id, @p2.id]))
+        assert_equal([@p1.id, @p2.id], @pool.reload.post_ids)
+      end
     end
 
     context "when validating the category" do
@@ -375,7 +400,9 @@ class PoolTest < ActiveSupport::TestCase
     end
 
     should "skip nonexistent posts and posts the user can't see" do
-      @pool = create(:pool, post_ids: [999_999_999, @banned.id, @visible2.id, @visible1.id])
+      missing = create(:post)
+      @pool = create(:pool, post_ids: [missing.id, @banned.id, @visible2.id, @visible1.id])
+      missing.destroy!
 
       assert_equal(@visible2, Pool.cover_posts([@pool], @user)[@pool])
     end
@@ -393,13 +420,14 @@ class PoolTest < ActiveSupport::TestCase
     end
 
     should "be nil if the user can't see any posts" do
-      @pool = create(:pool, post_ids: [999_999_999, @banned.id])
+      @pool = create(:pool, post_ids: [@banned.id])
 
       assert_nil(Pool.cover_posts([@pool], @user)[@pool])
     end
 
     should "only check the first 100 posts" do
-      @pool = create(:pool, post_ids: [*(1..100).map { |n| 999_999_000 + n }, @visible1.id])
+      @pool = build(:pool, post_ids: [*(1..100).map { |n| 999_999_000 + n }, @visible1.id])
+      @pool.save!(validate: false)
 
       assert_nil(Pool.cover_posts([@pool], @user)[@pool])
     end

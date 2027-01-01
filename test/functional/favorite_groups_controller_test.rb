@@ -325,7 +325,7 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
       should "show an error for a nonexistent post" do
         put_auth favorite_group_path(@favgroup, format: "js"), @user, params: { favorite_group: { post_ids_string: "0" }}
 
-        assert_js_notice(:error, "Cannot add invalid post(s) to favgroup: 0")
+        assert_js_notice(:error, "Can't add posts that don't exist: 0")
         assert_equal([], @favgroup.reload.post_ids)
       end
 

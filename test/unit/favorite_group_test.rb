@@ -205,5 +205,13 @@ class FavoriteGroupTest < ActiveSupport::TestCase
     subject { build(:favorite_group) }
 
     should_not allow_value(FavoriteGroup::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
+    should allow_value([]).for(:post_ids)
+    should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
+    should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
   end
 end

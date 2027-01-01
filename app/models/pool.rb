@@ -19,9 +19,8 @@ class Pool < ApplicationRecord
   validates :name, visible_string: true, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 170 }, if: -> { new_record? || name_changed? }
   validate :validate_name, if: -> { name.present? && name_changed? }
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, if: :description_changed?
-  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
+  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, array: { numericality: { only_integer: true, message: "must only contain post IDs" }}, existing_posts: true, if: :post_ids_changed?
   validates :category, inclusion: { in: %w[series collection] }
-  validate :validate_post_ids_are_integers, if: :post_ids_changed?
   # Not `on: :update`, because that would skip it in `save(context: :revert)`.
   validate :validate_no_posts_added_to_deleted_pool, if: -> { persisted? && post_ids_changed? }
   after_save :create_version, if: :saved_changes?
@@ -157,12 +156,6 @@ class Pool < ApplicationRecord
 
   def page_number(post_id)
     post_ids.find_index(post_id).to_i + 1
-  end
-
-  def validate_post_ids_are_integers
-    if !post_ids_before_type_cast.compact_blank.all? { |id| id.to_s.match?(/\A-?[0-9]+\z/) }
-      errors.add(:post_ids, "must be whole numbers")
-    end
   end
 
   def validate_no_posts_added_to_deleted_pool

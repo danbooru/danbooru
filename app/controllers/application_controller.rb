@@ -239,7 +239,7 @@ class ApplicationController < ActionController::Base
       when ->(e) { e.is_a?(ActiveRecord::StatementInvalid) && e.cause.is_a?(PG::InvalidRegularExpression) }
         render_error_page(422, exception, message: exception.cause.message.squish.delete_prefix("ERROR: ").upcase_first)
       when ActiveModel::RangeError
-        # Raised when a number doesn't fit in the database column, e.g. `pool[post_ids][]=99999999999999999999`.
+        # Raised when a number that wasn't caught by a validation doesn't fit in the database column.
         render_error_page(422, exception, message: "Number is out of range.")
       when RateLimiter::RateLimitError
         render_error_page(429, exception, message: "You're doing that too fast. Wait a minute and try again.")

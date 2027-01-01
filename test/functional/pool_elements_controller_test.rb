@@ -78,7 +78,8 @@ class PoolElementsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show an error when the pool is full" do
-        pool = as(@user) { create(:pool, post_ids: ((@post.id + 1)..(@post.id + Pool::MAX_POST_COUNT)).to_a) }
+        pool = build(:pool, post_ids: ((@post.id + 1)..(@post.id + Pool::MAX_POST_COUNT)).to_a)
+        as(@user) { pool.save!(validate: false) }
         post_auth pool_element_path(format: "js"), @user, params: { pool_name: pool.name, post_id: @post.id }
 
         assert_js_notice(:error, "Post ids can't have more than 25000 posts")

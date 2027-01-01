@@ -45,7 +45,7 @@ class FavoriteGroupOrderTest < ApplicationSystemTestCase
         fill_in "Posts", with: typed_order
         click_button "Update"
 
-        assert_notice("Cannot add invalid post(s) to favgroup: 0")
+        assert_notice("Can't add posts that don't exist: 0")
         assert_field "Posts", with: typed_order
         assert_equal(posts.map(&:id), favgroup.reload.post_ids)
       end

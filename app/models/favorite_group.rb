@@ -13,10 +13,9 @@ class FavoriteGroup < ApplicationRecord
   validates :name, visible_string: true, uniqueness: { case_sensitive: false, scope: :creator_id }, length: { maximum: 170 }, if: -> { new_record? || name_changed? }
   validate :validate_name, if: :name_changed?
   validate :creator_can_create_favorite_groups, on: :create
-  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
+  validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, array: { numericality: { only_integer: true, message: "must only contain post IDs" }}, existing_posts: true, if: :post_ids_changed?
   validates :is_public, inclusion: { in: [true, false] }, if: :is_public_changed?
-  validate :validate_post_ids_are_integers, if: :post_ids_changed?
-  validate :validate_posts
+  validate :validate_no_duplicate_posts
   validate :validate_can_enable_privacy
 
   array_attribute :post_ids, parse: /\d+/, cast: :to_i
@@ -71,21 +70,7 @@ class FavoriteGroup < ApplicationRecord
     end
   end
 
-  def validate_post_ids_are_integers
-    if !post_ids_before_type_cast.compact_blank.all? { |id| id.to_s.match?(/\A-?[0-9]+\z/) }
-      errors.add(:post_ids, "must be whole numbers")
-    end
-  end
-
-  def validate_posts
-    added_post_ids = post_ids - post_ids_was
-    existing_post_ids = Post.where(id: added_post_ids).pluck(:id)
-    nonexisting_post_ids = added_post_ids - existing_post_ids
-
-    if nonexisting_post_ids.present?
-      errors.add(:base, "Cannot add invalid post(s) to favgroup: #{nonexisting_post_ids.to_sentence}")
-    end
-
+  def validate_no_duplicate_posts
     duplicate_post_ids = post_ids.group_by(&:itself).transform_values(&:size).select { |_id, count| count > 1 }.keys
     if duplicate_post_ids.present?
       errors.add(:base, "Favgroup already contains post #{duplicate_post_ids.to_sentence}")

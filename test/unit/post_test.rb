@@ -1192,7 +1192,8 @@ class PostTest < ActiveSupport::TestCase
 
           should "not allow a pool to exceed its max post limit when adding via pool:id" do
             PoolVersion.stubs(:enabled?).returns(false)
-            @pool = create(:pool, post_ids: (1..Pool::MAX_POST_COUNT).map(&:-@))
+            @pool = build(:pool, post_ids: (1..Pool::MAX_POST_COUNT).map(&:-@))
+            @pool.save!(validate: false)
             @post = create(:post)
 
             @post.update(tag_string: "aaa pool:#{@pool.id}")

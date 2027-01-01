@@ -153,7 +153,7 @@ class WikiPageTest < ActiveSupport::TestCase
       should allow_value(["x" * 100]).for(:other_names)
 
       should_not allow_value(81.times.to_a.map(&:to_s)).for(:other_names)
-      should_not allow_value(["x" * 101]).for(:other_names)
+      should_not allow_value(["x" * 101]).for(:other_names).with_message("can't have names more than 100 characters long")
     end
 
     context "during title validation" do

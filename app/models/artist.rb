@@ -13,11 +13,10 @@ class Artist < ApplicationRecord
   array_attribute :other_names # XXX must come after `normalizes :other_names`
 
   validate :validate_artist_name
-  validate :validate_other_names, if: :other_names_changed?
   validate :validate_urls
   validates :name, tag_name: true, uniqueness: true, if: -> { new_record? || name_changed? }
   validates :group_name, length: { maximum: 80 }, if: :group_name_changed?
-  validates :other_names, length: { maximum: 50, too_long: "can't have more than 50 names" }, if: :other_names_changed?
+  validates :other_names, length: { maximum: 50, too_long: "can't have more than 50 names" }, array: { length: { maximum: 80, too_long: "can't have names more than 80 characters long" }}, if: :other_names_changed?
   validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
   after_validation :add_url_warnings
 
@@ -193,12 +192,6 @@ class Artist < ApplicationRecord
 
       if tag_alias.present?
         errors.add(:name, "'#{name}' is aliased to '#{tag_alias.consequent_name}'")
-      end
-    end
-
-    def validate_other_names
-      if other_names.any? { |name| name.length > 80 }
-        errors.add(:other_names, "can't have names more than 80 characters long")
       end
     end
 
