@@ -92,8 +92,9 @@ class FavoriteGroup < ApplicationRecord
     end
   end
 
+  # Only checked when privacy is turned on, so that users demoted from Gold keep their private favorite groups.
   def validate_can_enable_privacy
-    if is_public_change == [true, false] && !Pundit.policy!(creator, self).can_enable_privacy?
+    if is_public_changed?(to: false) && !policy(creator).can_enable_privacy?
       errors.add(:base, "Can't enable privacy without a Gold account")
     end
   end

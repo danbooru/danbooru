@@ -120,6 +120,14 @@ class UserTest < ActiveSupport::TestCase
         assert_not_promoted_to(1, @user, @mod)
       end
 
+      should "keep private favorites on when a Gold user is demoted" do
+        user = create(:gold_user, enable_private_favorites: true)
+        user.promote_to!(User::Levels::MEMBER, @mod)
+
+        assert_equal(User::Levels::MEMBER, user.reload.level)
+        assert_equal(true, user.enable_private_favorites)
+      end
+
       should "create a neutral feedback" do
         @user.promote_to!(User::Levels::GOLD, @mod)
         assert_equal("You have been promoted to a Gold level account from Member.", @user.feedback.last.body)

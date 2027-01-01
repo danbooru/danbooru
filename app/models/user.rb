@@ -270,8 +270,9 @@ class User < ApplicationRecord
       errors.add(:time_zone, :invalid, message: "must be a recognized time zone. Choose one from the list.") unless Time.find_zone(time_zone)
     end
 
+    # Only checked when the setting is turned on, so that users demoted from Gold keep their favorites private.
     def validate_enable_private_favorites
-      if enable_private_favorites_was == false && enable_private_favorites == true && !Pundit.policy!(self, self).can_enable_private_favorites?
+      if enable_private_favorites && !enable_private_favorites_was && !policy(self).can_enable_private_favorites?
         errors.add(:enable_private_favorites, "require a Gold account")
       end
     end

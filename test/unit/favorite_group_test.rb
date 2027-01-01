@@ -185,6 +185,14 @@ class FavoriteGroupTest < ActiveSupport::TestCase
       assert_equal(true, favgroup.update(is_public: false))
     end
 
+    should "keep favgroups private when the creator is demoted from Gold" do
+      favgroup = create(:private_favorite_group)
+      favgroup.creator.promote_to!(User::Levels::MEMBER, create(:moderator_user))
+
+      assert_equal(User::Levels::MEMBER, favgroup.creator.reload.level)
+      assert_equal(false, favgroup.reload.is_public)
+    end
+
     should "allow former Gold users to edit favgroups that are already private" do
       favgroup = create(:private_favorite_group)
       favgroup.creator.update!(level: User::Levels::MEMBER)
