@@ -3810,6 +3810,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
         assert_not(@post.reload.has_tag?("translated"))
       end
+
+      should "only change the tag for the option that was given" do
+        as(@user) { @post.update!(tag_string: "check_translation partially_translated translation_request") }
+
+        put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: "0" }}
+        assert_redirected_to @post
+        assert_equal("partially_translated translation_request", @post.reload.tag_string)
+      end
+
+      should "not update the post if the tags didn't change" do
+        as(@user) { @post.update!(tag_string: "translated") }
+
+        assert_no_changes -> { @post.reload.updated_at } do
+          put_auth mark_as_translated_post_path(@post), @user, params: { post: { check_translation: "0", partially_translated: "0" }}
+        end
+      end
     end
   end
 end
