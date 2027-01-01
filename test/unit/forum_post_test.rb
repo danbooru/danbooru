@@ -303,6 +303,27 @@ class ForumPostTest < ActiveSupport::TestCase
       should_not allow_value("a\r\n\r\n" * 1001).for(:body)
       should allow_value("a\r\n\r\n" * 1000).for(:body)
       should_not allow_value("[expand][code]#{"a\n" * 1000}[/code][/expand]").for(:body)
+      should_not allow_value("a\n" * 1001).for(:body).with_message("can't be more than 1000 lines long")
+
+      should allow_value("[bur:1]\n[ta:2]\n[ti:3]").for(:body)
+      should_not allow_value("[bur:1]\n[ta:2]\n[ti:3]\n[bur:4]").for(:body).with_message("can't include more than 3 [bur], [ta], or [ti] embeds")
+
+      should allow_value((1..ForumPost::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:body)
+      should_not allow_value("#{(1..ForumPost::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").for(:body).with_message("can't include more than #{ForumPost::MAX_LINKS} links")
+      should_not allow_value("https://www.example.com/#{"a" * 3000}").for(:body).with_message("can't include links longer than 2048 bytes")
+
+      should allow_value((1..ForumPost::MAX_FORUM_LINKS).map { "forum ##{it}" }.join(" ")).for(:body)
+      should allow_value("#{(1..ForumPost::MAX_FORUM_LINKS).map { "forum ##{it}" }.join(" ")} [[touhou]] [[kantai_collection]]").for(:body)
+      should_not allow_value("#{(1..ForumPost::MAX_FORUM_LINKS).map { "forum ##{it}" }.join(" ")} topic #1").for(:body).with_message("can't include more than #{ForumPost::MAX_FORUM_LINKS} links to forum posts or topics")
+
+      should allow_value("!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5").for(:body)
+      should_not allow_value("!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5\n!asset #6").for(:body).with_message("can't include more than 5 images")
+
+      should allow_value(":smile:\n\n" * 5).for(:body)
+      should_not allow_value(":smile:\n\n" * 6).for(:body).with_message("can't include more than 5 stickers")
+
+      should allow_value("hi #{":smile: " * 100}").for(:body)
+      should_not allow_value("hi #{":smile: " * 101}").for(:body).with_message("can't include more than 100 emojis")
 
       should "not allow removing the BUR from a BUR's forum post" do
         bur = create(:bulk_update_request)
@@ -350,20 +371,6 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_equal(true, forum_post.valid?)
       end
 
-      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
-        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
-        assert_equal(true, build(:forum_post, body: valid_body).valid?)
-
-        invalid_post = build(:forum_post, body: "#{valid_body}\n[bur:4]").tap(&:validate)
-        assert_includes(invalid_post.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
-      end
-
-      should "not allow posts with more than 1000 lines" do
-        forum_post = build(:forum_post, body: "a\n" * 1001).tap(&:validate)
-
-        assert_includes(forum_post.errors[:body], "can't be more than 1000 lines long")
-      end
-
       should "not apply the line limits to the system user" do
         forum_post = create(:forum_post, creator: User.system, body: "a\n" * 1001)
         assert_equal(true, forum_post.persisted?)
@@ -384,19 +391,6 @@ class ForumPostTest < ActiveSupport::TestCase
         assert_includes(forum_post.errors[:body], "can't be more than 1000 lines long")
       end
 
-      should "not allow more than #{ForumPost::MAX_LINKS} links" do
-        valid_body = (1..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-        assert_equal(true, build(:forum_post, body: valid_body).valid?)
-
-        invalid_post = build(:forum_post, body: "#{valid_body} topic #1").tap(&:validate)
-        assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_LINKS} links")
-      end
-
-      should "not allow links longer than 2048 bytes" do
-        forum_post = build(:forum_post, body: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
-        assert_equal(["can't include links longer than 2048 bytes"], forum_post.errors[:body])
-      end
-
       should "only allow editing posts that already have more than #{ForumPost::MAX_LINKS} links if no links are added" do
         links = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
         forum_post = create(:forum_post, body: "hello")
@@ -412,14 +406,6 @@ class ForumPostTest < ActiveSupport::TestCase
         body = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ") + ("a" * ForumPost::MAX_BODY_LENGTH)
         forum_post = build(:forum_post, body: body).tap(&:validate)
         assert_equal(["is too long (maximum is 200000 characters)"], forum_post.errors[:body])
-      end
-
-      should "not allow more than #{ForumPost::MAX_FORUM_LINKS} forum post and topic links" do
-        valid_body = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
-        assert_equal(true, build(:forum_post, body: valid_body).valid?)
-
-        invalid_post = build(:forum_post, body: "#{valid_body} topic #1").tap(&:validate)
-        assert_includes(invalid_post.errors[:body], "can't include more than #{ForumPost::MAX_FORUM_LINKS} links to forum posts or topics")
       end
 
       context "for an existing post with more than #{ForumPost::MAX_FORUM_LINKS} forum links" do
@@ -442,32 +428,6 @@ class ForumPostTest < ActiveSupport::TestCase
           assert_equal(false, @forum_post.update(body: "#{@forum_links.join(" ")} topic #1"))
           assert_includes(@forum_post.errors[:body], "can't include more than #{ForumPost::MAX_FORUM_LINKS} links to forum posts or topics")
         end
-      end
-
-      should "not count wiki links toward the forum link limit" do
-        forum_links = (1..ForumPost::MAX_FORUM_LINKS).map { |i| "forum ##{i}" }.join(" ")
-        assert_equal(true, build(:forum_post, body: "#{forum_links} [[touhou]] [[kantai_collection]]").valid?)
-      end
-
-      should "not allow more than 5 images" do
-        assert_equal(true, build(:forum_post, body: "!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5").valid?)
-
-        forum_post = build(:forum_post, body: "!post #1\n!post #2\n!post #3\n!asset #4\n!asset #5\n!asset #6").tap(&:validate)
-        assert_equal(["can't include more than 5 images"], forum_post.errors[:body])
-      end
-
-      should "not allow more than 5 stickers" do
-        assert_equal(true, build(:forum_post, body: ":smile:\n\n" * 5).valid?)
-
-        forum_post = build(:forum_post, body: ":smile:\n\n" * 6).tap(&:validate)
-        assert_equal(["can't include more than 5 stickers"], forum_post.errors[:body])
-      end
-
-      should "not allow more than 100 emoji" do
-        assert_equal(true, build(:forum_post, body: "hi #{":smile: " * 100}").valid?)
-
-        forum_post = build(:forum_post, body: "hi #{":smile: " * 101}").tap(&:validate)
-        assert_equal(["can't include more than 100 emojis"], forum_post.errors[:body])
       end
 
       should "not allow videos larger than 1 MB" do

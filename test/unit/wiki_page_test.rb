@@ -125,27 +125,13 @@ class WikiPageTest < ActiveSupport::TestCase
 
         should validate_length_of(:body).is_at_most(80_000)
 
-        should "not allow more than #{WikiPage::MAX_LINKS} links" do
-          valid_body = (1..WikiPage::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-          assert_equal(true, build(:wiki_page, body: valid_body).valid?)
+        should allow_value((1..WikiPage::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:body)
+        should_not allow_value("#{(1..WikiPage::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").for(:body).with_message("can't include more than #{WikiPage::MAX_LINKS} links")
 
-          invalid_wiki_page = build(:wiki_page, body: "#{valid_body} topic #1").tap(&:validate)
-          assert_equal(["can't include more than #{WikiPage::MAX_LINKS} links"], invalid_wiki_page.errors[:body])
-        end
-
-        should "not allow links longer than 2048 bytes" do
-          url = "https://www.example.com/".ljust(2048, "a")
-          assert_equal(true, build(:wiki_page, body: url).valid?)
-
-          wiki_page = build(:wiki_page, body: "#{url}a").tap(&:validate)
-          assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
-
-          wiki_page = build(:wiki_page, body: "https://www.example.com/#{"あ" * 700}").tap(&:validate)
-          assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
-
-          wiki_page = build(:wiki_page, body: "[[#{"a" * 3000}]]").tap(&:validate)
-          assert_equal(["can't include links longer than 2048 bytes"], wiki_page.errors[:body])
-        end
+        should allow_value("https://www.example.com/".ljust(2048, "a")).for(:body)
+        should_not allow_value("https://www.example.com/".ljust(2049, "a")).for(:body).with_message("can't include links longer than 2048 bytes")
+        should_not allow_value("https://www.example.com/#{"あ" * 700}").for(:body).with_message("can't include links longer than 2048 bytes")
+        should_not allow_value("[[#{"a" * 3000}]]").for(:body).with_message("can't include links longer than 2048 bytes")
 
         should "allow editing pages that already have a link that is too long" do
           url = "https://www.example.com/#{"a" * 3000}"

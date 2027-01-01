@@ -14,16 +14,43 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
     context "during validation" do
       subject { build(:bulk_update_request) }
 
-      should_not allow_value(nil).for(:script).with_message("can't be blank")
-
       should define_enum_for(:status).backed_by_column_of_type(:string).with_default(:pending)
-      should_not allow_value("a" * 20_001).for(:script)
-    end
 
-    context "during validation of an existing request" do
-      subject { create(:bulk_update_request) }
+      context "of the title" do
+        should allow_value("test").for(:title)
+        should_not allow_value("").for(:title)
+        should_not allow_value(" ").for(:title)
+        should_not allow_value("x" * 201).for(:title)
+      end
 
-      should_not allow_value(nil).for(:script).with_message("can't be blank")
+      context "of the reason" do
+        should allow_value("test").for(:reason)
+        should allow_value("nuke fumimi").for(:reason)
+        should_not allow_value("").for(:reason)
+        should_not allow_value(" ").for(:reason)
+        should_not allow_value("x" * 20_001).for(:reason)
+
+        should allow_value((["!post #1"] * 5).join("\n")).for(:reason)
+        should_not allow_value((["!post #1"] * 10).join("\n")).for(:reason)
+
+        should allow_value("[bur:1]\n[ta:2]").for(:reason)
+        should_not allow_value("[bur:1]\n[ta:2]\n[ti:3]").for(:reason).with_message("can't include more than 2 [bur], [ta], or [ti] embeds")
+
+        should_not allow_value((0..ForumPost::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:reason).with_message("can't include more than #{ForumPost::MAX_LINKS} links")
+        should_not allow_value("https://www.example.com/#{"a" * 3000}").for(:reason).with_message("can't include links longer than 2048 bytes")
+      end
+
+      context "of the script" do
+        should_not allow_value(nil).for(:script).with_message("can't be blank")
+        should_not allow_value("").for(:script)
+        should_not allow_value("x" * 20_001).for(:script)
+      end
+
+      context "of an existing request" do
+        subject { create(:bulk_update_request) }
+
+        should_not allow_value(nil).for(:script).with_message("can't be blank")
+      end
     end
 
     should "not allow unknown statuses" do
@@ -487,30 +514,6 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
       assert_equal(user, bur.forum_post.updater)
     end
 
-    should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} tag request embeds in the reason" do
-      bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]", script: "create alias aaa -> bbb")
-      assert_equal(true, bur.save)
-
-      invalid_bur = build(:bulk_update_request, reason: "[bur:1]\n[ta:2]\n[ti:3]", script: "create alias ccc -> ddd")
-      assert_equal(false, invalid_bur.save)
-      assert_includes(invalid_bur.errors[:reason], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS - 1} [bur], [ta], or [ti] embeds")
-    end
-
-    should "not allow more than #{ForumPost::MAX_LINKS} links in the reason" do
-      reason = (0..ForumPost::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-      bur = build(:bulk_update_request, reason: reason, script: "create alias aaa -> bbb")
-
-      assert_equal(false, bur.save)
-      assert_equal(["can't include more than #{ForumPost::MAX_LINKS} links"], bur.errors[:reason])
-    end
-
-    should "not allow links longer than 2048 bytes in the reason" do
-      bur = build(:bulk_update_request, reason: "https://www.example.com/#{"a" * 3000}", script: "create alias aaa -> bbb")
-
-      assert_equal(false, bur.save)
-      assert_equal(["can't include links longer than 2048 bytes"], bur.errors[:reason])
-    end
-
     context "with an associated forum topic" do
       setup do
         @topic = create(:forum_topic, title: "[bulk] hoge", creator: @admin)
@@ -604,26 +607,6 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
 
         assert_equal(["Reason can't mention more than 10 users"], bur.errors.full_messages)
       end
-    end
-
-    context "when validating a new bulk update request" do
-      subject { build(:bulk_update_request) }
-
-      should allow_value("test").for(:title)
-      should_not allow_value("").for(:title)
-      should_not allow_value(" ").for(:title)
-      should_not allow_value("x" * 201).for(:title)
-
-      should allow_value("test").for(:reason)
-      should allow_value((["!post #1"] * 5).join("\n")).for(:reason)
-      should_not allow_value("").for(:reason)
-      should_not allow_value(" ").for(:reason)
-      should_not allow_value("x" * 20_001).for(:reason)
-      should_not allow_value((["!post #1"] * 10).join("\n")).for(:reason)
-
-      should allow_value("nuke fumimi").for(:reason)
-      should_not allow_value("").for(:script)
-      should_not allow_value("x" * 20_001).for(:script)
     end
 
     context "when searching" do

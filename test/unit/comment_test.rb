@@ -397,18 +397,24 @@ class CommentTest < ActiveSupport::TestCase
       should_not allow_value((["!post #1"] * 10).join("\n")).for(:body)
       should allow_value("a\n" * 1000).for(:body)
       should_not allow_value("[expand]#{"a\n" * 1000}[/expand]").for(:body)
+      should_not allow_value("a\n" * 1001).for(:body).with_message("can't be more than 1000 lines long")
+
+      should allow_value("[bur:1]\n[ta:2]\n[ti:3]").for(:body)
+      should_not allow_value("[bur:1]\n[ta:2]\n[ti:3]\n[bur:4]").for(:body).with_message("can't include more than 3 [bur], [ta], or [ti] embeds")
+
+      should allow_value((1..Comment::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:body)
+      should_not allow_value("#{(1..Comment::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").for(:body).with_message("can't include more than #{Comment::MAX_LINKS} links")
+      should_not allow_value("https://www.example.com/#{"a" * 3000}").for(:body).with_message("can't include links longer than 2048 bytes")
+
+      should allow_value("!post #1").for(:body)
+      should_not allow_value("!post #1\n!asset #2").for(:body).with_message("can't include more than 1 image")
+
+      should allow_value(":smile:\n\n" * 5).for(:body)
+      should_not allow_value(":smile:\n\n" * 6).for(:body).with_message("can't include more than 5 stickers")
 
       should_not allow_values(nil, "no").for(:is_deleted).with_message("must be true or false")
       should_not allow_values(nil, "no").for(:is_sticky).with_message("must be true or false")
       should_not allow_values(nil, "no").for(:do_not_bump_post).with_message("must be true or false")
-
-      should "not allow more than #{DText::MAX_TAG_REQUEST_EMBEDS} tag request embeds" do
-        valid_body = "[bur:1]\n[ta:2]\n[ti:3]"
-        assert_equal(true, build(:comment, body: valid_body).valid?)
-
-        invalid_comment = build(:comment, body: "#{valid_body}\n[bur:4]").tap(&:validate)
-        assert_includes(invalid_comment.errors[:body], "can't include more than #{DText::MAX_TAG_REQUEST_EMBEDS} [bur], [ta], or [ti] embeds")
-      end
 
       should "allow deleting old comments that are over the embed and line limits" do
         comment = create(:comment)
@@ -416,12 +422,6 @@ class CommentTest < ActiveSupport::TestCase
         comment.reload
 
         assert_equal(true, comment.update(is_deleted: true, updater: create(:moderator_user)))
-      end
-
-      should "not allow comments with more than 1000 lines" do
-        comment = build(:comment, body: "a\n" * 1001).tap(&:validate)
-
-        assert_includes(comment.errors[:body], "can't be more than 1000 lines long")
       end
 
       should "not apply the line limits to the system user" do
@@ -439,36 +439,9 @@ class CommentTest < ActiveSupport::TestCase
         assert_includes(comment.errors[:body], "can't be more than 1000 lines long")
       end
 
-      should "not allow more than #{Comment::MAX_LINKS} links" do
-        valid_body = (1..Comment::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-        assert_equal(true, build(:comment, body: valid_body).valid?)
-
-        invalid_comment = build(:comment, body: "#{valid_body} topic #1").tap(&:validate)
-        assert_includes(invalid_comment.errors[:body], "can't include more than #{Comment::MAX_LINKS} links")
-      end
-
-      should "not allow links longer than 2048 bytes" do
-        comment = build(:comment, body: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
-        assert_equal(["can't include links longer than 2048 bytes"], comment.errors[:body])
-      end
-
       should "not check the number of links when the body is too long" do
         comment = build(:comment, body: (1..6_000).map { |i| "[[tag_#{i}]]" }.join(" ")).tap(&:validate)
         assert_equal(["is too long (maximum is 15000 characters)"], comment.errors[:body])
-      end
-
-      should "not allow more than one image" do
-        assert_equal(true, build(:comment, body: "!post #1").valid?)
-
-        comment = build(:comment, body: "!post #1\n!asset #2").tap(&:validate)
-        assert_equal(["can't include more than 1 image"], comment.errors[:body])
-      end
-
-      should "not allow more than 5 stickers" do
-        assert_equal(true, build(:comment, body: ":smile:\n\n" * 5).valid?)
-
-        comment = build(:comment, body: ":smile:\n\n" * 6).tap(&:validate)
-        assert_equal(["can't include more than 5 stickers"], comment.errors[:body])
       end
 
       should "not allow NSFW media embeds" do

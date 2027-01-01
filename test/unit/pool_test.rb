@@ -268,82 +268,77 @@ class PoolTest < ActiveSupport::TestCase
       assert_equal([@p2.id, @p1.id], @pool.post_ids)
     end
 
-    context "when validating names" do
-      should normalize_attribute(:name).from("  A  B  ").to("A_B")
-      should normalize_attribute(:name).from("__A__B__").to("A_B")
-      should normalize_attribute(:name).from(" _A\t\r\n\u3000_\nB_ ").to("A_B")
-      should normalize_attribute(:name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfc))
+    context "during validation" do
+      subject { build(:pool) }
 
-      should_not allow_value("foo,bar").for(:name)
-      should_not allow_value("foo*bar").for(:name)
-      should_not allow_value("123").for(:name)
-      should_not allow_value("any").for(:name)
-      should_not allow_value("none").for(:name)
-      should_not allow_value("series").for(:name)
-      should_not allow_value("collection").for(:name)
-      should_not allow_value("___").for(:name)
-      should_not allow_value("   ").for(:name)
-      should_not allow_value("\u200B").for(:name)
-      should_not allow_value("").for(:name)
-      should_not allow_value("x").for(:name)
-      should_not allow_value("xx").for(:name)
-      should_not allow_value("x" * 171).for(:name)
-      should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
-    end
+      context "of the name" do
+        should normalize_attribute(:name).from("  A  B  ").to("A_B")
+        should normalize_attribute(:name).from("__A__B__").to("A_B")
+        should normalize_attribute(:name).from(" _A\t\r\n\u3000_\nB_ ").to("A_B")
+        should normalize_attribute(:name).from("pokémon".unicode_normalize(:nfd)).to("pokémon".unicode_normalize(:nfc))
 
-    context "when validating the name of an existing pool" do
-      subject { create(:pool) }
-
-      should_not allow_value(nil).for(:name).with_message("can't be blank")
-    end
-
-    context "when validating post_ids" do
-      should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
-      should allow_value([]).for(:post_ids)
-      should_not allow_value([0]).for(:post_ids).with_message("Can't add posts that don't exist: 0", against: :base)
-      should_not allow_value([-1, 2**40]).for(:post_ids).with_message("Can't add posts that don't exist: -1 and 1099511627776", against: :base)
-      should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
-      should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
-
-      should "not list every missing post when adding many posts that don't exist" do
-        @pool.post_ids = (-12..-1).to_a
-
-        assert_equal(false, @pool.valid?)
-        assert_equal(["Can't add posts that don't exist: -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, and 2 more"], @pool.errors[:base])
+        should_not allow_value("foo,bar").for(:name)
+        should_not allow_value("foo*bar").for(:name)
+        should_not allow_value("123").for(:name)
+        should_not allow_value("any").for(:name)
+        should_not allow_value("none").for(:name)
+        should_not allow_value("series").for(:name)
+        should_not allow_value("collection").for(:name)
+        should_not allow_value("___").for(:name)
+        should_not allow_value("   ").for(:name)
+        should_not allow_value("\u200B").for(:name)
+        should_not allow_value("").for(:name)
+        should_not allow_value("x").for(:name)
+        should_not allow_value("xx").for(:name)
+        should_not allow_value("x" * 171).for(:name)
+        should_not allow_value("foo\u0001bar").for(:name).with_message("cannot contain non-printable characters")
       end
 
-      should "still allow edits when the pool already contains a missing post" do
-        @pool.update!(post_ids: [@p1.id])
-        @p1.destroy!
+      context "of an existing pool's name" do
+        subject { create(:pool) }
 
-        assert_equal(true, @pool.update(post_ids: [@p1.id, @p2.id]))
-        assert_equal([@p1.id, @p2.id], @pool.reload.post_ids)
-      end
-    end
-
-    context "when validating the category" do
-      should validate_inclusion_of(:category).in_array(%w[series collection])
-    end
-
-    context "when validating the description" do
-      should validate_length_of(:description).is_at_most(20_000)
-
-      should "not allow more than #{Pool::MAX_LINKS} links" do
-        valid_description = (1..Pool::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
-        assert_equal(true, build(:pool, description: valid_description).valid?)
-
-        invalid_pool = build(:pool, description: "#{valid_description} topic #1").tap(&:validate)
-        assert_equal(["can't include more than #{Pool::MAX_LINKS} links"], invalid_pool.errors[:description])
+        should_not allow_value(nil).for(:name).with_message("can't be blank")
       end
 
-      should "not allow links longer than 2048 bytes" do
-        pool = build(:pool, description: "https://www.example.com/#{"a" * 3000}").tap(&:validate)
-        assert_equal(["can't include links longer than 2048 bytes"], pool.errors[:description])
+      context "of the post_ids" do
+        should_not allow_value(Pool::MAX_POST_COUNT.succ.times.to_a).for(:post_ids)
+        should allow_value([]).for(:post_ids)
+        should_not allow_value([0]).for(:post_ids).with_message("Can't add posts that don't exist: 0", against: :base)
+        should_not allow_value([-1, 2**40]).for(:post_ids).with_message("Can't add posts that don't exist: -1 and 1099511627776", against: :base)
+        should_not allow_value(["1abc"]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value(["10.0"]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value([10.5]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value([""]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value([nil]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value([true]).for(:post_ids).with_message("must only contain post IDs")
+        should_not allow_value([[1]]).for(:post_ids).with_message("must only contain post IDs")
+
+        should "not list every missing post when adding many posts that don't exist" do
+          @pool.post_ids = (-12..-1).to_a
+
+          assert_equal(false, @pool.valid?)
+          assert_equal(["Can't add posts that don't exist: -12, -11, -10, -9, -8, -7, -6, -5, -4, -3, and 2 more"], @pool.errors[:base])
+        end
+
+        should "still allow edits when the pool already contains a missing post" do
+          @pool.update!(post_ids: [@p1.id])
+          @p1.destroy!
+
+          assert_equal(true, @pool.update(post_ids: [@p1.id, @p2.id]))
+          assert_equal([@p1.id, @p2.id], @pool.reload.post_ids)
+        end
+      end
+
+      context "of the category" do
+        should validate_inclusion_of(:category).in_array(%w[series collection])
+      end
+
+      context "of the description" do
+        should validate_length_of(:description).is_at_most(20_000)
+
+        should allow_value((1..Pool::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")).for(:description)
+        should_not allow_value("#{(1..Pool::MAX_LINKS).map { "[[tag_#{it}]]" }.join(" ")} topic #1").for(:description).with_message("can't include more than #{Pool::MAX_LINKS} links")
+        should_not allow_value("https://www.example.com/#{"a" * 3000}").for(:description).with_message("can't include links longer than 2048 bytes")
       end
     end
 
