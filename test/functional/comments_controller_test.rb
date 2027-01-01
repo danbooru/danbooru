@@ -19,6 +19,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get comments_path, params: { search: { is_edited: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_edited must be true or false", response.parsed_body["message"])
+      end
+
       should "return 400 for a post_id param that isn't a string or integer for .js" do
         get comments_path(post_id: [@post.id]), xhr: true
         assert_response 400
@@ -712,6 +718,14 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#comment_#{comment.id}"
         assert_select "#comment_#{comment.id} .edit-notice", count: 0
       end
+
+      should "not allow is_deleted or is_sticky to be null" do
+        put_auth comment_path(@comment.id), @mod, params: { comment: { is_deleted: nil }}, as: :json
+        assert_response 422
+
+        put_auth comment_path(@comment.id), @mod, params: { comment: { is_sticky: nil }}, as: :json
+        assert_response 422
+      end
     end
 
     context "new action" do
@@ -780,6 +794,12 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a blank do_not_bump_post" do
+        post_auth comments_path, @user, params: { comment: { post_id: @post.id, body: "abc", do_not_bump_post: "" }}, as: :json
+
+        assert_response 422
+      end
+
       should "return an error for a missing body" do
         assert_no_difference("Comment.count") do
           post_auth comments_path, @user, params: { comment: { post_id: @post.id }}, as: :json

@@ -46,15 +46,17 @@ class UploadMediaAsset < ApplicationRecord
   end
 
   def self.exif_matches(string)
-    merge(MediaAsset.exif_matches(string))
+    joins(media_asset: :media_metadata).where(MediaAsset.exif_matches(string).where_clause.ast)
   end
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    if params[:is_posted].to_s.truthy?
+    is_posted = parse_search_params!(params, is_posted: :boolean)[:is_posted]
+
+    if is_posted == true
       q = q.where.associated(:post)
-    elsif params[:is_posted].to_s.falsy?
+    elsif is_posted == false
       q = q.where.missing(:post)
     end
 

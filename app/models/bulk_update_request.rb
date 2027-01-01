@@ -57,10 +57,11 @@ class BulkUpdateRequest < ApplicationRecord
         q = q.where(status: statuses)
       end
 
-      if params[:can_approve].present? && statuses.present? && statuses.exclude?("pending")
+      can_approve = parse_search_params!(params, can_approve: :boolean)[:can_approve]
+
+      if !can_approve.nil? && statuses.present? && statuses.exclude?("pending")
         q = q.none
-      elsif params[:can_approve].present?
-        can_approve = params[:can_approve].to_s.truthy?
+      elsif !can_approve.nil?
         tags = Tag.where(name: q.pending.select(Arel.sql("unnest(tags)"))).to_a
 
         ids = q.pending.includes(:forum_topic, forum_post: :topic).select { |bur| Pundit.policy!(current_user, bur).approve?(tags:) == can_approve }.map(&:id)

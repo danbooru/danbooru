@@ -149,6 +149,12 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         @ban2 = create(:ban, user: build(:builder_user), reason: "blah", banner: @mod, duration: 100.years)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get bans_path, params: { search: { expired: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("expired must be true or false", response.parsed_body["message"])
+      end
+
       should "list the bans" do
         get bans_path
 
@@ -183,6 +189,8 @@ class BansControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search(expired: "false").with { @ban2 }
       should respond_to_search(duration: "<1w").with { @ban1 }
       should respond_to_search(duration_lt: "1w").with { @ban1 }
+      should respond_to_search(duration_gt: "999999999999y").with { [] }
+      should respond_to_search(duration: "<999999999999y").with { [@ban2, @ban1] }
 
       should "return 422 for an invalid duration" do
         get bans_path(format: :json, search: { duration_eq: "x" })

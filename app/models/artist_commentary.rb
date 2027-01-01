@@ -43,27 +43,27 @@ class ArtistCommentary < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, text_matches: :string)
+      parsed = parse_search_params!(params, text_matches: :string, original_present: :boolean, translated_present: :boolean, is_deleted: :boolean)
 
       if parsed[:text_matches]
         q = q.text_matches(parsed[:text_matches])
       end
 
-      if params[:original_present].to_s.truthy?
+      if parsed[:original_present] == true
         q = q.where("(original_title != '') or (original_description != '')")
-      elsif params[:original_present].to_s.falsy?
+      elsif parsed[:original_present] == false
         q = q.where("(original_title = '') and (original_description = '')")
       end
 
-      if params[:translated_present].to_s.truthy?
+      if parsed[:translated_present] == true
         q = q.where("(translated_title != '') or (translated_description != '')")
-      elsif params[:translated_present].to_s.falsy?
+      elsif parsed[:translated_present] == false
         q = q.where("(translated_title = '') and (translated_description = '')")
       end
 
-      if params[:is_deleted].to_s.truthy?
+      if parsed[:is_deleted] == true
         q = q.deleted
-      elsif params[:is_deleted].to_s.falsy?
+      elsif parsed[:is_deleted] == false
         q = q.undeleted
       end
 

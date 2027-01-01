@@ -297,6 +297,18 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         create(:tag_alias, forum_topic: @other_topic)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get forum_topics_path, params: { search: { is_private: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_private must be true or false", response.parsed_body["message"])
+
+        get forum_topics_path, params: { search: { is_read: "abc" }}, as: :json
+        assert_response 422
+
+        get forum_topics_path, params: { search: { is_ignored: "abc" }}, as: :json
+        assert_response 422
+      end
+
       should "list public forum topics for members" do
         get forum_topics_path
 
@@ -879,6 +891,14 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_sticky or is_locked to be null" do
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { is_sticky: nil }}, as: :json
+        assert_response 422
+
+        put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { is_locked: nil }}, as: :json
+        assert_response 422
+      end
+
       should "return 422 for an invalid min_level" do
         put_auth forum_topic_path(@forum_topic), @mod, params: { forum_topic: { min_level: "foo" }}, as: :json
 

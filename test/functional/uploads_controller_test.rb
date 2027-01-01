@@ -62,6 +62,12 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get_auth uploads_path, @user, params: { search: { is_posted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_posted must be true or false", response.parsed_body["message"])
+      end
+
       should "return 422 for an any_source_matches param that isn't a string" do
         get_auth uploads_path, @user, params: { search: { any_source_matches: ["a", "b"] }}, as: :json
         assert_response 422
@@ -78,6 +84,18 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
 
         get_auth uploads_path, @user, params: { search: { ai_tags_match: "solo", min_score: { a: "1" }}}, as: :json
         assert_response 422
+      end
+
+      should "allow combining exif: searches in ai_tags_match" do
+        upload = create(:completed_file_upload, uploader: @user)
+        search = "exif:File:FileType=JPEG or exif:File:FileType=PNG"
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: search }}, as: :json
+        assert_response :success
+        assert_equal([upload.id], response.parsed_body.pluck("id"))
+
+        get_auth uploads_path, @user, params: { search: { ai_tags_match: "exif:File:FileType exif:File:FileType=JPEG" }}, as: :json
+        assert_response :success
+        assert_equal([upload.id], response.parsed_body.pluck("id"))
       end
 
       should "not show other people's uploads to anonymous users" do

@@ -227,6 +227,12 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
         assert_equal(false, @ip_ban.reload.is_deleted?)
       end
 
+      should "not allow is_deleted to be blank" do
+        put_auth ip_ban_path(@ip_ban), @admin, params: { ip_ban: { is_deleted: "" }}, as: :json, reauthenticate: true
+
+        assert_response 422
+      end
+
       should "mark an ip ban as deleted" do
         put_auth ip_ban_path(@ip_ban), @admin, params: { ip_ban: { is_deleted: true }}, reauthenticate: true
         assert_redirected_to ip_bans_path

@@ -14,6 +14,8 @@ class FavoriteGroup < ApplicationRecord
   validate :validate_name, if: :name_changed?
   validate :creator_can_create_favorite_groups, on: :create
   validates :post_ids, length: { maximum: MAX_POST_COUNT, too_long: "can't have more than #{MAX_POST_COUNT} posts" }, if: :post_ids_changed?
+  validates :is_public, inclusion: { in: [true, false] }, if: :is_public_changed?
+  validate :validate_post_ids_are_integers, if: :post_ids_changed?
   validate :validate_posts
   validate :validate_can_enable_privacy
 
@@ -66,6 +68,12 @@ class FavoriteGroup < ApplicationRecord
         error += " Upgrade your account to create more."
       end
       errors.add(:base, error)
+    end
+  end
+
+  def validate_post_ids_are_integers
+    if !post_ids_before_type_cast.compact_blank.all? { |id| id.to_s.match?(/\A-?[0-9]+\z/) }
+      errors.add(:post_ids, "must be whole numbers")
     end
   end
 

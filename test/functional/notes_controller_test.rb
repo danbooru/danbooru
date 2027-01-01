@@ -212,6 +212,18 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a position or post ID that isn't a whole number" do
+        post = create(:post)
+
+        assert_no_difference("Note.count") do
+          post_auth notes_path, @user, params: { note: { x: "1e3", y: 0, width: 10, height: 10, body: "abc", post_id: post.id }}, as: :json
+          assert_response 422
+
+          post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, body: "abc", post_id: "#{post.id}abc" }}, as: :json
+          assert_response 422
+        end
+      end
+
       should "return an error for a missing body" do
         assert_no_difference("Note.count") do
           post_auth notes_path, @user, params: { note: { x: 0, y: 0, width: 10, height: 10, post_id: create(:post).id }}, as: :json

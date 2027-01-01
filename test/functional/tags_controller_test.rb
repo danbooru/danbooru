@@ -21,6 +21,15 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "index action" do
+      should "return 422 for true/false params that aren't true or false" do
+        get tags_path, params: { search: { is_empty: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_empty must be true or false", response.parsed_body["message"])
+
+        get tags_path, params: { search: { hide_empty: "abc" }}, as: :json
+        assert_response 422
+      end
+
       should "list the tags" do
         get tags_path
 
@@ -429,6 +438,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     context "update action" do
       setup do
         @mod = create(:moderator_user)
+      end
+
+      should "not allow is_deprecated to be null" do
+        @tag = create(:tag, name: "foo", post_count: 0)
+        create(:wiki_page, title: "foo")
+        put_auth tag_path(@tag), create(:admin_user), params: { tag: { is_deprecated: nil }}, as: :json
+
+        assert_response 422
       end
 
       should "find the tag by name" do

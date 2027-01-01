@@ -78,6 +78,13 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_deleted to be null" do
+        @news_update = create(:news_update, creator: @admin)
+        put_auth news_update_path(@news_update), @admin, params: { news_update: { is_deleted: nil }}, as: :json
+
+        assert_response 422
+      end
+
       should "keep a duration that isn't in the menu" do
         @news_update = build(:news_update, creator: @admin, updater: @admin, duration: 10.days)
         @news_update.save!(validate: false)

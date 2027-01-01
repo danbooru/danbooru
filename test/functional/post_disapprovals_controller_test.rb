@@ -133,6 +133,12 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         @unrelated_disapproval = create(:post_disapproval, message: "bad")
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get_auth post_disapprovals_path, create(:mod_user), params: { search: { has_message: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("has_message must be true or false", response.parsed_body["message"])
+      end
+
       should "list the disapprovals" do
         get post_disapprovals_path
 

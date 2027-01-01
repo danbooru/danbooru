@@ -186,6 +186,16 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a post ID that isn't a whole number" do
+        post = create(:post)
+
+        assert_no_difference("FavoriteGroup.count") do
+          post_auth favorite_groups_path, @user, params: { favorite_group: { name: "xyz", post_ids: ["#{post.id}abc"] }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "return an error for a missing name" do
         assert_no_difference("FavoriteGroup.count") do
           post_auth favorite_groups_path, @user, params: { favorite_group: { is_public: true }}, as: :json
@@ -285,6 +295,12 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_public to be blank" do
+        put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { is_public: "" }}, as: :json
+
+        assert_response 422
+      end
+
       should "update posts" do
         @posts = create_list(:post, 2)
         put_auth favorite_group_path(@favgroup), @user, params: { favorite_group: { name: "foo", post_ids: @posts.map(&:id).join(" ") }}

@@ -16,6 +16,9 @@ class Comment < ApplicationRecord
   has_many :mod_actions, as: :subject, dependent: :destroy
 
   validates :body, visible_string: true, length: { maximum: 15_000 }, if: -> { new_record? || body_changed? }
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
+  validates :is_sticky, inclusion: { in: [true, false] }, if: :is_sticky_changed?
+  validates :do_not_bump_post, inclusion: { in: [true, false] }, if: :do_not_bump_post_changed?
   validate :validate_body, if: -> { post.present? && body_changed? }
 
   before_save :handle_reports_on_deletion
@@ -51,9 +54,11 @@ class Comment < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:is_edited].to_s.truthy?
+      is_edited = parse_search_params!(params, is_edited: :boolean)[:is_edited]
+
+      if is_edited == true
         q = q.where("comments.updated_at - comments.created_at > ?", 5.minutes.iso8601)
-      elsif params[:is_edited].to_s.falsy?
+      elsif is_edited == false
         q = q.where("comments.updated_at - comments.created_at <= ?", 5.minutes.iso8601)
       end
 

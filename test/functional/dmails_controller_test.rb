@@ -282,6 +282,16 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a recipient ID that isn't a whole number" do
+        user = create(:user)
+
+        assert_no_difference("Dmail.count") do
+          post_auth dmails_path, @user, params: { dmail: { to_id: "#{user.id}abc", title: "test", body: "test" }}, as: :json
+        end
+
+        assert_response 422
+      end
+
       should "return an error for a missing title and body" do
         assert_no_difference("Dmail.count") do
           post_auth dmails_path, @user, params: { dmail: { to_id: create(:user).id }}, as: :json
@@ -361,6 +371,14 @@ class DmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "update action" do
+      should "not allow is_read or is_deleted to be null" do
+        put_auth dmail_path(@dmail), @user, params: { dmail: { is_read: nil }}, as: :json
+        assert_response 422
+
+        put_auth dmail_path(@dmail), @user, params: { dmail: { is_deleted: nil }}, as: :json
+        assert_response 422
+      end
+
       should "allow deletion if the dmail is owned by the current user" do
         put_auth dmail_path(@dmail), @user, params: { dmail: { is_deleted: true }}
 

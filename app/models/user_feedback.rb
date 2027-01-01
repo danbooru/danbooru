@@ -12,6 +12,7 @@ class UserFeedback < ApplicationRecord
 
   validates :body, visible_string: true, length: { maximum: 1500 }, if: -> { new_record? || body_changed? }
   validates :category, presence: true, inclusion: { in: %w[positive negative neutral] }
+  validates :is_deleted, inclusion: { in: [true, false] }, if: :is_deleted_changed?
   after_create :create_dmail, unless: :disable_dmail_notification
   after_update :create_mod_action
 
@@ -37,7 +38,9 @@ class UserFeedback < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      if params[:hide_bans].to_s.truthy?
+      hide_bans = parse_search_params!(params, hide_bans: :boolean)[:hide_bans]
+
+      if hide_bans == true
         q = q.not_ban
       end
 

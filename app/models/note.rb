@@ -17,6 +17,11 @@ class Note < ApplicationRecord
   validates :y, presence: true
   validates :width, presence: true
   validates :height, presence: true
+  validates :x, numericality: { only_integer: true, allow_nil: true }, if: :x_changed?
+  validates :y, numericality: { only_integer: true, allow_nil: true }, if: :y_changed?
+  validates :width, numericality: { only_integer: true, allow_nil: true }, if: :width_changed?
+  validates :height, numericality: { only_integer: true, allow_nil: true }, if: :height_changed?
+  validates :post_id, numericality: { only_integer: true, allow_nil: true }, if: :post_id_changed?
   validates :is_active, inclusion: { in: [true, false] }
   validate :validate_note_size, if: -> { new_record? || width_changed? || height_changed? }
   validates :body, visible_string: true, length: { maximum: 5000 }, if: -> { new_record? || body_changed? }

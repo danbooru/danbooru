@@ -48,8 +48,10 @@ class Ban < ApplicationRecord
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    q = q.expired if params[:expired].to_s.truthy?
-    q = q.unexpired if params[:expired].to_s.falsy?
+    expired = parse_search_params!(params, expired: :boolean)[:expired]
+
+    q = q.expired if expired == true
+    q = q.unexpired if expired == false
 
     case params[:order]
     when "expires_at_desc"

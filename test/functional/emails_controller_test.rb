@@ -11,6 +11,12 @@ class EmailsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#index" do
+      should "return 422 for true/false params that aren't true or false" do
+        get_auth emails_path, create(:superadmin_user), reauthenticate: true, params: { search: { is_restricted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_restricted must be true or false", response.parsed_body["message"])
+      end
+
       should "not let regular users see emails belonging to other users" do
         get_auth emails_path, @user, reauthenticate: true
         assert_response 403

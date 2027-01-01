@@ -25,15 +25,15 @@ class AITag < ApplicationRecord
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
 
-    parsed = parse_search_params!(params, tag_name: :string)
+    parsed = parse_search_params!(params, tag_name: :string, is_posted: :boolean)
 
     if parsed[:tag_name]
       q = q.named(parsed[:tag_name])
     end
 
-    if params[:is_posted].to_s.truthy?
+    if parsed[:is_posted] == true
       q = q.where.associated(:post)
-    elsif params[:is_posted].to_s.falsy?
+    elsif parsed[:is_posted] == false
       q = q.where.missing(:post)
     end
 

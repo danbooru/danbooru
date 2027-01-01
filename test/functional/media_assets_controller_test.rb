@@ -7,6 +7,12 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
         @media_asset = create(:media_asset)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get media_assets_path, params: { search: { is_posted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_posted must be true or false", response.parsed_body["message"])
+      end
+
       should "list the media assets" do
         get media_assets_path, as: :json
 

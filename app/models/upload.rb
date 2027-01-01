@@ -196,13 +196,13 @@ class Upload < ApplicationRecord
       q = q.ai_tags_match(params[:ai_tags_match], score_range: (min_score..), current_user: current_user)
     end
 
-    if params[:is_posted].to_s.truthy?
+    parsed = parse_search_params!(params, any_source_matches: :string, is_posted: :boolean)
+
+    if parsed[:is_posted] == true
       q = q.where.not(id: Upload.where.missing(:posts))
-    elsif params[:is_posted].to_s.falsy?
+    elsif parsed[:is_posted] == false
       q = q.where(id: Upload.where.missing(:posts))
     end
-
-    parsed = parse_search_params!(params, any_source_matches: :string)
 
     if parsed[:any_source_matches]
       q = q.any_source_matches(parsed[:any_source_matches])

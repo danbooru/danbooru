@@ -109,6 +109,12 @@ class UserUpgradesControllerTest < ActionDispatch::IntegrationTest
         @gift_upgrade = create(:gift_gold_upgrade)
       end
 
+      should "return 422 for true/false params that aren't true or false" do
+        get_auth user_upgrades_path, create(:user), params: { search: { is_gifted: "abc" }}, as: :json
+        assert_response 422
+        assert_equal("is_gifted must be true or false", response.parsed_body["message"])
+      end
+
       should "show the purchaser's upgrades to the purchaser" do
         get_auth user_upgrades_path, @gift_upgrade.purchaser
 
