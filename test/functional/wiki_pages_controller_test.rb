@@ -212,6 +212,14 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_pages_path(search: { tag: "foo" })
         assert_response 422
       end
+
+      should "redirect a quick search for a numeric title to the page with that title, not that ID" do
+        as(create(:user)) { create(:wiki_page, title: "2000") }
+
+        get wiki_pages_path(redirect: true, search: { title_normalize: "2000" })
+
+        assert_redirected_to wiki_page_path("~2000")
+      end
     end
 
     context "searching wiki pages" do
@@ -228,6 +236,20 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_pages_path(search: { order: "post_count", id: wiki_page.id, title: "aaa", other_names_match: "foo", title_or_body_matches: "aaa" }), as: :json
         assert_response :success
         assert_equal([wiki_page.id], response.parsed_body.pluck("id"))
+      end
+
+      should "combine the artist filter with the other names, deleted, and post_count order params" do
+        create(:artist, name: "bkub")
+        bkub = as(@user) { create(:wiki_page, title: "bkub") }
+        as(@user) { create(:wiki_page, title: "touhou") }
+
+        get wiki_pages_path(format: :json), params: { search: { artist: { name: "bkub" }, hide_deleted: "true", other_names_present: "false", order: "post_count" }}
+        assert_response :success
+        assert_equal([bkub.id], response.parsed_body.pluck("id"))
+
+        get wiki_pages_path(format: :json), params: { search: { artist: { name: "bkub" }, hide_deleted: "true", other_names_present: "true", order: "post_count" }}
+        assert_response :success
+        assert_equal([], response.parsed_body)
       end
 
       should "ignore case in accented letters in other_names_include_any_lower" do
@@ -337,6 +359,35 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get wiki_page_path("a/edit")
         assert_response :success
         assert_select "#wiki-page-title", text: "a/edit"
+      end
+
+      should "show a page with a title that ends in a percent sign" do
+        wiki_page = as(@user) { create(:wiki_page, title: "50%") }
+
+        get wiki_page_path(wiki_page)
+        assert_response :success
+        assert_select "#wiki-page-title", text: "50%"
+      end
+
+      should "return a page with a slash or question mark in its title in the API" do
+        as(@user) do
+          create(:wiki_page, title: "a")
+          create(:wiki_page, title: "a/edit")
+          create(:wiki_page, title: "a/b")
+          create(:wiki_page, title: "a?b")
+        end
+
+        get wiki_page_path("a/edit", format: :json)
+        assert_response :success
+        assert_equal("a/edit", response.parsed_body["title"])
+
+        get wiki_page_path("a/b", format: :json)
+        assert_response :success
+        assert_equal("a/b", response.parsed_body["title"])
+
+        get wiki_page_path("a?b", format: :json)
+        assert_response :success
+        assert_equal("a?b", response.parsed_body["title"])
       end
 
       should "show the other names of a tag" do
@@ -631,6 +682,58 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "meta[name=description][content='A virtual singer.']", count: 1
       end
+
+      context "for a user with safe mode enabled" do
+        setup do
+          @asset = create(:media_asset)
+          @post = create(:post, rating: "e", md5: @asset.md5, media_asset: @asset)
+          @image_url = @asset.variant(:"720x720").file_url
+          @normal_user = create(:user)
+          @safe_mode_user = create(:user, enable_safe_mode: true)
+        end
+
+        should "hide unsafe posts embedded in wiki pages" do
+          wiki_page = as(@normal_user) { create(:wiki_page, body: "!post ##{@post.id}") }
+
+          get_auth wiki_page_path(wiki_page), @normal_user
+          assert_select ".dtext-media-embed a[href='#{post_path(@post)}'] img[src='#{@image_url}']", count: 1
+
+          get_auth wiki_page_path(wiki_page), @safe_mode_user
+          assert_select ".dtext-media-embed a.inactive-link[href='#{post_path(@post)}']", count: 1
+          assert_not_includes(response.body, @asset.md5)
+        end
+
+        should "hide unsafe media assets embedded in wiki pages" do
+          wiki_page = as(@normal_user) { create(:wiki_page, body: "!asset ##{@asset.id}") }
+
+          get_auth wiki_page_path(wiki_page), @normal_user
+          assert_select ".dtext-media-embed a[href='#{media_asset_path(@asset)}'] img[src='#{@image_url}']", count: 1
+
+          get_auth wiki_page_path(wiki_page), @safe_mode_user
+          assert_select ".dtext-media-embed a.inactive-link[href='#{media_asset_path(@asset)}']", count: 1
+          assert_not_includes(response.body, @asset.md5)
+        end
+      end
+
+      should "show a placeholder for embedded posts with restricted tags, even to Gold users" do
+        stub_const(Post, :RESTRICTED_TAGS_REGEX, /(?:^| )restricted_tag(?:$| )/) do
+          gold = create(:gold_user)
+          restricted = create(:post, tag_string: "restricted_tag")
+          visible = create(:post, tag_string: "touhou")
+          wiki = as(create(:user)) { create(:wiki_page, body: "!post ##{restricted.id}\n\n!post ##{visible.id}") }
+
+          get_auth post_path(restricted), gold
+          assert_response :success
+          assert_select "#image"
+
+          get_auth wiki_page_path(wiki), gold
+          assert_response :success
+          assert_select ".dtext-media-embed[data-id='#{restricted.id}']", text: "This post is unavailable."
+          assert_select ".dtext-media-embed[data-id='#{restricted.id}'] img", count: 0
+          assert_select ".dtext-media-embed[data-id='#{visible.id}'] img", count: 1
+          assert_no_match(/#{restricted.md5}/, response.body)
+        end
+      end
     end
 
     context "show_or_new action" do
@@ -664,6 +767,17 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
       should "redirect to the page named true for a title param that's a boolean" do
         post show_or_new_wiki_pages_path, params: { title: true }, as: :json, headers: { "X-HTTP-Method-Override" => "GET" }
         assert_redirected_to wiki_page_path("true")
+      end
+
+      should "redirect to the page when the title has special characters" do
+        as(create(:user)) { create(:wiki_page, title: "a/b?c#d&e%20f") }
+
+        get show_or_new_wiki_pages_path(title: "a/b?c#d&e%20f")
+        assert_response :redirect
+        follow_redirect!
+
+        assert_response :success
+        assert_select "#wiki-page-title", text: "a/b?c#d&e%20f"
       end
     end
 
@@ -755,6 +869,16 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         get_auth edit_wiki_page_path(@wiki_page), @user
         assert_response :success
         assert_select "#subnav-menu a[data-params='wiki_page[is_deleted]=false']", text: "Undelete"
+      end
+
+      should "check the locked and deleted checkboxes for a locked and deleted page" do
+        wiki_page = create(:wiki_page, title: "foo", is_locked: true, is_deleted: true)
+
+        get_auth edit_wiki_page_path(wiki_page), create(:builder_user)
+
+        assert_response :success
+        assert_select "input[type=checkbox][name='wiki_page[is_locked]'][checked]"
+        assert_select "input[type=checkbox][name='wiki_page[is_deleted]'][checked]"
       end
     end
 
@@ -991,6 +1115,67 @@ class WikiPagesControllerTest < ActionDispatch::IntegrationTest
         assert_response 204
         assert_equal("some_tag", wiki_page.reload.title)
         assert_equal(["bar"], wiki_page.other_names)
+      end
+
+      should "allow editing the body and removing the other names after the page is moved to an artist tag" do
+        admin = create(:admin_user)
+        create(:artist_tag, name: "bob_(artist)")
+        wiki_page = as(admin) { create(:wiki_page, title: "bob", body: "old", other_names: ["bar"]) }
+        create_bur!("alias bob -> bob_(artist)", admin)
+        assert_equal("bob_(artist)", wiki_page.reload.title)
+
+        put_auth wiki_page_path(wiki_page.id), admin, params: { wiki_page: { body: "new", other_names_string: "bar" }}
+        assert_equal("new", wiki_page.reload.body)
+
+        put_auth wiki_page_path(wiki_page.id), admin, params: { wiki_page: { other_names_string: "" }}
+        assert_equal([], wiki_page.reload.other_names)
+      end
+
+      should "add to the last version when the same user edits the page again within an hour" do
+        wiki_page = as(@user) { create(:wiki_page, title: "touhou", body: "first") }
+        travel(30.minutes)
+        put_auth wiki_page_path(wiki_page), @user, params: { wiki_page: { body: "second" }}
+
+        assert_redirected_to wiki_page_path(wiki_page)
+        assert_equal(["second"], wiki_page.versions.pluck(:body))
+      end
+
+      should "make a new version when the same user edits the page again after an hour" do
+        wiki_page = as(@user) { create(:wiki_page, title: "touhou", body: "first") }
+        travel(2.hours)
+        put_auth wiki_page_path(wiki_page), @user, params: { wiki_page: { body: "second" }}
+
+        assert_redirected_to wiki_page_path(wiki_page)
+        assert_equal(["first", "second"], wiki_page.versions.pluck(:body))
+      end
+
+      should "make a new version when another user edits the page within an hour" do
+        wiki_page = as(@user) { create(:wiki_page, title: "touhou", body: "first") }
+        editor = create(:user)
+        travel(30.minutes)
+        put_auth wiki_page_path(wiki_page), editor, params: { wiki_page: { body: "second" }}
+
+        assert_redirected_to wiki_page_path(wiki_page)
+        assert_equal([[@user.id, "first"], [editor.id, "second"]], wiki_page.versions.pluck(:updater_id, :body))
+      end
+
+      should "redirect to the page by title after a page with a numeric title is created, updated, reverted, or deleted" do
+        user = create(:builder_user)
+
+        post_auth wiki_pages_path, user, params: { wiki_page: { title: "4321", body: "one" }}
+        assert_redirected_to "/wiki_pages/~4321"
+        wiki_page = WikiPage.find_by!(title: "4321")
+
+        put_auth wiki_page_path(wiki_page), user, params: { wiki_page: { body: "two" }}
+        assert_redirected_to "/wiki_pages/~4321"
+        assert_equal("two", wiki_page.reload.body)
+
+        put_auth revert_wiki_page_path(wiki_page), user, params: { version_id: wiki_page.versions.first.id }
+        assert_redirected_to "/wiki_pages/~4321"
+
+        delete_auth wiki_page_path(wiki_page), user
+        assert_redirected_to "/wiki_pages/~4321"
+        assert_equal(true, wiki_page.reload.is_deleted?)
       end
     end
 
