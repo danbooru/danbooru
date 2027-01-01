@@ -350,6 +350,15 @@ class FavoriteGroupsControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal("foo", restricted_favgroup.reload.name)
       end
 
+      should "keep the private checkbox unticked when a user below Gold makes a favgroup public with an invalid name" do
+        @user.update!(level: User::Levels::MEMBER)
+        put_auth favorite_group_path(@private_favgroup), @user, params: { favorite_group: { name: "foo,bar", is_public: true }}
+
+        assert_response :success
+        assert_equal(false, @private_favgroup.reload.is_public?)
+        assert_select "input[type=checkbox][name='favorite_group[is_public]'][value=false]:not([checked]):not([disabled])"
+      end
+
       should "not allow non-Gold users to enable private favgroups" do
         @member = create(:user)
         @member_favgroup = create(:favorite_group, creator: @member)
