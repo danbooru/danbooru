@@ -8,6 +8,8 @@ class SavedSearch < ApplicationRecord
   # Cached in place of the post IDs for searches with no results, because Redis can't store empty sets.
   NO_RESULTS = 0
 
+  attribute :id, :id
+
   belongs_to :user
 
   normalizes :query, with: ->(query) { SavedSearch.normalize_query(query) }

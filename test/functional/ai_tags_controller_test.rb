@@ -231,6 +231,14 @@ class AITagsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(DText.format_inline("Post ##{@post.id}: Removed [[touhou]]."), flash[:notice])
       end
 
+      should "return 404 for IDs that aren't whole numbers" do
+        put_auth tag_ai_tag_path(media_asset_id: "#{@ai_tag.media_asset_id}abc", tag_id: @ai_tag.tag_id), @user, params: { mode: "add" }, xhr: true
+        assert_response 404
+
+        put_auth tag_ai_tag_path(media_asset_id: @ai_tag.media_asset_id, tag_id: "#{@ai_tag.tag_id}abc"), @user, params: { mode: "add" }, xhr: true
+        assert_response 404
+      end
+
       should "show an error when the tag is added back by an implication" do
         create(:tag_implication, antecedent_name: "hakurei_reimu", consequent_name: "touhou")
         as(@user) { @post.update!(tag_string: "hakurei_reimu") }

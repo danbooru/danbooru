@@ -7,6 +7,9 @@ class ModerationReport < ApplicationRecord
 
   attr_accessor :updater
 
+  attribute :id, :id
+  attribute :model_id, :id
+
   belongs_to :model, polymorphic: true
   belongs_to :creator, class_name: "User"
   has_many :mod_actions, as: :subject, dependent: :destroy

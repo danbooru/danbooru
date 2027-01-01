@@ -174,6 +174,15 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for a post ID that isn't a whole number" do
+        post = create(:post)
+        post_auth post_flags_path, @flagger, params: { post_flag: { post_id: "#{post.id}abc", reason: "xxx" }}, as: :json
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "post"))
+        assert_equal(false, post.reload.is_flagged?)
+      end
+
       should "create a new flag over HTML" do
         @post = create(:post)
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}

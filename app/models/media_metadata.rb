@@ -9,7 +9,7 @@
 class MediaMetadata < ApplicationRecord
   self.table_name = "media_metadata"
 
-  attribute :id
+  attribute :id, :id, limit: 8
   attribute :created_at
   attribute :updated_at
   attribute :media_asset_id

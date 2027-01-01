@@ -5,6 +5,8 @@ class TagImplication < TagRelationship
   MINIMUM_TAG_PERCENTAGE = 0.0001
   MAXIMUM_TAG_PERCENTAGE = 0.9
 
+  attribute :id, :id
+
   has_many :child_implications, class_name: "TagImplication", primary_key: :consequent_name, foreign_key: :antecedent_name
   has_many :parent_implications, class_name: "TagImplication", primary_key: :antecedent_name, foreign_key: :consequent_name
 

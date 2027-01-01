@@ -285,6 +285,17 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#nav a.forum-updated", count: 1
       end
 
+      should "return an error for a topic ID that isn't a whole number" do
+        topic = create(:forum_topic)
+
+        assert_no_difference(["BulkUpdateRequest.count", "ForumTopic.count"]) do
+          post_auth bulk_update_requests_path(format: :json), @user, params: { bulk_update_request: { title: "x", reason: "x", script: "alias foo -> bar", forum_topic_id: "#{topic.id}abc" }}
+        end
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "forum_topic"))
+      end
+
       should "show an error for an alias of a very long tag" do
         post_auth bulk_update_requests_path(format: :json), @user, params: { bulk_update_request: { title: "x", reason: "x", script: "alias #{"a" * 9000} -> bar" }}
 
@@ -294,6 +305,23 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "#update" do
+      should "not remove a request from its topic when given an ID that isn't a whole number" do
+        topic = @bulk_update_request.forum_topic
+        forum_post = @bulk_update_request.forum_post
+
+        put_auth bulk_update_request_path(@bulk_update_request, format: :json), @admin, params: { bulk_update_request: { forum_topic_id: "#{topic.id}abc", forum_post_id: "#{forum_post.id}abc" }}
+
+        assert_response 422
+        assert_equal(topic, @bulk_update_request.reload.forum_topic)
+        assert_equal(forum_post, @bulk_update_request.forum_post)
+
+        put_auth bulk_update_request_path(@bulk_update_request), @admin, params: { bulk_update_request: { forum_topic_id: false, forum_post_id: false }}, as: :json
+
+        assert_response 422
+        assert_equal(topic, @bulk_update_request.reload.forum_topic)
+        assert_equal(forum_post, @bulk_update_request.forum_post)
+      end
+
       should "allow admins to update other people's requests" do
         put_auth bulk_update_request_path(@bulk_update_request.id), create(:admin_user), params: { bulk_update_request: { script: "create alias zzz -> 222" }}
         assert_redirected_to bulk_update_request_path(@bulk_update_request)

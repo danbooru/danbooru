@@ -4,6 +4,8 @@ class DtextLink < ApplicationRecord
   # The max length of a link in bytes. Postgres can't index values longer than 2712 bytes (1/3 of an 8kb page).
   MAX_LINK_LENGTH = 2048
 
+  attribute :id, :id, limit: 8
+
   belongs_to :model, polymorphic: true
   belongs_to :linked_wiki, primary_key: :title, foreign_key: :link_target, class_name: "WikiPage", optional: true
   belongs_to :linked_tag, primary_key: :name, foreign_key: :link_target, class_name: "Tag", optional: true

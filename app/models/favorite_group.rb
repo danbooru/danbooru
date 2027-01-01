@@ -4,6 +4,7 @@ class FavoriteGroup < ApplicationRecord
   MAX_POST_COUNT = 10_000
   ORDER_LIMIT = 1_000
 
+  attribute :id, :id
   attribute :is_public, default: true
 
   belongs_to :creator, class_name: "User"

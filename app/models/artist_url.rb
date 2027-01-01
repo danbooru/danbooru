@@ -3,6 +3,8 @@
 class ArtistURL < ApplicationRecord
   MAX_URL_LENGTH = 300
 
+  attribute :id, :id
+
   normalizes :url, with: ->(url) { ArtistURL.normalize_url(url) }
 
   validates :url, presence: true, length: { maximum: MAX_URL_LENGTH, message: "'%{value}' is too long (maximum is #{MAX_URL_LENGTH} characters)" }, uniqueness: { scope: :artist_id }

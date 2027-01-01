@@ -10,6 +10,9 @@ class PostFlag < ApplicationRecord
 
   dtext_attribute :reason, inline: true # defines :dtext_reason
 
+  attribute :id, :id
+  attribute :post_id, :id
+
   belongs_to :creator, class_name: "User"
   belongs_to :post
 

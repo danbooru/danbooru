@@ -9,6 +9,7 @@ class Pool < ApplicationRecord
   # Max wiki, external, forum, and embed links in a single pool description.
   MAX_LINKS = 1_000
 
+  attribute :id, :id
   attribute :category, default: "series"
   array_attribute :post_ids, parse: /\d+/, cast: :to_i
   dtext_attribute :description # defines :dtext_description

@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class UserNameChangeRequest < ApplicationRecord
+  attribute :id, :id
+  attribute :user_id, :id
+
   belongs_to :user
 
   attr_accessor :updater, :is_deletion, :skip_dmail

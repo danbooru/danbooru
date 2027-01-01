@@ -11,6 +11,8 @@ class PostVersion < ApplicationRecord
   class SearchError < StandardError; end
   extend Memoist
 
+  attribute :id, :id
+
   belongs_to :post
   belongs_to_updater counter_cache: "post_update_count"
   has_one :uploader, through: :post

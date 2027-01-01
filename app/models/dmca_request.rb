@@ -13,6 +13,7 @@ class DmcaRequest < ApplicationRecord
 
   attr_accessor :updater, :request
 
+  attribute :id, :id, limit: 8
   attribute :submitter_email, :email_address
 
   # Reserved for future claimant-facing status lookup URLs (unused for now).

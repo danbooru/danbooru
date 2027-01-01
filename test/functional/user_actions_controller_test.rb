@@ -268,6 +268,16 @@ class UserActionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
+      should "search for a list of user IDs" do
+        user1 = create(:comment).creator
+        user2 = create(:comment).creator
+        create(:comment)
+
+        get_auth user_actions_path(search: { user_id: "#{user1.id},#{user2.id}", model_type: "Comment" }), create(:moderator_user), as: :json, reauthenticate: true
+        assert_response :success
+        assert_equal([user1.id, user2.id].sort, response.parsed_body.pluck("user_id").sort)
+      end
+
       should "return 422 for a search[user_id] param that is an array or hash" do
         get_auth user_actions_path(search: { user_id: [@user.id] }), create(:moderator_user), reauthenticate: true
         assert_response 422

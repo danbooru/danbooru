@@ -3,6 +3,7 @@
 # An IpGeolocation contains metadata associated with an IP address, primarily geolocation data. It's looked up from an
 # IP intelligence provider (see IpIntelligence) and saved here, so this table also serves as the cache for lookups.
 class IpGeolocation < ApplicationRecord
+  attribute :id, :id, limit: 8
   attribute :ip_addr, :ip_address
   attribute :network, :ip_address
 

@@ -3,6 +3,8 @@
 class PoolVersion < ApplicationRecord
   self.ignored_columns += [:boolean]
 
+  attribute :id, :id
+
   dtext_attribute :description # defines :dtext_description
 
   belongs_to :updater, class_name: "User"

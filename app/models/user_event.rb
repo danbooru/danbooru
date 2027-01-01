@@ -20,7 +20,7 @@ class UserEvent < ApplicationRecord
   # Events that start a new login session.
   LOGIN_EVENTS = %i[login totp_login backup_code_login user_creation]
 
-  attribute :id
+  attribute :id, :id
   attribute :created_at
   attribute :updated_at
   attribute :user_id

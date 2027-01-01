@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PostVote < ApplicationRecord
+  attribute :id, :id
+
   attr_accessor :updater
 
   belongs_to :post

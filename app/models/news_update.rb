@@ -3,6 +3,7 @@
 class NewsUpdate < ApplicationRecord
   DURATIONS = [1.day, 2.days, 3.days, 7.days, 14.days]
 
+  attribute :id, :id
   attribute :duration, default: -> { 14.days }
 
   belongs_to :creator, class_name: "User"

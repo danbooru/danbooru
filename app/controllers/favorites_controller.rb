@@ -4,11 +4,9 @@ class FavoritesController < ApplicationController
   respond_to :js, :json, :html, :xml
 
   def index
-    post_id = params[:post_id] ? params.expect(:post_id) : search_param(:post_id)
-    user_id = params[:user_id] ? params.expect(:user_id) : search_param(:user_id)
     user_name = search_param(:user_name)
-    @post = Post.find(post_id) if post_id
-    @user = User.find(user_id) if user_id
+    @post = params[:post_id] ? Post.find(params.expect(:post_id)) : Post.find_by(id: search_param(:post_id))
+    @user = params[:user_id] ? User.find(params.expect(:user_id)) : User.find_by(id: search_param(:user_id))
     @user = User.find_by_name(user_name) if user_name
 
     @favorites = authorize Favorite.visible(current_user).paginated_search(params, defaults: { post_id: @post&.id, user_id: @user&.id })

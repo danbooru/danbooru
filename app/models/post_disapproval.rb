@@ -6,6 +6,9 @@ class PostDisapproval < ApplicationRecord
 
   dtext_attribute :message, inline: true # defines :dtext_message
 
+  attribute :id, :id
+  attribute :post_id, :id
+
   belongs_to :post
   belongs_to :user
 

@@ -4,10 +4,7 @@ class PostEventsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    if (post_id = params[:post_id] ? params.expect(:post_id) : search_param(:post_id))
-      @post = Post.find(post_id)
-    end
-
+    @post = params[:post_id] ? Post.find(params.expect(:post_id)) : Post.find_by(id: search_param(:post_id))
     @post_events = authorize PostEvent.paginated_search(params, defaults: { post_id: @post&.id }, count_pages: @post.present?)
     if request.format.html?
       @post_events = @post_events.includes(:creator, :post, model: [:post, :media_asset, :old_media_asset])

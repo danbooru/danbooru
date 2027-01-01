@@ -4,11 +4,15 @@ class ArrayValidatorTest < ActiveSupport::TestCase
   class TestPool < ApplicationRecord
     self.table_name = "pools"
 
+    attribute :id, :id
+
     validates :post_ids, array: { numericality: { only_integer: true, less_than: 100 }, exclusion: { in: [13] }}
   end
 
   class TestArtist < ApplicationRecord
     self.table_name = "artists"
+
+    attribute :id, :id
 
     normalizes :other_names, with: ->(names) { names.map(&:strip) }
     validates :other_names, array: { length: { maximum: 3 }}

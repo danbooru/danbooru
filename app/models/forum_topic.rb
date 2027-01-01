@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ForumTopic < ApplicationRecord
+  attribute :id, :id
+
   alias_attribute :category, :category_id
 
   enum :category, {

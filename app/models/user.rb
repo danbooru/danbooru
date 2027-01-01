@@ -75,7 +75,7 @@ class User < ApplicationRecord
   # The number of digits in each backup code.
   BACKUP_CODE_LENGTH = 8
 
-  attribute :id
+  attribute :id, :id
   attribute :created_at
   attribute :updated_at
   attribute :name

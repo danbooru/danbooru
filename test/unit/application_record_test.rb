@@ -26,6 +26,44 @@ class ApplicationRecordTest < ActiveSupport::TestCase
     end
   end
 
+  context "A malformed ID" do
+    should "not find a record" do
+      user = create(:user)
+
+      assert_equal(user, User.find(user.id.to_s))
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("#{user.id}abc") }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("#{user.id}.0") }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("#{user.id},#{user.id}") }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("0_#{user.id}") }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("-#{user.id}") }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("9" * 11) }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find("9" * 100) }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find(user.id.to_s.rjust(100, "0")) }
+      assert_raises(ActiveRecord::RecordNotFound) { User.find(["#{user.id}abc"]) }
+      assert_raises(ActiveRecord::RecordNotFound) { User.where(name: user.name).find("#{user.id}abc") }
+      assert_nil(User.find_by(id: "#{user.id}abc"))
+    end
+
+    should "be rejected by every model" do
+      Rails.application.eager_load!
+      models = ApplicationRecord.descendants.select { |model| !model.abstract_class? && model.columns_hash["id"]&.type == :integer }
+
+      models.each do |model|
+        type = model.type_for_attribute(:id)
+        limit = model.columns_hash["id"].limit
+
+        assert_nil(type.cast("123abc"), "#{model} needs `attribute :id, :id`")
+        assert_equal(limit, type.limit || 4, "#{model} needs `attribute :id, :id, limit: #{limit}`")
+      end
+    end
+
+    should "not match records where the column is empty" do
+      create(:post, parent: nil)
+
+      assert_equal(0, Post.where(parent_id: "123abc").count)
+    end
+  end
+
   context "ApplicationRecord#paginated_search" do
     setup do
       @user = create(:user)

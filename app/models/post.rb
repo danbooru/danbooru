@@ -82,6 +82,9 @@ class Post < ApplicationRecord
   after_save :apply_post_metatags
   after_create_commit :update_iqdb
 
+  attribute :id, :id
+  attribute :parent_id, :id
+
   belongs_to :approver, class_name: "User", optional: true
   belongs_to :uploader, class_name: "User", counter_cache: "post_upload_count"
   belongs_to :parent, class_name: "Post", optional: true, autosave: true
@@ -404,7 +407,7 @@ class Post < ApplicationRecord
 
     def merge_old_changes
       # The edit form sends the parent ID the user saw ("" for none). If they didn't change it, keep the current parent.
-      if !old_parent_id.nil? && old_parent_id.to_s.presence&.to_i == parent_id
+      if !old_parent_id.nil? && old_parent_id.to_s.strip == parent_id_before_type_cast.to_s.strip
         self.parent_id = parent_id_before_last_save || parent_id_was
       end
 
@@ -1400,8 +1403,8 @@ class Post < ApplicationRecord
         when "pending", "flagged", "appealed", "modqueue", "deleted", "banned", "active", "unmoderated"
           where.not(parent: nil).where(parent: status_matches(parent, current_user))
         when /\A\d+\z/
-          # XXX must use `attribute_matches(parent, :parent_id)` instead of `where(parent_id: parent)` so that `-parent:1` works
-          where(id: parent).or(attribute_matches(parent, :parent_id))
+          # XXX must use `attribute_matches` instead of `where(id: parent)` and `where(parent_id: parent)` so that `-parent:1` works
+          attribute_matches(parent, :id).or(attribute_matches(parent, :parent_id))
         else
           none
         end
@@ -1891,7 +1894,7 @@ class Post < ApplicationRecord
     def validate_parent_id
       return unless parent_id_changed?
 
-      if !parent_id_before_type_cast.to_s.strip.match?(/\A\d*\z/)
+      if parent_id.nil? && !parent_id_before_type_cast.to_s.strip.empty?
         errors.add(:parent_id, "is not a valid post ID")
       end
     end

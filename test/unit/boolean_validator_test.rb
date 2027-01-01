@@ -4,6 +4,8 @@ class BooleanValidatorTest < ActiveSupport::TestCase
   class TestNewsUpdate < ApplicationRecord
     self.table_name = "news_updates"
 
+    attribute :id, :id
+
     attr_accessor :notify
 
     validates :notify, boolean: true

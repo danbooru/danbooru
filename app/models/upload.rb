@@ -17,6 +17,8 @@ class Upload < ApplicationRecord
   # The maximum number of 'pending' or 'processing' media assets a single user can have at once.
   MAX_QUEUED_ASSETS = 250
 
+  attribute :id, :id
+
   attr_accessor :files
 
   belongs_to :uploader, class_name: "User"

@@ -212,6 +212,15 @@ class BansControllerTest < ActionDispatch::IntegrationTest
     end
 
     context "create action" do
+      should "return an error for a user ID that isn't a whole number" do
+        user = create(:user)
+        post_auth bans_path, create(:mod_user), reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: "#{user.id}abc" }}, as: :json
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "user"))
+        assert_equal(false, user.reload.is_banned?)
+      end
+
       should "allow mods to ban members" do
         assert_difference("Ban.count", 1) do
           @user = create(:user)

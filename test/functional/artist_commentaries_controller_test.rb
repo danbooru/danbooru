@@ -107,6 +107,11 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(@commentary.post)
       end
 
+      should "return 404 for a post ID that isn't a whole number" do
+        get post_artist_commentary_path("#{@commentary.post_id}abc")
+        assert_response 404
+      end
+
       should "return 400 for an id param that is an array or hash" do
         get post_artist_commentary_path(@commentary.post, id: [@commentary.id])
         assert_response 400
@@ -328,6 +333,11 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
       should "return 404 when trying to revert a nonexistent commentary" do
         put_auth revert_artist_commentary_path(-1, version_id: -1, format: "js"), @user
+        assert_response 404
+      end
+
+      should "return 404 for a post ID that isn't a whole number" do
+        put_auth revert_artist_commentary_path("#{@commentary.post_id}abc", version_id: @commentary.versions.first.id, format: "js"), @user
         assert_response 404
       end
 

@@ -63,6 +63,15 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
       end
 
+      should "return an error for a post ID that isn't a whole number" do
+        assert_no_difference("PostAppeal.count") do
+          post_auth post_appeals_path, @user, params: { post_appeal: { post_id: "#{@post.id}abc", reason: "xxx" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "post"))
+      end
+
       context "appealing a deleted post" do
         should "create a new appeal" do
           @post = create(:deleted_post)

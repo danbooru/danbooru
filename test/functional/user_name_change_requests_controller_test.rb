@@ -120,6 +120,13 @@ class UserNameChangeRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_not_equal("zun", @user.reload.name)
       end
 
+      should "return 404 for a user ID that isn't a whole number" do
+        post_auth user_name_change_requests_path, @user, reauthenticate: true, params: { user_name_change_request: { user_id: "#{@user.id}abc", desired_name: "zun" }}
+
+        assert_response 404
+        assert_not_equal("zun", @user.reload.name)
+      end
+
       should "redirect to the confirm password page for a request using an API key" do
         api_key = create(:api_key, user: @user)
         post user_name_change_requests_path, as: :json, params: { user_name_change_request: { user_id: @user.id, desired_name: "zun" }}, headers: { HTTP_AUTHORIZATION: "Basic #{::Base64.strict_encode64("#{@user.name}:#{api_key.key}")}" }

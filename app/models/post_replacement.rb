@@ -11,6 +11,7 @@ class PostReplacement < ApplicationRecord
 
   attr_accessor :replacement_file, :final_source, :tags
 
+  attribute :id, :id
   attribute :replacement_url, default: ""
 
   validates :replacement_file, uploaded_filename: true, on: :create

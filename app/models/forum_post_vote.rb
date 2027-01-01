@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ForumPostVote < ApplicationRecord
+  attribute :id, :id
+
   belongs_to :creator, class_name: "User"
   belongs_to :forum_post
   belongs_to :bulk_update_request, primary_key: :forum_post_id, foreign_key: :forum_post_id, optional: true

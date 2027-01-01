@@ -1627,6 +1627,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to(posts[0])
       end
 
+      should "return 404 for a post ID that isn't a whole number" do
+        create(:post)
+
+        get show_seq_post_path("#{@post.id}abc"), params: { seq: "prev" }
+        assert_response 404
+      end
+
       should "return 400 for q and tags params that aren't single values" do
         get show_seq_post_path(@post), params: { seq: "next", q: ["touhou"] }
         assert_response 400
@@ -2290,7 +2297,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should_when_fixed "return 404 for an ID that ends in letters (#7384)" do
+      should "return 404 for an ID that ends in letters" do
         post = as(@user) { create(:post) }
         get "/posts/#{post.id}asd"
 
@@ -2561,6 +2568,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to post1
         assert_equal(@post, post1.reload.parent)
+      end
+
+      should "show an error for a duplicate when the parent_id isn't a post ID" do
+        post1 = create_post!(user: @user)
+        create_post!(user: @user, media_asset: post1.media_asset, parent_id: "#{create(:post).id}abc")
+
+        assert_redirected_to post1
+        assert_match(/couldn't merge tags: Parent is not a valid post ID/, flash[:notice])
+        assert_nil(post1.reload.parent_id)
+      end
+
+      should "show an error for a duplicate when the parent_id is false" do
+        post1 = create_post!(user: @user)
+        asset = create(:upload_media_asset, upload: build(:upload, uploader: @user, media_asset_count: 1, status: "completed"), media_asset: post1.media_asset)
+        post_auth posts_path, @user, params: { upload_media_asset_id: asset.id, post: { rating: "q", tag_string: "tagme", parent_id: false }}, as: :json
+
+        assert_match(/couldn't merge tags: Parent is not a valid post ID/, flash[:notice])
       end
 
       should "not clobber the parent_id of a duplicate" do
@@ -2889,6 +2913,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "keep the parent ID in the form when it isn't a whole number" do
+        upload = create(:completed_file_upload, uploader: @user)
+        post_auth posts_path, @user, params: { upload_media_asset_id: upload.upload_media_assets.first.id, post: { rating: "q", tag_string: "tagme", parent_id: "123abc" }}
+
+        assert_response :success
+        assert_equal("Parent is not a valid post ID", flash[:notice])
+        assert_equal("123abc", css_select("input[name='post[parent_id]']").first["value"])
+      end
+
       should "keep the rating, source, parent, commentary, and approval checkbox when posting fails" do
         user = create(:contributor_user)
         parent = create(:post)
@@ -2988,6 +3021,34 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 422
         assert_equal(["is not a valid post ID"], response.parsed_body.dig("errors", "parent_id"))
         assert_nil(@post.reload.parent_id)
+      end
+
+      should "not ignore parent_id values that aren't post IDs in the edit form" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { parent_id: "#{create(:post).id}abc", old_parent_id: "" }}
+
+        assert_response 422
+        assert_equal(["is not a valid post ID"], response.parsed_body.dig("errors", "parent_id"))
+      end
+
+      should "not remove the parent when given a parent_id that's too long" do
+        parent = create(:post)
+        as(@user) { @post.update!(parent: parent) }
+        put_auth post_path(@post, format: :json), @user, params: { post: { parent_id: "9" * 30 }}
+
+        assert_response 422
+        assert_equal(["is not a valid post ID"], response.parsed_body.dig("errors", "parent_id"))
+        assert_equal(parent.id, @post.reload.parent_id)
+      end
+
+      should "ignore spaces around an unchanged parent_id in the edit form" do
+        old_parent = create(:post)
+        new_parent = create(:post)
+        post = create(:post, parent: old_parent)
+        as(create(:user)) { post.update!(parent: new_parent) }
+
+        put_auth post_path(post), create(:user), params: { post: { parent_id: "#{old_parent.id} ", old_parent_id: old_parent.id }}
+        assert_redirected_to post
+        assert_equal(new_parent.id, post.reload.parent_id)
       end
 
       should "redraw the post preview with the size and show_votes params" do
@@ -3354,7 +3415,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           put_auth post_path(@post), @user, params: { post: { tag_string: "aaa parent:99999999999999999999" }}
 
           assert_redirected_to @post
-          assert_match(/Parent post does not exist/, flash[:notice])
+          assert_match(/Parent is not a valid post ID/, flash[:notice])
           assert_equal(["aaa bbb", nil], [@post.reload.tag_string, @post.parent_id])
         end
 
