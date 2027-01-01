@@ -89,13 +89,16 @@ class Searchable::ValueParser
   #   ValueParser.parse_param("a b", [:string])         => ["a", "b"]
   #   ValueParser.parse_param("a b,c", [:string, { split: "," }])    => ["a b", "c"]
   #   ValueParser.parse_param("a b,c", [:string, { split: false }])  => ["a b,c"]
+  #   ValueParser.parse_param("5", { gt: :integer })    => [:gt, 5]
   #
   # @rbs value: untyped -- The param, which can be any type of JSON value
   # @rbs type: untyped -- One of:
   #   * :string, :integer, :boolean, :enum, :ip, or :hash.
+  #   * :expression, a string like `>5` or `1,2,3` to be parsed later with `parse`.
   #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
-  #     unless it's a list of strings. Use `split:` to split on another separator, or `split: false` to
+  #     unless it's a list of strings. Use `split:` to split on another separator or with a proc, or `split: false` to
   #     treat a string as a single item.
+  #   * A comparison like `{ gt: :integer }` (see `parse_comparison`).
   # @rbs max_items: Integer -- The maximum number of items in a list
   # @rbs return: untyped -- The parsed value, or an array of them for a list
   # @raise [ListTooLongError] If a list has too many items
@@ -106,6 +109,8 @@ class Searchable::ValueParser
       raise ParseError, "List can't be empty" if value.empty?
       raise ListTooLongError, "can't have more than #{max_items} items" if value.size > max_items
       value.map { |item| parse_param(item, item_type) }
+    in [[item_type, { split: Proc => split }], String]
+      parse_param(split.call(value), [item_type], max_items: max_items)
     in [[item_type, { split: String => separator }], String]
       parse_param(value.split(separator), [item_type], max_items: max_items)
     in [[:string], String]
@@ -114,9 +119,12 @@ class Searchable::ValueParser
       parse_param(value.scan(/[^[:space:],]+/), type, max_items: max_items)
     in [[item_type, *], _]
       [parse_param(value, item_type)]
+    in [Hash, String | Integer | Float]
+      operator, value_type = type.first
+      parse_comparison(operator, value, value_type)
     in [:hash, _] if value.respond_to?(:each_value) # a Hash or ActionController::Parameters
       value
-    in [:string, String | Integer | Float]
+    in [:string | :expression, String | Integer | Float]
       value.to_s
     in [:boolean, true | false]
       value
@@ -136,8 +144,14 @@ class Searchable::ValueParser
     case type
     in [item_type, *]
       { string: "a list of strings", integer: "a list of integers", enum: "a list of names", ip: "a list of IP addresses" }.fetch(item_type)
+    in Hash
+      describe_type(type.values.sole)
     else
-      { string: "a string", integer: "an integer", boolean: "true or false", enum: "a name", ip: "an IP address", hash: "a hash" }.fetch(type)
+      {
+        string: "a string", integer: "an integer", float: "a number", boolean: "true or false", enum: "a name",
+        ip: "an IP address", hash: "a hash", expression: "a single value, a comma-separated list, or a range",
+        datetime: "a date, like 2021-11-05", interval: "a duration, like 1d or 2 weeks",
+      }.fetch(type)
     end
   end
 

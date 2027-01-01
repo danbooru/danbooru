@@ -328,6 +328,11 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
           should respond_to_search(post_tags_match: "touhou").with { @mod_comment }
           should respond_to_search(creator_name: -> { @user.name }).with { @user_comment }
           should respond_to_search(creator: { level: User::Levels::MODERATOR }).with { @mod_comment }
+
+          should "return 422 for an empty list in a nested search" do
+            get comments_path(format: :json), params: { search: { post: { id: [], rating: "g" }}}, as: :json
+            assert_response 422
+          end
         end
       end
 
