@@ -20,14 +20,17 @@ class SessionsController < ApplicationController
 
   # Verify the user's password and either log them in, or show them the 2FA page if they have 2FA enabled.
   def create
-    @session = authorize UserLogin.new(user: User.anonymous, request: request)
-    @user = @session.login(params.dig(:session, :name), params.dig(:session, :password))
+    authorize UserLogin
+    name = params.dig(:session, :name)
+    @user = User.find_by_name_or_email(name)
+    @session = UserLogin.new(user: @user, request: request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
-    if @user&.totp.present?
-      render :confirm_totp
-    elsif @user
+    case @session.login_with_password(name, params.dig(:session, :password))
+    when :logged_in
       redirect_to @url
+    when :needs_totp
+      render :confirm_totp
     else
       render :new, status: 401
     end
@@ -60,9 +63,10 @@ class SessionsController < ApplicationController
     @url = local_path(totp[:url]) || root_path
     @session = authorize UserLogin.new(user: @user, request: request)
 
-    if @session.verify_totp!(totp[:code])
+    case @session.login_with_totp(totp[:code])
+    when :logged_in
       redirect_to @url
-    elsif @user.totp.blank? # 2FA was disabled after the user entered their password
+    when :totp_disabled
       redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
     else
       @user.totp.errors.add(:code, @user.totp_code_error(totp[:code]))

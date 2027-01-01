@@ -52,7 +52,7 @@ class PasswordResetsController < ApplicationController
     )
 
     if success
-      UserLogin.new(user: @user, request: request).login_user(:login)
+      UserLogin.new(user: @user, request: request).create_login_session!(:login)
       notice = "Password updated"
     end
 

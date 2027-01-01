@@ -3,6 +3,14 @@
 # Logs users in and out, and verifies their password and 2FA code before sensitive actions. See {SessionLoader} for how
 # the current user is loaded from the session on each request.
 #
+# * `login_with_password`: log in from the login page.
+# * `login_with_totp`: finish logging in from the 2FA page.
+# * `create_login_session!`: log in a user who is already verified, after they sign up or reset their password.
+# * `reauthenticate`: confirm the current user's password before a sensitive action.
+# * `logout`: log the current user out.
+#
+# `user` is the account being logged into, even if the password was wrong.
+#
 # @see SessionsController
 class UserLogin
   include ActiveModel::API
@@ -18,17 +26,15 @@ class UserLogin
     @ip_address = Danbooru::IpAddress.parse(request.remote_ip)
   end
 
-  # Attempt to log a user in with the given username and password. Records a
-  # login attempt event and returns the user if successful.
+  # Log the user in with their password. Records a login attempt event.
   #
-  # @rbs name_or_email: String -- The user's username or email address.
-  # @rbs password: String -- the user's password
-  # @rbs return: User? -- the user if the password was correct, otherwise nil
+  # @rbs name_or_email: String -- The username or email address that was entered. Only used for rate limiting.
+  # @rbs password: String -- The user's password.
+  # @rbs return: Symbol -- :logged_in, :needs_totp, :needs_email_verification, or :failed. For the last two, `errors`
+  #   has the message to show.
   # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
   # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
-  def login(name_or_email, password)
-    @user = User.find_by_name_or_email(name_or_email)
-
+  def login_with_password(name_or_email, password)
     # Limit attempts per name or email, to stop password guessing from many IPs without revealing whether an
     # account exists. Skip it for non-proxy IPs the user has used before, so attackers can't lock them out.
     # Those are still limited by UserLoginPolicy.
@@ -44,23 +50,19 @@ class UserLogin
       if (user.is_approver? || user.last_logged_in_at.nil? || user.last_logged_in_at < 6.months.ago) && ip_address.is_proxy? && user.totp.nil?
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "You cannot login from a proxy unless you have 2FA enabled")
-
-        nil
+        status = :failed
       elsif user.totp.present?
         UserEvent.create_from_request!(user, :totp_login_pending_verification, request)
-
-        user
+        status = :needs_totp
       elsif user.must_verify_every_login? && !user.can_receive_email?(require_verified_email: false)
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "Your account needs a working email address before you can log in. Contact the site staff to update it")
-
-        nil
+        status = :failed
       # Don't let builders without 2FA log in from a new location when their email bounced, since they can't verify it.
       elsif user.is_builder? && user.email_address.present? && !user.email_address.is_deliverable? && !user.authorized_ip?(ip_address)
         UserEvent.create_from_request!(user, :failed_login, request)
         errors.add(:base, "New login location detected, but your email address can't receive mail. Log in from a location you've used before and update your email address, or contact the site staff")
-
-        nil
+        status = :failed
       # Require email verification for users without 2FA who are logging in from a new location, if they're a builder or
       # their password was leaked, and for users who must enable 2FA after they log in.
       elsif user.can_receive_email?(require_verified_email: false) && !login_verified? && (user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password)))
@@ -73,47 +75,55 @@ class UserLogin
           errors.add(:base, "New login location detected. Check your email to verify this login, then come back here and log in again")
         end
 
-        nil
+        status = :needs_email_verification
       else
-        login_user(:login)
+        create_login_session!(:login)
         session[:insecure_password] = true if PasswordValidator.breached?(password)
-        user
+        status = :logged_in
       end
     elsif user.nil?
       errors.add(:base, "Incorrect username or password")
-      nil
+      status = :failed
     else
       UserEvent.create_from_request!(user, :failed_login, request)
       errors.add(:base, "Incorrect username or password")
-      nil
+      status = :failed
     end
+
+    status
   end
 
-  # Verify whether a user's 2FA code is correct after they have logged in with their password.
+  # Log the user in with their 2FA code. The caller must check that they've already entered their password.
   #
   # @rbs code: String -- The user's 6-digit 2FA code, or their 8-digit backup code.
-  # @rbs return: bool -- True if the 2FA code is correct, or false if it's incorrect.
-  def verify_totp!(code)
+  # @rbs return: :logged_in | :totp_disabled | :failed -- Whether the user was logged in, no longer has 2FA enabled, or
+  #   entered the wrong code.
+  def login_with_totp(code)
     ip_ban_check!(user)
     user.limit_2fa_attempts!
 
     if user.verify_totp!(code)
-      login_user(:totp_login)
-      true
+      create_login_session!(:totp_login)
+      :logged_in
     elsif user.verify_backup_code!(code)
-      login_user(:backup_code_login)
-      true
+      create_login_session!(:backup_code_login)
+      :logged_in
     else
       UserEvent.create_from_request!(user, :totp_failed_login, request)
-      false
+
+      if user.totp.blank? # 2FA was disabled after the user entered their password
+        :totp_disabled
+      else
+        :failed
+      end
     end
   end
 
-  # Log a user in and create a new login session.
+  # Log in a user who has already been verified, and create a new login session.
   #
   # @rbs event_category: Symbol -- The login event (:user_creation, :login, :totp_login, :backup_code_login).
   # @rbs return: LoginSession -- The new login session.
-  def login_user(event_category)
+  def create_login_session!(event_category)
     user.with_lock do
       time = Time.now.utc.inspect
 
@@ -179,7 +189,7 @@ class UserLogin
     end
   end
 
-  # Delete the keys set by `login_user` from the session cookie. Other keys, like the session ID, are kept.
+  # Delete the keys set by `create_login_session!` from the session cookie. Other keys, like the session ID, are kept.
   def cleanup_cookies #: void
     session.delete(:user_id)
     session.delete(:login_id)
