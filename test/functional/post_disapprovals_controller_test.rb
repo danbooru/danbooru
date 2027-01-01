@@ -124,6 +124,13 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
         end
       end
+
+      should "show an error on a js request with a missing post" do
+        post_auth post_disapprovals_path(format: :js), @approver, params: { post_disapproval: { post_id: 0, reason: "breaks_rules" }}, xhr: true
+
+        assert_response :success
+        assert_js_notice(:error, "Error: Post must exist")
+      end
     end
 
     context "index action" do

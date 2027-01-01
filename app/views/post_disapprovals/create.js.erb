@@ -1,4 +1,6 @@
-<% if @post_disapproval.errors.any? %>
+<% if @post_disapproval.post.nil? %>
+  Danbooru.Notice.error("Error: <%= j @post_disapproval.errors.full_messages.join("; ") %>");
+<% elsif @post_disapproval.errors.any? %>
   if ($("#c-modqueue").length) {
     $("#post_<%= @post_disapproval.post.id %>").hide();
     Danbooru.Notice.error("<%= j format_text("Error on post ##{@post_disapproval.post.id}: #{@post_disapproval.errors.full_messages.join("; ")}", inline: true) %>");
