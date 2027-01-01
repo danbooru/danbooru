@@ -2851,6 +2851,12 @@ class PostTest < ActiveSupport::TestCase
         end
       end
     end
+
+    context "during validation" do
+      subject { create(:post) }
+
+      should_not allow_values(nil, "no", "not").for(:has_embedded_notes).with_message("must be true or false")
+    end
   end
 
   context "Favorites:" do

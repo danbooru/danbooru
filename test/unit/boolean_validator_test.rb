@@ -58,5 +58,32 @@ class BooleanValidatorTest < ActiveSupport::TestCase
         assert_equal(["must be true or false"], news_update.errors[:notify])
       end
     end
+
+    should "forget an unknown value for a bit flag when the record is reloaded" do
+      post = create(:post)
+      post.has_embedded_notes = "no"
+      assert_equal(false, post.valid?)
+
+      assert_equal(true, post.reload.valid?)
+      assert_equal(false, post.has_embedded_notes)
+    end
+
+    should "not restore an unknown value after a reload when another bit flag is set" do
+      user = create(:user)
+      user.enable_safe_mode = "no"
+      assert_equal(false, user.valid?)
+
+      user.reload.show_deleted_posts = true
+      assert_equal(true, user.valid?)
+    end
+
+    should "not restore an unknown value after a save when another bit flag is set" do
+      user = create(:user)
+      user.enable_safe_mode = "no"
+      user.save(validate: false)
+
+      user.show_deleted_posts = true
+      assert_equal(true, user.valid?)
+    end
   end
 end
