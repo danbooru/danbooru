@@ -142,6 +142,18 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "#pool-version-#{version.id} .version-statuses", text: /Posts/
       end
+
+      should "keep the other search params in the link to the updater's changes" do
+        user = create(:user)
+        as(user) { create(:pool, category: "series") }
+
+        get pool_versions_path(search: { category: "series", updater: { name: user.name }})
+        assert_response :success
+
+        link = css_select("td.updated-column a").find { |a| a.text == "»" }
+        query = Rack::Utils.parse_nested_query(URI.parse(link["href"]).query)
+        assert_equal({ "category" => "series", "updater" => { "name" => user.name }, "updater_id" => user.id.to_s }, query["search"])
+      end
     end
 
     context "when the archive service isn't configured" do
@@ -193,6 +205,22 @@ class PoolVersionsControllerTest < ActionDispatch::IntegrationTest
         get diff_pool_version_path(pool.versions.sole)
         assert_response :success
         assert_select "#a-diff p", text: "No versions to compare!"
+      end
+
+      should "show the removed description when the pool's description was set to null" do
+        user = create(:user)
+        pool = as(user) { create(:pool, description: "old text") }
+
+        travel_to(2.hours.from_now) do
+          put_auth pool_path(pool, format: :json), user, params: { pool: { description: nil }}, as: :json
+          assert_response :success
+        end
+
+        assert_equal(["old text", ""], pool.versions.order(:id).map(&:description))
+
+        get diff_pool_version_path(pool.versions.order(:id).last)
+        assert_response :success
+        assert_select ".diff-body del", text: /old text/
       end
     end
   end
