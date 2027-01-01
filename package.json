@@ -38,7 +38,7 @@
     "tippy.js": "^6.3.7",
     "webpack": "^5.114.3",
     "webpack-assets-manifest": "^6.5.7",
-    "webpack-cli": "^7.3.4",
+    "webpack-cli": "^8.0.0",
     "webpack-merge": "^6.0.1"
   },
   "devDependencies": {
