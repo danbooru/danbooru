@@ -37,7 +37,7 @@ class UserDeletion
 
       if user == deleter
         UserEvent.create_from_request!(user, :user_deletion, request)
-        UserLogin.new(request).logout(user)
+        UserLogin.new(user: user, request: request).logout
       else
         ModAction.log("deleted user ##{user.id}", :user_delete, subject: user, user: deleter)
       end

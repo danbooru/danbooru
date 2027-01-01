@@ -116,9 +116,9 @@ class SessionLoader
 
     # The login session was already ended by a logout or a password change, so just remove it from the cookie.
     if login_session.nil?
-      UserLogin.new(request).cleanup_cookies
+      UserLogin.new(user: User.anonymous, request: request).cleanup_cookies
     elsif user.is_deleted? || user.is_system?
-      UserLogin.new(request).logout(user)
+      UserLogin.new(user: user, request: request).logout
     else
       CurrentUser.user = user
       login_session.update!(last_seen_at: Time.zone.now) if !login_session.last_seen_at&.after?(1.hour.ago)

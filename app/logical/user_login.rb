@@ -7,10 +7,12 @@
 class UserLogin
   include ActiveModel::API
 
-  attr_reader :session, :request, :ip_address
+  attr_reader :session, :request, :ip_address, :user
 
+  # @rbs user: User -- The user to log in, log out, or reauthenticate. Anonymous if not known yet.
   # @rbs request: ActionDispatch::Request
-  def initialize(request)
+  def initialize(user:, request:)
+    @user = user
     @request = request
     @session = request.session
     @ip_address = Danbooru::IpAddress.parse(request.remote_ip)
@@ -25,12 +27,12 @@ class UserLogin
   # @raise [RateLimiter::RateLimitError] If the account has had too many login attempts.
   # @raise [User::PrivilegeError] If the IP is banned, unless the user is a moderator and the password is correct.
   def login(name_or_email, password)
-    user = User.find_by_name_or_email(name_or_email)
+    @user = User.find_by_name_or_email(name_or_email)
 
     # Limit attempts per name or email, to stop password guessing from many IPs without revealing whether an
     # account exists. Skip it for non-proxy IPs the user has used before, so attackers can't lock them out.
     # Those are still limited by UserLoginPolicy.
-    RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?(user)
+    RateLimiter.new("sessions:login", [login_rate_limit_key(name_or_email)], rate: 1.0 / 5.minutes, burst: 10).limit! unless trusted_ip?
 
     password_valid = user.present? ? user.authenticate_password(password) : User.verify_dummy_password?(password)
 
@@ -61,7 +63,7 @@ class UserLogin
         nil
       # Require email verification for users without 2FA who are logging in from a new location, if they're a builder or
       # their password was leaked, and for users who must enable 2FA after they log in.
-      elsif user.can_receive_email?(require_verified_email: false) && !login_verified?(user) && (user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password)))
+      elsif user.can_receive_email?(require_verified_email: false) && !login_verified? && (user.is_builder? || (Danbooru.config.mail_delivery_url.present? && PasswordValidator.breached?(password)))
         user_event = UserEvent.create_from_request!(user, :login_pending_verification, request)
         user.send_login_verification_email!(request, user_event)
 
@@ -73,7 +75,7 @@ class UserLogin
 
         nil
       else
-        login_user(user, :login)
+        login_user(:login)
         session[:insecure_password] = true if PasswordValidator.breached?(password)
         user
       end
@@ -89,18 +91,17 @@ class UserLogin
 
   # Verify whether a user's 2FA code is correct after they have logged in with their password.
   #
-  # @rbs user: User -- The user to authenticate.
   # @rbs code: String -- The user's 6-digit 2FA code, or their 8-digit backup code.
   # @rbs return: bool -- True if the 2FA code is correct, or false if it's incorrect.
-  def verify_totp!(user, code)
+  def verify_totp!(code)
     ip_ban_check!(user)
     user.limit_2fa_attempts!
 
     if user.verify_totp!(code)
-      login_user(user, :totp_login)
+      login_user(:totp_login)
       true
     elsif user.verify_backup_code!(code)
-      login_user(user, :backup_code_login)
+      login_user(:backup_code_login)
       true
     else
       UserEvent.create_from_request!(user, :totp_failed_login, request)
@@ -110,10 +111,9 @@ class UserLogin
 
   # Log a user in and create a new login session.
   #
-  # @rbs user: User -- The user to log in.
   # @rbs event_category: Symbol -- The login event (:user_creation, :login, :totp_login, :backup_code_login).
   # @rbs return: LoginSession -- The new login session.
-  def login_user(user, event_category)
+  def login_user(event_category)
     user.with_lock do
       time = Time.now.utc.inspect
 
@@ -136,11 +136,10 @@ class UserLogin
   # Verify a user's password and 2FA code. Used to confirm a user's password before sensitive actions like adding API
   # keys or changing the user's email.
   #
-  # @rbs user: User -- The user to reauthenticate.
   # @rbs password: String -- The user's password.
   # @rbs verification_code: String? -- The user's 6-digit 2FA code, or their 8-digit backup code (if they have 2FA
   #   enabled).
-  def reauthenticate(user, password, verification_code = nil)
+  def reauthenticate(password, verification_code = nil)
     password_correct = user.authenticate_password(password)
     user.limit_2fa_attempts! if password_correct && user.totp.present?
 
@@ -169,7 +168,7 @@ class UserLogin
   end
 
   # Log the current user out. Deletes their session cookie, invalidates their login session, and records a logout event.
-  def logout(user)
+  def logout
     return if user.is_anonymous?
 
     user.with_lock do
@@ -207,9 +206,10 @@ class UserLogin
     "login/#{Digest::SHA256.hexdigest(normalized)}"
   end
 
-  # @rbs user: User -- The user logging in. They don't have 2FA enabled.
+  # Only used for users who don't have 2FA enabled.
+  #
   # @rbs return: bool -- True if the login doesn't need to be verified, or has already been verified.
-  def login_verified?(user)
+  def login_verified?
     return true if user.authorized_ip?(ip_address) && !user.must_verify_every_login?
 
     # Match the browser's session, not the IP, because the IP may have changed since the email was sent. Logging out
@@ -221,7 +221,7 @@ class UserLogin
   end
 
   # @rbs return: bool -- True if the user has logged in from this IP's subnet before, and the IP isn't a proxy or Tor.
-  def trusted_ip?(user)
+  def trusted_ip?
     user.present? && user.authorized_ip?(ip_address) && !ip_address.is_proxy?
   end
 end

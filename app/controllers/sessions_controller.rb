@@ -13,14 +13,14 @@ class SessionsController < ApplicationController
   end
 
   def new
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: User.anonymous, request: request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
     respond_with(@session)
   end
 
   # Verify the user's password and either log them in, or show them the 2FA page if they have 2FA enabled.
   def create
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: User.anonymous, request: request)
     @user = @session.login(params.dig(:session, :name), params.dig(:session, :password))
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
@@ -36,17 +36,17 @@ class SessionsController < ApplicationController
   # Ask for the user's password before sensitive actions.
   def confirm_password
     @user = current_user
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: @user, request: request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
   end
 
   # Verify the user's password and 2FA code before sensitive actions.
   def reauthenticate
     @user = current_user
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: @user, request: request)
     @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
 
-    if @session.reauthenticate(@user, params.dig(:session, :password), params.dig(:session, :verification_code))
+    if @session.reauthenticate(params.dig(:session, :password), params.dig(:session, :verification_code))
       redirect_to @url
     else
       render :confirm_password
@@ -58,9 +58,9 @@ class SessionsController < ApplicationController
     totp = params.expect(totp: [:user_id, :code, :url])
     @user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
     @url = local_path(totp[:url]) || root_path
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: @user, request: request)
 
-    if @session.verify_totp!(@user, totp[:code])
+    if @session.verify_totp!(totp[:code])
       redirect_to @url
     elsif @user.totp.blank? # 2FA was disabled after the user entered their password
       redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
@@ -71,14 +71,14 @@ class SessionsController < ApplicationController
   end
 
   def destroy
-    @session = authorize UserLogin.new(request)
-    @session.logout(current_user)
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @session.logout
     response.headers["Clear-Site-Data"] = '"cache"'
     redirect_to root_path, notice: "You are now logged out", status: 303
   end
 
   def logout
-    @session = authorize UserLogin.new(request)
+    @session = authorize UserLogin.new(user: current_user, request: request)
     render layout: "blank"
   end
 end
