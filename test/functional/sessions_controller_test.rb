@@ -848,11 +848,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
-      should "rate limit logins to 1 per 5 minutes per IP" do
+      should "rate limit logins to 10, then 1 per 5 minutes, per IP" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
 
-        5.times do
+        10.times do
           post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
 
           assert_redirected_to root_path
@@ -870,17 +870,17 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 429
         assert_not_equal(@user.id, session[:user_id])
 
-        travel 9.minutes
+        travel 65.seconds
         post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.4" }
         assert_redirected_to root_path
         assert_equal(@user.id, session[:user_id])
       end
 
-      should "rate limit logins to 1 per 5 minutes per IPv4 /24 subnet" do
+      should "rate limit logins to 10, then 1 per 5 minutes, per IPv4 /24 subnet" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
 
-        5.times do |n|
+        10.times do |n|
           post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.#{n}" }
 
           assert_redirected_to root_path
@@ -898,17 +898,17 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 429
         assert_not_equal(@user.id, session[:user_id])
 
-        travel 9.minutes
+        travel 65.seconds
         post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1.2.3.23" }
         assert_redirected_to root_path
         assert_equal(@user.id, session[:user_id])
       end
 
-      should "rate limit logins to 1 per 5 minutes per IPv6 /64 subnet" do
+      should "rate limit logins to 10, then 1 per 5 minutes, per IPv6 /64 subnet" do
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
 
-        5.times do |n|
+        10.times do |n|
           post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1:2:3:4:#{n}::1" }
 
           assert_redirected_to root_path
@@ -926,7 +926,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 429
         assert_not_equal(@user.id, session[:user_id])
 
-        travel 9.minutes
+        travel 65.seconds
         post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { REMOTE_ADDR: "1:2:3:4:23::1" }
         assert_redirected_to root_path
         assert_equal(@user.id, session[:user_id])
@@ -952,7 +952,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           login(@user.name, "password", "10.1.1.1")
           assert_response 429
 
-          travel 9.minutes
+          travel 65.seconds
           login(@user.name, "password", "10.1.2.1")
           assert_redirected_to root_path
           assert_equal(@user.id, session[:user_id])
@@ -1591,6 +1591,17 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(true, RateLimit.exists?(action: "users:verify_2fa", key: @user.cache_key))
         end
+      end
+
+      should "share a rate limit with logins" do
+        Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
+        freeze_time
+
+        10.times { login(@user.name, "password", "1.2.3.4") }
+        assert_redirected_to root_path
+
+        post reauthenticate_session_path, params: { session: { password: "password", url: users_path }}, headers: { REMOTE_ADDR: "1.2.3.4" }
+        assert_response 429
       end
 
       context "for a user without 2FA enabled" do

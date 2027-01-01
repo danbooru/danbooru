@@ -58,6 +58,27 @@ class RateLimitTest < ActiveSupport::TestCase
         assert_equal(-0.99, limiter.rate_limits.first.points)
       end
 
+      should "only penalize the caller 1 second if they were limited while waiting for a slow limit to refill" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "users/1", points: 0)
+        assert_equal(true, RateLimiter.new("write", ["users/1"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+
+        travel 4.minutes
+        assert_equal(true, RateLimiter.new("write", ["users/1"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+
+        travel 65.seconds
+        assert_equal(false, RateLimiter.new("write", ["users/1"], rate: 1.0 / 5.minutes, burst: 10).limited?)
+      end
+
+      should "not penalize the caller more than the cost of the action if they were limited on a fast limit" do
+        freeze_time
+        create(:rate_limit, action: "write", key: "users/1", points: 0.5)
+        assert_equal(true, RateLimiter.new("write", ["users/1"], cost: 1, rate: 4, burst: 200).limited?)
+
+        travel 1.second
+        assert_equal(false, RateLimiter.new("write", ["users/1"], cost: 1, rate: 4, burst: 200).limited?)
+      end
+
       should "not go below the minimum number of points" do
         freeze_time
         create(:rate_limit, action: "write", key: "users/1", points: -29.5)
