@@ -556,6 +556,46 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit comment with an uploaded GIF" do
+      strategy_should_work(
+        "https://www.reddit.com/r/BocchiTheRock/comments/1yxw3mx/kita_and_bocchi_sharing_a_moment_asado0000/19uy7iotlfwat/",
+        image_urls: %w[https://i.redd.it/fydw0gk5ovai1.gif],
+        media_files: [{ file_size: 215_364 }],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1yxw3mx/comment/19uy7iotlfwat",
+        profile_url: "https://www.reddit.com/user/bokita_",
+        profile_urls: %w[https://www.reddit.com/user/bokita_],
+        display_name: "bokita_",
+        username: "bokita_",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    # XXX Giphy GIFs aren't supported yet.
+    context "A reddit comment with a Giphy GIF" do
+      strategy_should_work(
+        "https://www.reddit.com/r/BocchiTheRock/comments/1yu3x5f/drunk_bocchi_suwaneko10/19upo2ekqci0x/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1yu3x5f/comment/19upo2ekqci0x",
+        profile_url: "https://www.reddit.com/user/Visible_Tension_3171",
+        profile_urls: %w[https://www.reddit.com/user/Visible_Tension_3171],
+        display_name: "Visible_Tension_3171",
+        username: "Visible_Tension_3171",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Source : <https://x.com/suwaneko10/status/2136790717246607396?9W=TWfbBk6mJRXPShLVOH0&s=20>
+
+          <https://giphy.com/gifs/HEPHaGZxj4SuMSK0QL>
+        EOS
+      )
+    end
+
     context "A reddit comment on a profile post" do
       strategy_should_work(
         "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/",

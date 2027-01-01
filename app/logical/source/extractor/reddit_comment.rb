@@ -5,8 +5,10 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
   def image_urls
     return super if parsed_url.image_url?
 
-    comment["media_metadata"].to_h.map do |_, media|
-      Source::URL.parse(media.dig("s", "u")).full_image_url
+    # { "fydw0gk5ovai1": { "e": "AnimatedImage", "s": { "gif": "https://i.redd.it/fydw0gk5ovai1.gif", "mp4": "..." } } }
+    # XXX Giphy GIFs and custom emotes aren't supported. They're not uploaded to Reddit, so they don't have a full image URL.
+    comment["media_metadata"].to_h.filter_map do |_, media|
+      Source::URL.parse(media.dig("s", "u") || media.dig("s", "gif")).try(:full_image_url)
     end
   end
 
