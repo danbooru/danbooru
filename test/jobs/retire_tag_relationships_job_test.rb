@@ -146,5 +146,16 @@ class RetireTagRelationshipsJobTest < ActiveJob::TestCase
       assert_equal(messages, posts.flat_map { |post| post.body.lines(chomp: true) })
       assert_equal(true, posts.all? { |post| post.body.length <= ForumPost::MAX_BODY_LENGTH })
     end
+
+    should "only announce each retired alias once if the job runs twice" do
+      create(:tag, name: "empty", post_count: 0)
+      tag_alias = create(:tag_alias, antecedent_name: "old", consequent_name: "empty")
+
+      RetireTagRelationshipsJob.perform_now
+      RetireTagRelationshipsJob.perform_now
+
+      assert_equal(true, tag_alias.reload.retired?)
+      assert_equal(1, ForumPost.where(body: "The tag alias [[old]] -> [[empty]] has been retired.").count)
+    end
   end
 end

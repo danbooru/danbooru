@@ -188,6 +188,14 @@ class TagAliasTest < ActiveSupport::TestCase
 
         assert_equal(true, user.reload.blacklisted_tags.split.include?("new_tag"))
       end
+
+      should "keep the prefix of blacklisted tags at the start of a line" do
+        user = create(:user, blacklisted_tags: "foo\nbar foo baz\n-foo\n~foo\nfoo_bar")
+
+        TagAlias.approve!(antecedent_name: "foo", consequent_name: "new_tag", approver: @admin)
+
+        assert_equal("new_tag\nbar new_tag baz\n-new_tag\n~new_tag\nfoo_bar", user.reload.blacklisted_tags)
+      end
     end
 
     should "update any affected posts when saved" do
@@ -342,6 +350,17 @@ class TagAliasTest < ActiveSupport::TestCase
         TagAlias.approve!(antecedent_name: "aaa", consequent_name: "bbb", approver: @admin)
 
         assert_equal("foo [[bbb]] bar #{"x" * Pool::MAX_DESCRIPTION_LENGTH}", @pool.reload.description)
+      end
+
+      should "move the wiki's text back when an alias is reversed" do
+        wiki = as(@admin) { create(:wiki_page, title: "ccc", body: "real ccc") }
+        as(@admin) { create(:wiki_page, title: "ddd", body: "real ddd") }
+
+        create_bur!("alias ccc -> ddd", @admin)
+        create_bur!("alias ddd -> ccc", @admin)
+
+        assert_equal(false, wiki.reload.is_deleted)
+        assert_equal("real ddd", wiki.body)
       end
     end
 
