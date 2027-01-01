@@ -183,6 +183,8 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
         should respond_to_search(name_matches: "*miku", order: "name").with { [@hatsune_miku, @miku] }
         should respond_to_search(name_matches: "w*", order: "date").with { [@weapon, @wokada] }
         should respond_to_search(name_normalize: "HATSUNE_MIKU  ").with { @hatsune_miku }
+        should respond_to_search(name_normalize: "HATSUNE MIKU, Axe").with { [@axe, @hatsune_miku] }
+        should respond_to_search(name_normalize: ["HATSUNE MIKU", "Axe"]).with { [@axe, @hatsune_miku] }
         should respond_to_search(name_or_alias_matches: "miku").with { [@hatsune_miku, @miku] }
         should respond_to_search(name_or_alias_matches: "*miku").with { [@hatsune_miku, @miku] }
         should respond_to_search(name_or_alias_matches: "miku", category: Tag.categories.character).with { [@hatsune_miku, @miku] }

@@ -196,7 +196,11 @@ class ValueParserTest < ActiveSupport::TestCase
     end
 
     should "split lists on the given separator" do
+      assert_equal(["a b", "c"], Searchable::ValueParser.parse_param("a b,c", [:string, { split: "," }]))
+      assert_equal(["a b", "c"], Searchable::ValueParser.parse_param(["a b", "c"], [:string, { split: "," }]))
       assert_equal(["a b,c"], Searchable::ValueParser.parse_param("a b,c", [:string, { split: false }]))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(",", [:string, { split: "," }]) }
+      assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("a,b,c", [:string, { split: "," }], max_items: 2) }
     end
 
     should "raise ListTooLongError for lists with more than `max_items` items" do
