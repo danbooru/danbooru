@@ -56,7 +56,7 @@ class ForumPost < ApplicationRecord
     end
 
     def wiki_link_matches(titles)
-      titles = Array.wrap(titles).map { WikiPage.normalize_title(it) }
+      titles = titles.map { WikiPage.normalize_title(it) }
       dtext_links = DtextLink.forum_post.wiki_link.where(link_target: titles).select(:model_id)
       bur_links = BulkUpdateRequest.where_array_includes_any(:tags, titles).select(:forum_post_id)
 
@@ -75,8 +75,7 @@ class ForumPost < ApplicationRecord
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      # Don't split strings on spaces, since wiki titles can contain them.
-      parsed = parse_search_params!(params, linked_to: params[:linked_to].is_a?(Array) ? [:string] : :string, linked_to_forum_post: :integer)
+      parsed = parse_search_params!(params, linked_to: [:string, { split: false }], linked_to_forum_post: :integer)
 
       if parsed[:linked_to]
         q = q.wiki_link_matches(parsed[:linked_to])

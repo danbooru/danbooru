@@ -87,12 +87,13 @@ class Searchable::ValueParser
   #   ValueParser.parse_param("1,2 3", [:integer])      => [1, 2, 3]
   #   ValueParser.parse_param(["a b", "c"], [:string])  => ["a b", "c"]
   #   ValueParser.parse_param("a b", [:string])         => ["a", "b"]
+  #   ValueParser.parse_param("a b,c", [:string, { split: false }])  => ["a b,c"]
   #
   # @rbs value: untyped -- The param, which can be any type of JSON value
   # @rbs type: untyped -- One of:
   #   * :string, :integer, or :boolean.
   #   * A list like `[:integer]`, which can be an array or a string. Strings are split on spaces, and also on commas
-  #     unless it's a list of strings.
+  #     unless it's a list of strings. Use `split: false` to treat a string as a single item.
   # @rbs max_items: Integer -- The maximum number of items in a list
   # @rbs return: untyped -- The parsed value, or an array of them for a list
   # @raise [ListTooLongError] If a list has too many items
