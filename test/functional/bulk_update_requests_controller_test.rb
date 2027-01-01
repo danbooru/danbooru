@@ -406,6 +406,9 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
       should respond_to_search.with { [@approved_bur, @rejected_bur, @other_bur, @bulk_update_request] }
       should respond_to_search(order: "id_desc").with { [@approved_bur, @rejected_bur, @other_bur, @bulk_update_request] }
       should respond_to_search(status: "pending").with { [@other_bur, @bulk_update_request] }
+      should respond_to_search(status: "approved,rejected").with { [@approved_bur, @rejected_bur] }
+      should respond_to_search(status: "approved rejected").with { [@approved_bur, @rejected_bur] }
+      should respond_to_search(status: %w[approved rejected]).with { [@approved_bur, @rejected_bur] }
       should respond_to_search(script_matches: "cirno -> 9").with { @other_bur }
       should respond_to_search(tags_include_any: "cirno").with { @other_bur }
       should respond_to_search(score: "99999999999999999999").with { [] }
@@ -540,6 +543,15 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
         get bulk_update_requests_path(format: :json, search: { status: "foo" })
         assert_response :success
         assert_equal([], response.parsed_body)
+      end
+
+      should "return an error for a status that isn't a list of names" do
+        get bulk_update_requests_path(format: :json, search: { status: "," })
+        assert_response 422
+        assert_equal("status must be a list of names", response.parsed_body["message"])
+
+        get bulk_update_requests_path(format: :json, search: { status: { x: "pending" }})
+        assert_response 422
       end
 
       should "return an error for an array or hash in search[score]" do
