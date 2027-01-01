@@ -31,6 +31,39 @@ module Moderator
             assert_equal(false, ::Post.exists?(@post.id))
           end
 
+          should "delete the post's comments, comment votes, reports, flags, and commentary, and keep the pages that listed them working" do
+            mod = travel_to(1.month.ago) { create(:moderator_user) }
+            parent = create(:post)
+            post = create(:post_with_file, uploader: @user, filename: "png/test.png", parent: parent)
+            child = create(:post, parent: post)
+            comment = create(:comment, post: post, creator: @user)
+            vote = create(:comment_vote, comment: comment, user: mod)
+            report = create(:moderation_report, model: comment, creator: mod)
+            flag = create(:post_flag, post: post, creator: mod)
+            commentary = as(@user) { create(:artist_commentary, post: post) }
+
+            post_auth expunge_moderator_post_post_path(post), @admin, params: { format: "js" }
+            perform_enqueued_jobs
+
+            assert_equal(false, ::Post.exists?(post.id))
+            assert_equal(false, Comment.exists?(comment.id))
+            assert_equal(false, CommentVote.exists?(vote.id))
+            assert_equal(false, ModerationReport.exists?(report.id))
+            assert_equal(false, PostFlag.exists?(flag.id))
+            assert_equal(false, ArtistCommentary.exists?(commentary.id))
+
+            get_auth post_path(parent), @admin
+            assert_response :success
+            get_auth post_path(child), @admin
+            assert_response :success
+            get_auth comments_path(group_by: "comment"), @admin
+            assert_response :success
+            get_auth moderation_reports_path, @admin
+            assert_response :success
+            get_auth post_flags_path, @admin
+            assert_response :success
+          end
+
           should "be rate limited" do
             freeze_time
             Danbooru.config.stubs(:rate_limits_enabled?).returns(true)

@@ -117,6 +117,20 @@ class PostRegenerationsControllerTest < ActionDispatch::IntegrationTest
             assert_equal(true, @post.has_tag?("animated_png"))
           end
         end
+
+        should "replace the AI tags" do
+          Danbooru.config.stubs(:autotagger_url).returns("http://localhost:5000")
+          stub_request(:post, "http://localhost:5000/evaluate").to_return_json(body: [{ filename: "test.jpg", tags: { "1girl": 0.6, "solo": 0.6 }}])
+
+          post_auth post_regenerations_path, @mod, params: { post_id: @post.id }
+          perform_enqueued_jobs(only: RegeneratePostJob)
+          assert_equal([["1girl", 60], ["solo", 60]], AITag.where(media_asset_id: @post.media_asset.id).map { |ai_tag| [ai_tag.tag.name, ai_tag.score] }.sort)
+
+          stub_request(:post, "http://localhost:5000/evaluate").to_return_json(body: [{ filename: "test.jpg", tags: { solo: 0.7, smile: 0.7 }}])
+          post_auth post_regenerations_path, @mod, params: { post_id: @post.id }
+          perform_enqueued_jobs(only: RegeneratePostJob)
+          assert_equal([["smile", 70], ["solo", 70]], AITag.where(media_asset_id: @post.media_asset.id).map { |ai_tag| [ai_tag.tag.name, ai_tag.score] }.sort)
+        end
       end
     end
   end
