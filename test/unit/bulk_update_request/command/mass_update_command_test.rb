@@ -335,6 +335,19 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         assert_nil(Tag.find_by_name(""))
         assert_nil(Tag.find_by_name("foo,bar"))
       end
+
+      should "reject a quoted value that contains an arrow instead of searching for part of the value" do
+        create(:pool, name: "foo -> bar")
+
+        assert_invalid_bur(
+          script: 'mass update pool:"foo -> bar" -> xxx',
+          errors: ['Can\'t mass update {{pool:"foo}} -> {{bar" -> xxx}} (the search {{pool:"foo}} has a syntax error)'],
+        )
+        assert_invalid_bur(
+          script: 'mass update source:"foo -> bar" -> xxx',
+          errors: ['Can\'t mass update {{source:"foo}} -> {{bar" -> xxx}} (the search {{source:"foo}} has a syntax error)'],
+        )
+      end
     end
 
     context "on approval" do
