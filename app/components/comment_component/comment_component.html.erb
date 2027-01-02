@@ -47,11 +47,11 @@
       <% if votable? %>
         <span class="comment-votes">
           <% if current_user.is_anonymous? %>
-            <%= link_to upvote_icon, login_and_return_path, class: "comment-upvote-link inactive-link" %>
+            <%= link_to upvote_icon, login_and_return_path, class: "comment-upvote-link inactive-link", title: "Upvote comment", "aria-label": "Upvote comment" %>
           <% elsif upvoted? %>
-            <%= link_to upvote_icon, comment_vote_path(current_vote), class: "comment-upvote-link comment-unvote-link active-link", method: :delete, remote: true, "data-params": component_state.to_param %>
+            <%= link_to upvote_icon, comment_vote_path(current_vote), class: "comment-upvote-link comment-unvote-link active-link", title: "Remove comment upvote", "aria-label": "Remove comment upvote", method: :delete, remote: true, "data-params": component_state.to_param %>
           <% else %>
-            <%= link_to upvote_icon, comment_comment_votes_path(comment_id: comment.id, score: "1"), class: "comment-upvote-link inactive-link", method: :post, remote: true, "data-params": component_state.to_param %>
+            <%= link_to upvote_icon, comment_comment_votes_path(comment_id: comment.id, score: "1"), class: "comment-upvote-link inactive-link", title: "Upvote comment", "aria-label": "Upvote comment", method: :post, remote: true, "data-params": component_state.to_param %>
           <% end %>
 
           <span class="comment-score inline-block text-center whitespace-nowrap align-middle min-w-4">
@@ -63,11 +63,11 @@
           </span>
 
           <% if current_user.is_anonymous? %>
-            <%= link_to downvote_icon, login_and_return_path, class: "comment-downvote-link inactive-link" %>
+            <%= link_to downvote_icon, login_and_return_path, class: "comment-downvote-link inactive-link", title: "Downvote comment", "aria-label": "Downvote comment" %>
           <% elsif downvoted? %>
-            <%= link_to downvote_icon, comment_vote_path(current_vote), class: "comment-downvote-link comment-unvote-link active-link", method: :delete, remote: true, "data-params": component_state.to_param %>
+            <%= link_to downvote_icon, comment_vote_path(current_vote), class: "comment-downvote-link comment-unvote-link active-link", title: "Remove comment downvote", "aria-label": "Remove comment downvote", method: :delete, remote: true, "data-params": component_state.to_param %>
           <% else %>
-            <%= link_to downvote_icon, comment_comment_votes_path(comment_id: comment.id, score: "-1"), class: "comment-downvote-link inactive-link", method: :post, remote: true, "data-params": component_state.to_param %>
+            <%= link_to downvote_icon, comment_comment_votes_path(comment_id: comment.id, score: "-1"), class: "comment-downvote-link inactive-link", title: "Downvote comment", "aria-label": "Downvote comment", method: :post, remote: true, "data-params": component_state.to_param %>
           <% end %>
         </span>
       <% end %>

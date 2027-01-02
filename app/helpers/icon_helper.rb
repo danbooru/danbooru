@@ -28,6 +28,10 @@ module IconHelper
   # @rbs return: ActiveSupport::SafeBuffer -- An HTML-safe string containing the <svg> element.
   def svg_icon_tag(name, class: nil, **options)
     klass = binding.local_variable_get(:class)
+    # Icons are decorative: the surrounding link or button provides the
+    # accessible name, so hide the icon itself from assistive technology
+    # unless the caller explicitly overrides it.
+    options = { "aria-hidden": true }.merge(options)
     tag.svg(class: "icon svg-icon #{name}-icon #{klass}".strip, **options) do
       tag.use(fill: "currentColor", href: "#{svg_icon_path}##{name}")
     end
