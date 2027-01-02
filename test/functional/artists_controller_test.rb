@@ -154,6 +154,11 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         get_auth show_or_new_artists_path(name: { x: "a" }), @user
         assert_response 400
       end
+
+      should "render for a HEAD request for a nonexisting artist" do
+        head show_or_new_artists_path(name: "nobody")
+        assert_response :success
+      end
     end
 
     context "edit action" do
@@ -234,6 +239,24 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, artist.reload.is_banned?)
         assert_equal(true, post1.reload.is_banned?)
         assert_equal(true, post2.reload.is_banned?)
+      end
+
+      should "ban and unban deleted, pending, and explicit posts" do
+        artist = create(:artist, name: "alpha")
+        active = create(:post, tag_string: "alpha")
+        deleted = create(:deleted_post, tag_string: "alpha")
+        pending = create(:post, tag_string: "alpha", is_pending: true)
+        explicit = create(:post, tag_string: "alpha", rating: "e")
+
+        put_auth ban_artist_path(artist), @admin
+        assert_redirected_to(artist)
+        assert_equal([true, true, true, true], [active, deleted, pending, explicit].map { it.reload.is_banned? })
+
+        put_auth unban_artist_path(artist), @admin
+        assert_redirected_to(artist)
+        assert_equal([false, false, false, false], [active, deleted, pending, explicit].map { it.reload.is_banned? })
+        assert_equal(true, deleted.is_deleted?)
+        assert_equal(true, pending.is_pending?)
       end
     end
 
@@ -401,6 +424,27 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([@artgerm.id, @masao.id, @artist.id], response.parsed_body.pluck("id"))
         end
 
+        should "not treat % and _ as wildcards in names and URLs" do
+          percent = create(:artist, name: "100%", other_names: ["50%_off"], url_string: "https://example.com/?q=a_b%20c")
+          create(:artist, name: "1000", other_names: ["50xxoff"], url_string: "https://example.com/?q=axb")
+
+          get artists_path(format: :json, search: { any_name_matches: "100%" })
+          assert_response :success
+          assert_equal([percent.id], response.parsed_body.pluck("id"))
+
+          get artists_path(format: :json, search: { any_name_matches: "50%_*" })
+          assert_response :success
+          assert_equal([percent.id], response.parsed_body.pluck("id"))
+
+          get artists_path(format: :json, search: { url_matches: "%" })
+          assert_response :success
+          assert_equal([percent.id], response.parsed_body.pluck("id"))
+
+          get artists_path(format: :json, search: { url_matches: "q=a_b" })
+          assert_response :success
+          assert_equal([percent.id], response.parsed_body.pluck("id"))
+        end
+
         should respond_to_search(any_name_or_url_matches: "masao").with { @masao }
         should respond_to_search(any_name_or_url_matches: "https://www.pixiv.net/users/32777").with { @masao }
         should respond_to_search(any_name_or_url_matches: "https://www.pixiv.net/jump.php?bad").with { [] }
@@ -443,6 +487,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
             get artists_path(format: :json, search: { url_count: 2, order: "post_count" })
             assert_response :success
             assert_equal([popular.id, unpopular.id], response.parsed_body.pluck("id"))
+          end
+
+          should "combine with name and URL filters when sorting by post count" do
+            artist = create(:artist, name: "abc", url_string: "https://x.com/foo")
+            create(:artist, name: "abd", url_string: "https://x.com/foo\nhttps://abd.example.com")
+            create(:artist, name: "xyz", url_string: "https://x.com/foo")
+            create(:artist, name: "abe", url_string: "https://x.com/bar")
+
+            get artists_path(format: :json, search: { url_count: 1, order: "post_count", any_name_matches: "a*", url_matches: "https://x.com/foo" })
+
+            assert_response :success
+            assert_equal([artist.id], response.parsed_body.pluck("id"))
           end
         end
       end
@@ -706,6 +762,18 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         get artist_versions_path(search: { artist_id: artist.id })
         assert_response :success
       end
+
+      should "keep the URLs as they were typed after an error, without changing the saved URLs" do
+        artist = create(:artist, name: "foo", url_string: "https://www.pixiv.net/users/1234\nhttps://x.com/foo")
+        url_string = "https://www.pixiv.net/users/1234\n-https://foo.tumblr.com\nhttps://example.com/#{"a" * 300}"
+
+        put_auth artist_path(artist), create(:user), params: { artist: { url_string: url_string }}
+
+        assert_response :success
+        assert_select ".notice-error", text: /is too long/
+        assert_equal(url_string, css_select("textarea[name='artist[url_string]']").text.delete_prefix("\n"))
+        assert_equal(["https://www.pixiv.net/users/1234", "https://x.com/foo"], artist.reload.urls.map(&:url).sort)
+      end
     end
 
     context "for a banned artist" do
@@ -852,6 +920,14 @@ class ArtistsControllerTest < ActionDispatch::IntegrationTest
         assert_artist_found(create(:artist, url_string: "http://www.tinami.com/creator/profile/10262").name, "http://www.tinami.com/creator/profile/10262")
         assert_artist_found(create(:artist, url_string: "https://seiga.nicovideo.jp/user/illust/14767435").name, "https://seiga.nicovideo.jp/user/illust/14767435")
         assert_artist_found(create(:artist, url_string: "https://fantia.jp/fanclubs/15340").name, "https://fantia.jp/fanclubs/15340")
+      end
+
+      should "not find an artist with a general link to a file host by someone else's file" do
+        create(:artist, url_string: "https://www.dropbox.com/sh")
+        get artists_path(search: { url_matches: "https://www.dropbox.com/sh/gz9okupqycr2vj2/GHt_oHDKsR" }), as: :json
+
+        assert_response :success
+        assert_equal([], response.parsed_body)
       end
 
       should "find a Dotpict artist by a work URL on the user's subdomain" do

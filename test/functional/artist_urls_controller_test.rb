@@ -58,6 +58,21 @@ class ArtistURLsControllerTest < ActionDispatch::IntegrationTest
 
       should respond_to_search(artist: { name: "bkub" }).with { @artist.urls }
       should respond_to_search(artist: { is_banned: "true" }).with { @banned.urls }
+
+      should "return 422 for an artist search param that isn't a hash" do
+        get artist_urls_path(search: { artist: "foo" })
+        assert_response 422
+      end
+
+      should "keep the artist's name in the search form" do
+        create(:artist, name: "foo", url_string: "https://foo.example.com")
+
+        get artist_urls_path(search: { artist: { name: "foo" }})
+
+        assert_response :success
+        assert_select "input[name='search[artist][name]'][value=foo]"
+        assert_select "tbody tr", 1
+      end
     end
   end
 end

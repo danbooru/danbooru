@@ -39,6 +39,15 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@pool.id], response.parsed_body.pluck("id"))
       end
 
+      should "order pools with the same update time by ID" do
+        as(@user) { create_list(:pool, 3) }
+        Pool.update_all(updated_at: Time.zone.now) # rubocop:disable Rails/SkipsModelValidations
+
+        get pools_path(format: :json)
+        assert_response :success
+        assert_equal(Pool.ids.sort.reverse, response.parsed_body.pluck("id"))
+      end
+
       should "not treat % and _ as wildcards in name searches" do
         percent = as(@user) { create(:pool, name: "100% Orange") }
         as(@user) { create(:pool, name: "100 Percent") }
@@ -480,6 +489,16 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
         assert_equal(false, @pool.reload.is_deleted?)
+      end
+
+      should "only log the deletion once when a pool is deleted twice" do
+        delete_auth pool_path(@pool), @mod
+        assert_redirected_to @pool
+        assert_equal(true, @pool.reload.is_deleted?)
+
+        delete_auth pool_path(@pool), @mod
+        assert_response 403
+        assert_equal(1, ModAction.pool_delete.where(subject: @pool).count)
       end
     end
 

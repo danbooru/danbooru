@@ -285,6 +285,15 @@ class ArtistTest < ActiveSupport::TestCase
       assert_equal(["Potential duplicate of [[warhol]]"], artist.warnings.full_messages)
     end
 
+    should "only warn about the closest duplicate of a url with a double slash" do
+      create(:artist, name: "alice", url_string: "http://example.com/x/a")
+      create(:artist, name: "bob", url_string: "http://example.com/x/b")
+      artist = build(:artist, name: "copycat", url_string: "http://example.com/x/a//ccc")
+
+      assert_equal(true, artist.valid?)
+      assert_equal(["Potential duplicate of [[alice]]"], artist.warnings.full_messages)
+    end
+
     should "not return duplicates if too many artists found" do
       create_list(:artist, 5, url_string: "https://www.example.com")
       assert_artist_not_found("https://www.example.com/image.jpg")
@@ -460,6 +469,15 @@ class ArtistTest < ActiveSupport::TestCase
       assert_search_equals([yuu, cat_or_fish], any_name_matches: "/cat/")
     end
 
+    should "find a group name typed with a space, underscore, or full-width space" do
+      artist = create(:artist, group_name: "  山田\u3000組 ")
+
+      assert_equal("山田_組", artist.group_name)
+      assert_search_equals(artist, group_name: "山田 組")
+      assert_search_equals(artist, group_name: "山田_組")
+      assert_search_equals(artist, group_name: "山田\u3000組")
+    end
+
     should "search case-insensitively on any_name_matches" do
       artist = create(:artist, name: "foo", other_names: ["BAR"])
 
@@ -476,6 +494,24 @@ class ArtistTest < ActiveSupport::TestCase
       assert_search_equals(bkub, url_matches: "http://bkub.com/test.jpg")
       assert_search_equals(bkub, url_matches: "http://bkub.com/test.jpg https://www.pixiv.net/users/9948")
       assert_raises(Searchable::SearchError) { Artist.search({ url_matches: (1..10).map { "nomatch#{it}" }.push("bkub").join(" ") }, User.anonymous).load }
+    end
+
+    should "find Unicode and percent-encoded forms of the same URL" do
+      artist = create(:artist, name: "alpha", url_string: "https://example.com/日本 https://example.com/%E3%81%82 https://日本.jp/a")
+      other_artist = create(:artist, name: "beta", url_string: "https://example.com/beta https://日本.jp/b")
+
+      # If a URL has no exact match, every artist with a URL on the same site is found.
+      assert_search_equals([other_artist, artist], url_matches: "https://example.com/日")
+
+      assert_search_equals(artist, url_matches: "https://example.com/日本")
+      assert_search_equals(artist, url_matches: "https://example.com/%E6%97%A5%E6%9C%AC")
+      assert_search_equals(artist, url_matches: "https://example.com/あ")
+      assert_search_equals(artist, url_matches: "https://example.com/%E3%81%82")
+      assert_search_equals(artist, url_matches: "https://日本.jp/a")
+      assert_search_equals(artist, url_matches: "https://xn--wgv71a.jp/a")
+      assert_search_equals(artist, any_name_or_url_matches: "https://example.com/%E6%97%A5%E6%9C%AC")
+      assert_search_equals(artist, any_name_or_url_matches: "https://example.com/あ")
+      assert_search_equals(artist, any_name_or_url_matches: "https://xn--wgv71a.jp/a")
     end
 
     should "not send requests to unknown sites when searching for URLs" do

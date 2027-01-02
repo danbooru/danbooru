@@ -76,6 +76,16 @@ class DtextLinksControllerTest < ActionDispatch::IntegrationTest
       assert_equal([["Pool", pool.id]], response.parsed_body.map { |link| link.values_at("model_type", "model_id") })
     end
 
+    should "only find wiki links when searching for links without a wiki page or tag" do
+      as(@user) { create(:wiki_page, title: "links", body: "[[Kantai Collection]] https://example.com topic #1") }
+
+      get dtext_links_path(format: :json, search: { has_linked_wiki: "No", WikiPage: { title: "links" }})
+      assert_equal(["kantai_collection"], response.parsed_body.pluck("link_target"))
+
+      get dtext_links_path(format: :json, search: { has_linked_tag: "No", WikiPage: { title: "links" }})
+      assert_equal(["kantai_collection"], response.parsed_body.pluck("link_target"))
+    end
+
     should respond_to_search(has_linked_tag: "false").with { @pool.dtext_links + @forum.dtext_links }
     should respond_to_search(has_linked_wiki: "false").with { @wiki.dtext_links }
 

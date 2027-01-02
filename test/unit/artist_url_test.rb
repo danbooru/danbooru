@@ -139,6 +139,19 @@ class ArtistURLTest < ActiveSupport::TestCase
         assert_no_match(/ILIKE/i, ArtistURL.url_matches("twitter.com/bkub").to_sql)
       end
 
+      should "find the artist URL for a post URL that doesn't include the username" do
+        @url = create(:artist_url, url: "https://dotpict.net/users/1158591")
+
+        assert_search_equals([@url], url_matches: "https://dotpict.net/works/5356301")
+      end
+
+      should "ignore the case of the username in a post URL" do
+        @url = create(:artist_url, url: "https://natthelich.newgrounds.com")
+
+        assert_search_equals([@url], url_matches: "https://www.newgrounds.com/art/view/NatTheLich/pandora")
+        assert_search_equals([], url_matches: "https://www.newgrounds.com/art/view/puddbytes/costanza-at-bat")
+      end
+
       should "not send requests to unknown sites when searching for URLs" do
         @url = create(:artist_url, url: "https://artgerm.com/dc-comics-b")
         Danbooru::Http.any_instance.expects(:request).never

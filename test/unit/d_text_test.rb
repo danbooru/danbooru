@@ -566,6 +566,14 @@ class DTextTest < ActiveSupport::TestCase
           assert_equal(["a%23b"], dtext.wiki_titles)
         end
 
+        should "go to the right wiki when the title is a number" do
+          dtext = DText.new("https://danbooru.donmai.us/wiki_pages/~2019 [[2019]]", domain: "danbooru.donmai.us")
+          links = DText.parse_html(dtext.format_text).css("a.dtext-wiki-link")
+
+          assert_equal(["/wiki_pages/~2019", "/wiki_pages/~2019"], links.pluck("href"))
+          assert_equal(["2019"], dtext.wiki_titles)
+        end
+
         should "be external when the site's name and port are only the URL's username and password" do
           html = DText.new("<https://danbooru.donmai.us:443@evil.com/posts/1>", domain: "danbooru.donmai.us").format_text
           assert_equal('<p><a rel="external nofollow noreferrer" class="dtext-link dtext-external-link" href="https://danbooru.donmai.us:443@evil.com/posts/1">https://danbooru.donmai.us:443@evil.com/posts/1</a></p>', html)
@@ -1095,6 +1103,10 @@ class DTextTest < ActiveSupport::TestCase
       should "strip <button> tags" do
         assert_equal("foo bar", DText.from_html("<p>foo<button>click me</button> bar</p>"))
         assert_equal("foo", DText.from_html("<p>foo</p><button><span>See more</span></button>"))
+      end
+
+      should "keep the text of relative links with a space and a colon" do
+        assert_equal('before "link":[https://nijie.info/a%20b:c] after', DText.from_html(%{before <a href="/a b:c">link</a> after}, base_url: "https://nijie.info"))
       end
     end
 
