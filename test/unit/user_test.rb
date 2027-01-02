@@ -730,6 +730,13 @@ class UserTest < ActiveSupport::TestCase
 
         should_not allow_value(".#{"x" * 40_001} { color: blue; }").for(:custom_style)
         should_not allow_value("}}}").for(:custom_style).with_message(/contains a syntax error/)
+
+        should "not check the syntax of custom CSS that is too long" do
+          user = build(:user, custom_style: "#{"a{b:c}" * 7_000}}")
+
+          assert_equal(true, user.invalid?)
+          assert_equal(["is too long (maximum is 40000 characters)"], user.errors[:custom_style])
+        end
       end
     end
 

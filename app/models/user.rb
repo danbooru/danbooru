@@ -997,6 +997,8 @@ class User < ApplicationRecord
     end
 
     def validate_custom_css
+      return if errors[:custom_style].any? # Don't parse CSS that is too long.
+
       if !custom_css.valid?
         errors.add(:custom_style, "contains a syntax error. Validate it with https://codebeautify.org/cssvalidate")
       end
