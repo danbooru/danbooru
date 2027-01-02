@@ -9,6 +9,7 @@ export default class VideoRenderer {
     this.video.addEventListener("playing", () => this.onPlay());
     this.video.addEventListener("pause", () => this.onPause());
     this.video.addEventListener("waiting", () => this.onPause());
+    this.video.addEventListener("loadedmetadata", () => this.onLoadedMetadata());
     this.video.addEventListener("timeupdate", event => event.isTrusted && this.onTimeUpdate());
   }
 
@@ -52,12 +53,28 @@ export default class VideoRenderer {
     return this._currentTime;
   }
 
+  // Wait for the video to load before seeking, because WebKit sometimes ignores seeks made while it's loading.
   set currentTime(time) {
-    this.video.currentTime = time;
-    this.onTimeUpdate();
+    if (this.readyState < HTMLMediaElement.HAVE_METADATA) {
+      this._currentTime = time;
+    } else {
+      this.video.currentTime = time;
+      this.onTimeUpdate();
+    }
+  }
+
+  onLoadedMetadata() {
+    if (this._currentTime > 0) {
+      this.currentTime = this._currentTime;
+    }
   }
 
   onTimeUpdate() {
+    // Ignore the reset to 0:00 when the video is reloaded, so it doesn't replace the time to seek to after it loads.
+    if (this.readyState < HTMLMediaElement.HAVE_METADATA) {
+      return;
+    }
+
     const videoTime = this.video.currentTime;
     if (videoTime !== this._lastVideoTime) {
       this._lastWallTime = null;

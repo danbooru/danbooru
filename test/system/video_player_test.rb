@@ -170,6 +170,7 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#image[data-state='ready'][data-paused='true']", wait: 10
       assert_equal 0.5, playback_time
+      assert_equal 0.5, page.evaluate_script("document.querySelector('#image video').currentTime")
     end
 
     should "not mute other videos after showing an embedded video" do
@@ -409,6 +410,27 @@ class VideoComponentSystemTest < ApplicationSystemTestCase
 
       assert_selector "#image[data-paused='true']"
       assert_in_delta 0.85, playback_time, 0.001
+    end
+
+    should "keep the current time when the sample is reloaded before it finishes loading" do
+      visit post_path(@post, size: "large")
+      assert_selector "#image[data-state='ready']", wait: 10
+      send_global_key(" ") if main_video["data-paused"] == "false"
+      assert_selector "#image[data-paused='true']"
+      send_global_key("5")
+      assert_in_delta 0.85, playback_time, 0.001
+
+      # Switching back to a sample that's still loading reloads it like this.
+      reloaded = page.evaluate_async_script(<<~JS)
+        const [done] = arguments;
+        const player = document.querySelector("#image").videoPlayer;
+        player.video.video.addEventListener("loadeddata", () => done(true), { once: true });
+        player.video.load();
+        player.video.currentTime = player.currentTime;
+      JS
+      assert reloaded
+      assert_in_delta 0.85, playback_time, 0.001
+      assert_in_delta 0.85, page.evaluate_script("document.querySelector('#image video').currentTime"), 0.001
     end
 
     should "keep the current time when switching from the sample to the original while playing" do
