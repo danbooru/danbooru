@@ -117,5 +117,12 @@ class IpIntelligence::IpApiTest < ActiveSupport::TestCase
       assert_equal({}, ip.response)
       assert_nil(ip.ip_type)
     end
+
+    should "not send the request again right after it times out" do
+      stub_request(:post, "https://api.ipapi.is").with(body: { q: "45.83.91.1", key: "ipapi-key" }).to_timeout.then.to_return_json(body: flags(is_vpn: true))
+
+      assert_equal({}, IpIntelligence.for("45.83.91.1", provider: "ipapi.is://ipapi-key").response)
+      assert_equal({}, IpIntelligence.for("45.83.91.1", provider: "ipapi.is://ipapi-key").response)
+    end
   end
 end
