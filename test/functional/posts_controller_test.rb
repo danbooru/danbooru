@@ -157,6 +157,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/missed_searches']"
         end
 
+        should "count searches for a single tag with a search operator" do
+          get posts_path(tags: "~aaaa")
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/post_searches']"
+
+          get posts_path(tags: "(aaaa)")
+          assert_response :success
+          assert_select "meta[name=reportbooru-beacon][content='http://localhost:1234/post_searches']"
+        end
+
         should "not count other searches or later pages" do
           get posts_path(tags: "aaaa rating:s")
           assert_response :success
@@ -659,6 +669,37 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           get posts_path(tags: "aaa bbb")
           assert_select "meta[name=robots][content=noindex]"
+        end
+
+        should "treat `~tag` and `(tag)` the same as `tag` for search engines" do
+          create(:post, tag_string: "aaa bbb")
+
+          get posts_path(tags: "aaa")
+          assert_select "meta[name=robots][content=noindex]", count: 0
+          assert_select "meta[name=description][content^=?]", "See 1 Aaa images on"
+
+          get posts_path(tags: "~aaa")
+          assert_select "meta[name=robots][content=noindex]", count: 0
+          assert_select "meta[name=description][content^=?]", "See 1 Aaa images on"
+
+          get posts_path(tags: "(aaa)")
+          assert_select "meta[name=robots][content=noindex]", count: 0
+          assert_select "meta[name=description][content^=?]", "See 1 Aaa images on"
+        end
+
+        should "show the same sidebar tags for `~tag` and `(tag)` as for `tag`" do
+          create(:artist_tag, name: "some_artist")
+          create(:post, tag_string: "foo bar some_artist")
+          Tag.find_by_name("foo").update!(is_deprecated: true, updater: @user)
+
+          get posts_path(tags: "foo")
+          assert_equal(["bar", "foo"], css_select("#tag-box li").pluck("data-tag-name").sort)
+
+          get posts_path(tags: "~foo")
+          assert_equal(["bar", "foo"], css_select("#tag-box li").pluck("data-tag-name").sort)
+
+          get posts_path(tags: "(foo)")
+          assert_equal(["bar", "foo"], css_select("#tag-box li").pluck("data-tag-name").sort)
         end
 
         should "use the best post the user can see as the preview image" do
