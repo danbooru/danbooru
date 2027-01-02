@@ -502,6 +502,20 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           assert_equal "hello #{url}", @full_editor_field.value
         end
 
+        should "not convert the show_or_new and new wiki page URLs to wiki links" do
+          show_or_new_url = URI.join(current_url, "/wiki_pages/show_or_new?title=touhou").to_s
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+          paste_dtext(show_or_new_url, selector: @full_editor_selector)
+          assert_equal "hello #{show_or_new_url}", @full_editor_field.value
+
+          new_url = "#{URI.join(current_url, "/wiki_pages/new")}?wiki_page[title]=touhou"
+          @full_editor_field.set("hello ")
+          select_dtext(6, 6, selector: @full_editor_selector)
+          paste_dtext(new_url, selector: @full_editor_selector)
+          assert_equal "hello #{new_url}", @full_editor_field.value
+        end
+
         should "convert a URL from an alternate domain to a shortlink" do
           Danbooru.config.stubs(:alternate_domains).returns(["betabooru.donmai.us", "safebooru.donmai.us"])
           visit post_path(@post)
