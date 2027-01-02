@@ -268,10 +268,10 @@ subdomain = (utf8char | alnum | [_\-])+;
 domain = subdomain ('.' subdomain)+;
 port = ':' [0-9]+;
 
-url_boundary_char = ["':;,.?] | utf8_boundary_char;
+url_boundary_char = ["':;,.?[] | utf8_boundary_char;
 url_char = char - space - eos - utf8_boundary_char;
 path = '/' (url_char - [?#<>[\]])*;
-query = '?' (url_char - [#])*;
+query = '?' ((url_char - [#])* -- '[/'); # Stop at closing tags, like `[b]https://example.com/?a=1[/b]`.
 fragment = '#' (url_char - [#<>[\]])*;
 
 email_address = [a-zA-Z0-9+_.\-]+ '@' domain;
@@ -1614,16 +1614,25 @@ static bool is_mention_boundary(unsigned char c) {
   }
 }
 
-// Trim trailing unbalanced ')' characters from the URL.
+// Trim trailing unbalanced ')' and ']' characters from the URL.
 std::tuple<std::string_view, std::string_view> StateMachine::trim_url(const std::string_view url) {
   DTEXT_WORK(url.size());
   std::string_view trimmed = url;
   auto open_parens = std::count(url.begin(), url.end(), '(');
   auto close_parens = std::count(url.begin(), url.end(), ')');
+  auto open_brackets = std::count(url.begin(), url.end(), '[');
+  auto close_brackets = std::count(url.begin(), url.end(), ']');
 
-  while (!trimmed.empty() && trimmed.back() == ')' && close_parens > open_parens) {
+  while (!trimmed.empty()) {
+    if (trimmed.back() == ')' && close_parens > open_parens) {
+      close_parens--;
+    } else if (trimmed.back() == ']' && close_brackets > open_brackets) {
+      close_brackets--;
+    } else {
+      break;
+    }
+
     trimmed.remove_suffix(1);
-    close_parens--;
   }
 
   return { trimmed, { trimmed.end(), url.end() } };
