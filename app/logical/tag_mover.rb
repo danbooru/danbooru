@@ -31,6 +31,7 @@ class TagMover
       move_blacklists!
       rewrite_wiki_links!
       move_posts!
+      update_post_bans!
     end
   end
 
@@ -82,6 +83,13 @@ class TagMover
         post.save! # XXX should do `validate: false`, but validations currently need to parse the tags
       end
     end
+  end
+
+  # Ban the moved posts if the new tag's artist is banned. A ban job for the old
+  # tag may not have finished, and it can't find the posts after they're moved.
+  def update_post_bans!
+    artist = Artist.banned.find_by(name: new_tag.name)
+    UpdateArtistPostBansJob.perform_later(artist, user, name: artist.name, is_banned: true) if artist.present?
   end
 
   # Transfer any aliases pointing to the old tag to point to the new tag.
