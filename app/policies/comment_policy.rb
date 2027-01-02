@@ -58,7 +58,7 @@ class CommentPolicy < ApplicationPolicy
   end
 
   def permitted_attributes_for_update
-    [:body, :is_deleted, (:is_sticky if can_sticky_comment?)].compact
+    [:body, :is_deleted, :do_not_bump_post, (:is_sticky if can_sticky_comment?)].compact
   end
 
   def searchable_attributes

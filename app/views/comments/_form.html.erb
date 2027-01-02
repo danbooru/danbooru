@@ -9,8 +9,6 @@
     <%= f.submit_button create: "Comment" %>
     <%= f.cancel_button if local_assigns[:hidden] %>
 
-    <% if comment.new_record? %>
-      <%= f.input :do_not_bump_post, label: "No bump", wrapper_html: { class: "!m-0" } %>
-    <% end %>
+    <%= f.input :do_not_bump_post, label: "No bump", wrapper_html: { class: "!m-0" } %>
   </span>
 <% end %>

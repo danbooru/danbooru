@@ -28,7 +28,7 @@ class Comment < ApplicationRecord
     ModAction.log("updated #{comment.dtext_shortlink}", :comment_update, subject: self, user: comment.updater)
   end
 
-  after_save :update_last_commented_at_on_destroy, if: ->(rec) { rec.is_deleted? && rec.saved_change_to_is_deleted? }
+  after_save :update_last_commented_at, if: -> { saved_change_to_is_deleted? || saved_change_to_do_not_bump_post? }
   after_save(if: ->(comment) { comment.is_deleted? && comment.saved_change_to_is_deleted? && comment.updater != comment.creator }) do |comment|
     ModAction.log("deleted #{comment.dtext_shortlink}", :comment_delete, subject: self, user: comment.updater)
   end
@@ -102,25 +102,21 @@ class Comment < ApplicationRecord
 
   def update_last_commented_at_on_create
     Post.where(id: post_id).update_all(last_commented_at: created_at)
-    if Comment.where(post_id: post_id).count <= Danbooru.config.comment_threshold && !do_not_bump_post?
+    if !do_not_bump_post?
       Post.where(id: post_id).update_all(last_comment_bumped_at: created_at)
     end
   end
 
-  def update_last_commented_at_on_destroy
-    other_comments = Comment.where("post_id = ? and id <> ?", post_id, id).order(id: :desc)
-    if other_comments.count == 0
-      Post.where(id: post_id).update_all(last_commented_at: nil)
-    else
-      Post.where(id: post_id).update_all(last_commented_at: other_comments.first.created_at)
-    end
+  def update_last_commented_at
+    # Lock the post so that concurrent deletions see each other's changes.
+    post.lock!
 
-    other_comments = other_comments.where("do_not_bump_post = FALSE")
-    if other_comments.count == 0
-      Post.where(id: post_id).update_all(last_comment_bumped_at: nil)
-    else
-      Post.where(id: post_id).update_all(last_comment_bumped_at: other_comments.first.created_at)
-    end
+    # Keep both in one query. `MAX(created_at)` alone can make Postgres scan the whole created_at index.
+    last_commented_at, last_comment_bumped_at = post.comments.undeleted.pick(
+      Arel.sql("MAX(comments.created_at)"),
+      Arel.sql("MAX(comments.created_at) FILTER (WHERE NOT comments.do_not_bump_post)"),
+    )
+    post.update_columns(last_commented_at:, last_comment_bumped_at:) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def handle_reports_on_deletion

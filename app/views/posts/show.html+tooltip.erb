@@ -13,7 +13,7 @@
 
   <% if Danbooru.config.comments_enabled?.to_s.truthy? && @post.last_commented_at.present? %>
     <span class="post-tooltip-comments text-muted">
-      <span><%= @post.comments.count %></span>
+      <span><%= @post.comments.undeleted.count %></span>
       <%= comments_icon(class: "text-xxs") %>
     </span>
   <% end %>

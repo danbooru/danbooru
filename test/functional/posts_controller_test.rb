@@ -2251,6 +2251,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".post-tooltip-appeal a[href='#{user_path(appeal.creator)}']", text: appeal.creator.name
         end
 
+        should "not count deleted comments in the tooltip" do
+          post = create(:post)
+          create(:comment, post: post)
+          create(:comment, post: post, is_deleted: true)
+          get_auth post_path(post, variant: "tooltip"), @user
+
+          assert_response :success
+          assert_select ".post-tooltip-comments", text: "1"
+        end
+
         should "link to a search for posts without a source in the tooltip" do
           @post.update!(source: "")
           get_auth post_path(@post, variant: "tooltip"), @user

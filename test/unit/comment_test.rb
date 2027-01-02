@@ -270,20 +270,8 @@ class CommentTest < ActiveSupport::TestCase
         assert_not_nil(post.reload.last_comment_bumped_at)
       end
 
-      should "not bump the post after exceeding the threshold" do
-        Danbooru.config.stubs(:comment_threshold).returns(1)
-        p = create(:post)
-        c1 = create(:comment, post: p)
-        travel(2.seconds) do
-          create(:comment, post: p)
-        end
-        p.reload
-        assert_equal(c1.created_at.to_s, p.last_comment_bumped_at.to_s)
-      end
-
       should "always record the last_commented_at properly" do
         post = create(:post)
-        Danbooru.config.stubs(:comment_threshold).returns(1)
 
         c1 = create(:comment, do_not_bump_post: true, post: post)
         post.reload
@@ -307,15 +295,27 @@ class CommentTest < ActiveSupport::TestCase
         assert_equal(c1.created_at.to_s, post.last_comment_bumped_at.to_s)
       end
 
-      should_when_fixed "clear the post's last comment times when all comments are deleted, oldest first (#7208)" do
+      should "clear the post's last comment times when the only comments left are deleted" do
         post = create(:post)
-        c1 = travel_to(2.hours.ago) { create(:comment, post: post) }
-        c2 = travel_to(1.hour.ago) { create(:comment, post: post) }
+        c1 = create(:comment, post: post)
+        c2 = create(:comment, post: post)
 
         c1.update!(is_deleted: true)
         c2.update!(is_deleted: true)
+
         assert_nil(post.reload.last_commented_at)
         assert_nil(post.last_comment_bumped_at)
+      end
+
+      should "restore the post's last comment times when a comment is undeleted" do
+        post = create(:post)
+        comment = create(:comment, post: post)
+
+        comment.update!(is_deleted: true)
+        comment.update!(is_deleted: false)
+
+        assert_equal(comment.reload.created_at, post.reload.last_commented_at)
+        assert_equal(comment.created_at, post.last_comment_bumped_at)
       end
 
       should "be searchable" do
