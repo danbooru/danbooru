@@ -15,6 +15,9 @@
           <% preview.with_footer do %>
             <div class="mt-2 text-center text-balance text-xs leading-none">
               <%= link_to pool.pretty_name, pool, class: "pool-category-#{pool.category}" %>
+              <% if pool.is_deleted? %>
+                <span class="inactive">(deleted)</span>
+              <% end %>
             </div>
           <% end %>
         <% end %>

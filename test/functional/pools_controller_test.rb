@@ -209,6 +209,19 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "article#post_#{@post.id} a[href='#{pool_path(@pool)}']"
       end
+
+      should "hide deleted pools unless they are searched for" do
+        deleted_pool = as(@mod) { create(:pool, post_ids: [@post.id], is_deleted: true) }
+
+        get gallery_pools_path
+        assert_response :success
+        assert_select "a[href=?]", pool_path(deleted_pool), 0
+
+        get gallery_pools_path(search: { is_deleted: "true" })
+        assert_response :success
+        assert_select "a[href=?]", pool_path(deleted_pool)
+        assert_select ".inactive", "(deleted)"
+      end
     end
 
     context "new action" do
@@ -540,6 +553,25 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("Pool reverted", flash[:notice])
       end
 
+      should "restore the category of the previous version" do
+        as(@mod) { @pool.update!(category: "collection") }
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: @pool.versions.first.id }
+
+        assert_redirected_to @pool
+        assert_equal("series", @pool.reload.category)
+      end
+
+      should "keep the category when reverting to a version without one" do
+        version = @pool.versions.first
+        version.update!(category: nil)
+        as(@mod) { @pool.update!(category: "collection") }
+        put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id }
+
+        assert_redirected_to @pool
+        assert_equal([@post.id], @pool.reload.post_ids)
+        assert_equal("collection", @pool.category)
+      end
+
       should "allow reverting to a version that has too many links" do
         description = (0..Pool::MAX_LINKS).map { |i| "[[tag_#{i}]]" }.join(" ")
         pool = build(:pool, description: description)
@@ -556,13 +588,13 @@ class PoolsControllerTest < ActionDispatch::IntegrationTest
         version = @pool.versions.first
         stale_pool = Pool.find(@pool.id)
         Pool.stubs(:find).with(@pool.id.to_s).returns(stale_pool)
-        as(@user) { @pool.update!(category: "collection") }
+        as(@user) { @pool.update!(is_deleted: true) }
 
         put_auth revert_pool_path(@pool), @mod, params: { version_id: version.id }
 
         assert_redirected_to @pool
         assert_equal([@post.id], @pool.reload.post_ids)
-        assert_equal("collection", @pool.versions.last.category)
+        assert_equal(true, @pool.versions.last.is_deleted)
       end
 
       should "allow members to revert a deleted pool" do
