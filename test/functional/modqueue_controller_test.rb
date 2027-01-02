@@ -300,6 +300,30 @@ class ModqueueControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[type='text'][name='search[tags]'][data-shortcut='q']"
       end
+
+      should "select the current order in the order menu" do
+        get_auth modqueue_index_path(search: { order: "score" }), create(:approver)
+
+        assert_response :success
+        assert_select "select[name='search[order]'] option[selected]", text: "Score (Highest)", count: 1
+      end
+
+      should "only move a rejected post to the Seen tab for the approver who rejected it" do
+        disapproval = create(:post_disapproval)
+        other_approver = create(:approver)
+
+        get_auth modqueue_index_path, disapproval.user, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path(search: { modqueue: "seen" }), disapproval.user, as: :json
+        assert_equal([disapproval.post_id], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path, other_approver, as: :json
+        assert_equal([disapproval.post_id], response.parsed_body.pluck("id"))
+
+        get_auth modqueue_index_path(search: { modqueue: "seen" }), other_approver, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+      end
     end
   end
 end

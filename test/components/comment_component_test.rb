@@ -136,6 +136,29 @@ class CommentComponentTest < ViewComponent::TestCase
           assert_css("article.comment .unhide-comment-link")
         end
 
+        should "hide comments at or below the user's threshold" do
+          as(@user) { @comment.update!(score: 0) }
+
+          render_comment(@comment, current_user: create(:user, comment_threshold: 5))
+          assert_css("article.comment[data-is-thresholded=true]")
+
+          render_comment(@comment, current_user: create(:user, comment_threshold: 0))
+          assert_css("article.comment[data-is-thresholded=true]")
+
+          render_comment(@comment, current_user: create(:user, comment_threshold: -1))
+          assert_css("article.comment[data-is-thresholded=false]")
+        end
+
+        should "hide comments at or below -8 for logged out users" do
+          as(@user) { @comment.update!(score: -8) }
+          render_comment(@comment, current_user: User.anonymous)
+          assert_css("article.comment[data-is-thresholded=true]")
+
+          as(@user) { @comment.update!(score: -7) }
+          render_comment(@comment, current_user: User.anonymous)
+          assert_css("article.comment[data-is-thresholded=false]")
+        end
+
         should "not hide the comment if it's sticky" do
           as(@user) { @comment.update!(score: -9, is_sticky: true) }
           render_comment(@comment, current_user: @user)

@@ -5,7 +5,8 @@ class FavoritesController < ApplicationController
 
   def index
     user_name = search_param(:user_name)
-    @post = params[:post_id] ? Post.find(params.expect(:post_id)) : Post.find_by(id: search_param(:post_id))
+    post_id = params[:post_id] ? params.expect(:post_id) : search_param(:post_id)
+    @post = (params[:post_id] || request.variant.tooltip?) ? Post.find(post_id) : Post.find_by(id: post_id)
     @user = params[:user_id] ? User.find(params.expect(:user_id)) : User.find_by(id: search_param(:user_id))
     @user = User.find_by_name(user_name) if user_name
 

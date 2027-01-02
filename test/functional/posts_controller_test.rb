@@ -563,6 +563,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "a.paginator-prev", count: 0
           assert_select "a.paginator-next", count: 0
         end
+
+        should "accept post IDs too large for the ID column" do
+          get posts_path(page: "b99999999999999999999"), as: :json
+          assert_response :success
+          assert_equal(Post.order(id: :desc).ids, response.parsed_body.pluck("id"))
+
+          get posts_path(page: "a99999999999999999999"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
       end
 
       context "the save search button" do
@@ -881,6 +891,14 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "meta[name=description][content=?]", "See 1 1Girl images on #{Danbooru.config.app_name}. A hat and a nonexistent tag."
         end
 
+        should "say about how many images the tag has in the meta description" do
+          create(:tag, name: "touhou", post_count: 1_920)
+
+          get posts_path(tags: "touhou")
+          assert_response :success
+          assert_match(/\ASee over 1\.9 thousand touhou images/i, css_select("meta[name=description]").first["content"])
+        end
+
         should "show deleted posts for a status:DELETED search" do
           create(:deleted_post)
           get_auth posts_path(tags: "status:DELETED"), @user
@@ -1117,6 +1135,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal([], response.parsed_body)
         end
+
+        should "find no posts for an ai: search without a tag name" do
+          get posts_path(tags: "ai:"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get posts_path(tags: "ai:,"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+
+          get posts_path(tags: "ai:,50"), as: :json
+          assert_response :success
+          assert_equal([], response.parsed_body)
+        end
       end
 
       context "with a pool: search" do
@@ -1179,6 +1211,27 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_select "#excerpt h2 .inactive", text: "(deleted)"
           assert_select "#excerpt a[data-shortcut=e][href=?]", edit_pool_path(pool)
+        end
+
+        should "find and edit pools with Unicode names however the name is typed" do
+          post1 = create(:post)
+          post2 = create(:post)
+          kanji = as(@user) { create(:pool, name: "山田_太郎", post_ids: [post1.id]) }
+          accent = as(@user) { create(:pool, name: "\u00E9tude", post_ids: [post1.id]) }
+          emoji = as(@user) { create(:pool, name: "family_👨‍👩‍👧", post_ids: [post1.id]) }
+
+          get posts_path(format: :json, tags: "pool:\"山田\u3000太郎\"")
+          assert_equal([post1.id], response.parsed_body.pluck("id"))
+          get posts_path(format: :json, tags: "pool:e\u0301tude")
+          assert_equal([post1.id], response.parsed_body.pluck("id"))
+          get posts_path(format: :json, tags: "pool:family_👨‍👩‍👧")
+          assert_equal([post1.id], response.parsed_body.pluck("id"))
+
+          put_auth post_path(post2), @user, params: { post: { tag_string: "tagme pool:\"山田\u3000太郎\" pool:e\u0301tude pool:family_👨‍👩‍👧" }}, as: :json
+          assert_response :success
+          assert_equal([post1.id, post2.id], kanji.reload.post_ids)
+          assert_equal([post1.id, post2.id], accent.reload.post_ids)
+          assert_equal([post1.id, post2.id], emoji.reload.post_ids)
         end
       end
 
@@ -1648,12 +1701,58 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
+      should "redirect /post/index to the same search for tags with special characters" do
+        match = create(:post, tag_string: "a&b #c")
+        create(:post, tag_string: "a")
+
+        get "/post/index?tags=a%26b%20%23c&page=1"
+        assert_redirected_to "/posts?tags=a%26b+%23c&page=1"
+        follow_redirect!
+
+        assert_response :success
+        assert_select ".post-preview", count: 1
+        assert_select "#post_#{match.id}"
+      end
+
       should "redirect /post/show/:id to the post" do
         get "/post/show/1"
         assert_redirected_to post_path(1)
 
         get "/post/show/1/touhou-solo"
         assert_redirected_to post_path(1)
+      end
+
+      context "with a search: metatag" do
+        setup do
+          SavedSearch.stubs(:redis).returns(MockRedis.new)
+        end
+
+        # Requests set Time.zone to the user's time zone.
+        teardown { Time.zone = nil } # rubocop:disable Rails/TimeZoneAssignment
+
+        should "find the user's favorites for a saved fav: search" do
+          user = create(:gold_user)
+          post = create(:favorite, user: user).post
+          query = create(:saved_search, user: user, query: "fav:#{user.name}").query
+
+          SavedSearch.populate(query)
+          get_auth posts_path(tags: "search:all", format: :json), user
+          assert_response :success
+          assert_equal([post.id], response.parsed_body.pluck("id"))
+        end
+
+        should "find the posts from the day in the user's time zone for a saved search with a date" do
+          user = create(:user, time_zone: "Tokyo")
+          create(:saved_search, user: user, query: "date:2026-11-01", label_string: "foo")
+          post = create(:post, created_at: Time.utc(2026, 10, 31, 18, 0)) # 2026-11-01 03:00 in Tokyo, 2026-10-31 in the site's time zone
+          create(:post, created_at: Time.utc(2026, 11, 1, 18, 0)) # 2026-11-02 03:00 in Tokyo, 2026-11-01 in the site's time zone
+
+          get_auth posts_path(format: :json, tags: "search:foo"), user
+          Time.use_zone(Time.zone_default) { perform_enqueued_jobs } # Jobs run in a process that doesn't have the request's time zone.
+
+          get_auth posts_path(format: :json, tags: "search:foo"), user
+          assert_equal([post.id], response.parsed_body.pluck("id"))
+        end
       end
     end
 
@@ -1737,6 +1836,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           get "/posts/#{@posts[2].id}/show_seq?seq=next&tags[]"
           assert_response 400
         end
+      end
+
+      should "stay on the same post when the search has a syntax error" do
+        posts = create_list(:post, 2)
+
+        get show_seq_post_path(posts[1]), params: { seq: "next", q: "(" }
+        assert_redirected_to(post_path(posts[1], q: "("))
+      end
+
+      should "include deleted posts when the search asks for them" do
+        posts = [create(:post, tag_string: "touhou"), create(:deleted_post, tag_string: "touhou"), create(:post, tag_string: "touhou")]
+
+        get_auth show_seq_post_path(posts[2]), @user, params: { seq: "next", q: "touhou status:any" }
+        assert_redirected_to post_path(posts[1], q: "touhou status:any")
       end
     end
 
@@ -1964,6 +2077,20 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_select ".post-notice-child .post-preview", count: 4
       end
 
+      should "show a deleted child post together with its siblings on its own page" do
+        parent = create(:post)
+        create(:post, parent: parent)
+        deleted_child = create(:deleted_post, parent: parent)
+
+        get_auth post_path(deleted_child), create(:user, show_deleted_children: false)
+
+        assert_response :success
+        assert_select ".post-notice-child", text: /belongs to a parent\s+and has 1 sibling\b/
+        assert_select ".post-notice-child .post-preview", count: 3
+        assert_select ".post-notice-child .current-post", count: 1
+        assert_select ".post-notice-child .current-post[data-id='#{deleted_child.id}']"
+      end
+
       should "show the navigation bar above the image for users who prefer it there" do
         as(@user) { create(:pool).add!(@post) }
 
@@ -2051,6 +2178,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         post = create(:post, file_ext: "zip", media_asset: build(:media_asset, file_ext: "zip", duration: 2))
         get_auth post_path(post), user
         assert_select ".video-component[data-quality=original]"
+      end
+
+      should "use the user's default image size for an image" do
+        asset = create(:media_asset, image_width: 2000, image_height: 3000)
+        post = create(:post, md5: asset.md5, media_asset: asset, image_width: 2000, image_height: 3000)
+
+        get_auth post_path(post), create(:user, default_image_size: "large")
+        assert_select "#image[src*='sample-#{post.md5}'][width='850'][height='1275']", count: 1
+
+        get_auth post_path(post), create(:user, default_image_size: "original")
+        assert_select "#image[src*='#{post.md5}'][width='2000'][height='3000']", count: 1
+        assert_select "#image[src*='sample-']", count: 0
       end
 
       # Firefox restores the visible fields after a reload, but not the hidden old_* fields they're compared to.
@@ -2437,6 +2576,36 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           assert_select "#post-info-source", text: /Blog\./
           assert_select "#post-info-source a[href='Blog.']", count: 0
         end
+      end
+
+      context "for a user in another time zone" do
+        # Requests set Time.zone to the user's time zone.
+        teardown { Time.zone = nil } # rubocop:disable Rails/TimeZoneAssignment
+
+        should "link the date on the post page and in the tooltip to the posts from that day in the user's time zone" do
+          user = create(:user, time_zone: "Tokyo")
+          post = create(:post, created_at: Time.utc(2026, 10, 31, 16, 0)) # 2026-11-01 01:00 in Tokyo
+
+          get_auth post_path(post), user
+          assert_response :success
+          assert_select "#post-info-date a[href=?]", posts_path(tags: "date:2026-11-01")
+
+          get_auth post_path(post, variant: "tooltip"), user
+          assert_response :success
+          assert_select "a.post-tooltip-date[href=?]", posts_path(tags: "date:2026-11-01")
+
+          get_auth posts_path(format: :json, tags: "date:2026-11-01"), user
+          assert_equal([post.id], response.parsed_body.pluck("id"))
+        end
+      end
+
+      should "return logged-out users to the post after logging in to vote from the tooltip" do
+        post = create(:post)
+        get post_path(post, variant: "tooltip", preview: "true")
+
+        assert_response :success
+        assert_select ".post-tooltip-header a.post-upvote-link[href=?]", login_path(url: post_path(post)), count: 1
+        assert_select ".post-tooltip-header a.post-downvote-link[href=?]", login_path(url: post_path(post)), count: 1
       end
     end
 
@@ -2941,6 +3110,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
           assert_match(/Parent post does not exist/, response.body)
         end
+
+        should "still add the post to IQDB and save its commentary when the tags have an upvote: metatag" do
+          Danbooru.config.stubs(:iqdb_url).returns("http://localhost:5588")
+
+          assert_enqueued_jobs(1, only: IqdbAddPostJob) do
+            post_auth posts_path(format: :json), @uploader, params: {
+              upload_media_asset_id: @asset.id,
+              post: { rating: "s", tag_string: "aaa bbb upvote:me", artist_commentary: { original_title: "title", original_description: "description" }},
+            }
+          end
+
+          assert_response :success
+          post = Post.find(response.parsed_body["id"])
+          assert_equal(["aaa bbb", 1], [post.tag_string, post.score])
+          assert_equal("title", post.artist_commentary.original_title)
+          assert_equal(1, post.versions.count)
+        end
       end
 
       context "with blank or malformed params" do
@@ -2961,6 +3147,27 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
           upload_media_asset = create(:upload_media_asset, upload: create(:upload, uploader: @user, media_asset_count: 1, status: "completed"), media_asset: create(:media_asset), status: "active")
           post_auth posts_path, @user, params: { upload_media_asset_id: upload_media_asset.id, post: { rating: "x", tag_string: "aaa" }}
           assert_select "textarea[name='post[tag_string]']", text: "aaa"
+        end
+
+        should "return 403 when the commentary is a string" do
+          assert_no_difference("Post.count") do
+            post_auth posts_path(format: :json), @user, params: { upload_media_asset_id: @upload_media_asset.id, post: { rating: "s", tag_string: "aaa", artist_commentary: "a" }}
+          end
+
+          assert_response 403
+        end
+
+        should "not change the original post if a duplicate is uploaded with an array or hash for the tags" do
+          original = create(:post, rating: "s", tag_string: "aaa", media_asset: @media_asset)
+
+          post_auth posts_path, @user, params: { upload_media_asset_id: @upload_media_asset.id, post: { rating: "g", tag_string: ["bbb"] }}
+          assert_response 403
+
+          post_auth posts_path, @user, params: { upload_media_asset_id: @upload_media_asset.id, post: { rating: "g", tag_string: { a: "bbb" }}}
+          assert_response 403
+
+          assert_equal("aaa", original.reload.tag_string)
+          assert_equal("s", original.rating)
         end
       end
 
@@ -3125,6 +3332,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_match(/Could not update parent \(parent:abc is not a valid post ID\)/, response.body)
         assert_no_match(/Alpine\.morph/, response.body)
         assert_equal("aaaa", @post.reload.tag_string)
+      end
+
+      should "escape HTML from the tag string in the error for a tag script" do
+        user = create(:gold_user)
+        post = as(user) { create(:post) }
+
+        put_auth post_path(post, format: :js), user, params: { mode: "tag-script", post: { old_tag_string: "", tag_string: "parent:<b>x</b>" }}, xhr: true
+
+        assert_response :success
+        assert_match(/Post ##{post.id}: .*&lt;b&gt;x/, response.body)
+        assert_no_match(/<b>x/, response.body)
       end
 
       should "ignore restricted params" do
@@ -3356,6 +3574,13 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
       end
 
+      should "replace null tags with tagme and accept a null parent" do
+        put_auth post_path(@post, format: :json), @user, params: { post: { parent_id: nil, tag_string: nil }}, as: :json
+
+        assert_response :success
+        assert_equal(["tagme", nil], [@post.reload.tag_string, @post.parent_id])
+      end
+
       should "apply the other metatags when the favgroup doesn't exist or the user doesn't have permission" do
         post = create(:post, tag_string: "aaa")
         user = create(:gold_user)
@@ -3447,6 +3672,15 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_redirected_to post_path(post)
         assert_equal("tagme", post.reload.tag_string)
         assert_match(/'width:abc' cannot begin with 'width:'/, flash[:notice])
+      end
+
+      should "ignore a category prefix without a tag name, with a warning" do
+        put_auth post_path(@post), @user, params: { post: { tag_string: "aaa art:" }}
+
+        assert_redirected_to @post
+        assert_equal("aaa", @post.reload.tag_string)
+        assert_match(/Couldn't add tag: .*cannot be blank/, flash[:notice])
+        assert_equal(false, Tag.exists?(name: ""))
       end
 
       context "with an ID too big for the database" do
@@ -3721,6 +3955,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(flash[:notice])
         assert_equal("aaa", post.reload.tag_string)
         assert_equal("q", post.rating)
+      end
+
+      should "swap the posts when the version's parent is now its child" do
+        post_a = as(@user) { create(:post) }
+        post_b = as(@user) { create(:post, parent: post_a) }
+        version = post_b.versions.first
+        travel(2.hours)
+        as(create(:user)) { post_b.update!(parent_id: nil) }
+        as(create(:user)) { post_a.reload.update!(parent_id: post_b.id) }
+        travel(2.hours)
+
+        put_auth revert_post_path(post_b), @user, params: { version_id: version.id }
+
+        assert_redirected_to post_b
+        assert_nil(flash[:notice])
+        assert_equal(post_a.id, post_b.reload.parent_id)
+        assert_nil(post_a.reload.parent_id)
+        assert_equal([true, false], [post_a.has_children, post_b.has_children])
+        assert_equal([nil, post_b.id, nil], post_a.versions.map(&:parent_id))
+        assert_equal(@user, post_a.versions.last.updater)
       end
     end
 

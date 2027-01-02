@@ -45,6 +45,17 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
           assert_response :success
           assert_equal(false, @post.reload.is_deleted?)
         end
+
+        should "move the post to the top of order:change searches" do
+          deleted_post = travel_to(2.weeks.ago) { create(:deleted_post) }
+          travel_to(1.week.ago) { create(:post) }
+
+          post_auth post_approvals_path(post_id: deleted_post.id), @approver, as: :json
+          assert_equal(true, deleted_post.reload.is_active?)
+
+          get_auth posts_path(tags: "order:change"), @approver, as: :json
+          assert_equal(deleted_post.id, response.parsed_body.pick("id"))
+        end
       end
 
       context "for an appealed post" do
@@ -84,6 +95,16 @@ class PostApprovalsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
         assert_equal(true, @post.reload.is_pending?)
+      end
+
+      should "let an approver approve a post they rejected earlier" do
+        disapproval = create(:post_disapproval, reason: "poor_quality")
+
+        post_auth post_approvals_path(post_id: disapproval.post_id), disapproval.user, as: :json
+
+        assert_response 201
+        assert_equal(true, disapproval.post.reload.is_active?)
+        assert_equal(disapproval.user, disapproval.post.approver)
       end
     end
 

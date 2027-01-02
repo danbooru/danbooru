@@ -422,6 +422,37 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "update the automatic tags to match the new file" do
+        post = create(:post, tag_string: "touhou")
+        user = create(:moderator_user)
+
+        video = Rack::Test::UploadedFile.new("test/files/mp4/test-300x300.mp4")
+        post_auth post_replacements_path, user, params: { post_id: post.id, post_replacement: { replacement_file: video, final_source: "https://example.com/1" }}
+        assert_equal("Post replaced", flash[:notice])
+        assert_equal("animated lowres touhou video", post.reload.tag_string)
+
+        image = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+        post_auth post_replacements_path, user, params: { post_id: post.id, post_replacement: { replacement_file: image, final_source: "https://example.com/1" }}
+        assert_equal("Post replaced", flash[:notice])
+        assert_equal("lowres touhou", post.reload.tag_string)
+      end
+
+      should "leave a flagged post flagged and in the modqueue" do
+        post = create(:post)
+        flag = create(:post_flag, post: post)
+        user = create(:moderator_user)
+        file = Rack::Test::UploadedFile.new("test/files/jpg/test.jpg")
+
+        post_auth post_replacements_path, user, params: { post_id: post.id, post_replacement: { replacement_file: file }}
+        assert_equal("Post replaced", flash[:notice])
+        assert_equal("ecef68c44edb8a0d6a3070b5f8e8ee76", post.reload.md5)
+        assert_equal([true, "pending"], [post.is_flagged?, flag.reload.status])
+
+        get_auth modqueue_index_path(format: :json), user
+        assert_response :success
+        assert_equal([post.id], response.parsed_body.pluck("id"))
+      end
     end
 
     context "new action" do
@@ -578,6 +609,14 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
 
           assert_equal([@hidden_replacement.id], response.parsed_body.pluck("id"))
         end
+      end
+
+      should "shorten long sources that are links" do
+        replacement = create(:post_replacement, post: create(:post, source: "https://example.com/#{"a" * 200}.jpg"), replacement_url: "https://example.com/#{"b" * 200}.jpg")
+
+        get post_replacements_path
+        assert_response :success
+        assert_equal(["https://example.com/#{"a" * 41}...", "https://example.com/#{"b" * 41}..."], css_select("#post-replacement-#{replacement.id} .source-column dd a").map(&:text))
       end
     end
 
