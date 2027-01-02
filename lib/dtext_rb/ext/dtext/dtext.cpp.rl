@@ -1181,9 +1181,11 @@ void StateMachine::append_internal_url(const DText::URL& url) {
       }
     } else if (controller == "wiki_pages" && fragment.empty()) {
       // https://danbooru.donmai.us/wiki_pages/tag_group%3Aposture, but not
-      // https://danbooru.donmai.us/wiki_pages/show_or_new?title=touhou or https://danbooru.donmai.us/wiki_pages/new
+      // https://danbooru.donmai.us/wiki_pages/show_or_new?title=touhou, https://danbooru.donmai.us/wiki_pages/new, or
+      // https://danbooru.donmai.us/wiki_pages/touhou.json
       auto name = uri_unescape(id);
-      if (name != "new" && name != "show_or_new" && is_valid_text(name)) {
+      bool has_format = id.ends_with(".json") || id.ends_with(".xml") || id.ends_with(".html");
+      if (name != "new" && name != "show_or_new" && !has_format && is_valid_text(name)) {
         return append_wiki_link({}, name, {}, name, {});
       }
     }

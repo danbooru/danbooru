@@ -516,6 +516,95 @@ class DtextEditorSystemTest < ApplicationSystemTestCase
           assert_equal "hello #{new_url}", @full_editor_field.value
         end
 
+        should "convert a URL to a page or post in a forum topic to a shortlink" do
+          url = URI.join(current_url, "/forum_topics/1234?page=2").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "topic #1234/p2", @full_editor_field.value
+
+          url = URI.join(current_url, "/forum_topics/1234#forum_post_5678").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "forum #5678", @full_editor_field.value
+
+          url = URI.join(current_url, "/forum_topics/1234?page=2#forum_post_5678").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "forum #5678", @full_editor_field.value
+
+          url = URI.join(current_url, "/forum_topics/1234?page=b5678").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+        end
+
+        should "not convert a URL to a page or section of a post, pool, or wiki page" do
+          url = URI.join(current_url, "/pools/1234?page=2").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+
+          url = URI.join(current_url, "/posts/1234#comment_5678").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+
+          url = URI.join(current_url, "/wiki_pages/touhou#dtext-see-also").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+        end
+
+        should "convert a URL to a wiki with a question mark in its title to a wiki link" do
+          url = URI.join(current_url, "/wiki_pages/who_is_she%3F").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "[[who is she?]]", @full_editor_field.value
+        end
+
+        should "convert a URL with a query string that isn't a page number to a shortlink" do
+          url = URI.join(current_url, "/posts/1234?q=touhou").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "post #1234", @full_editor_field.value
+
+          url = URI.join(current_url, "/wiki_pages/touhou?z=1").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "[[touhou]]", @full_editor_field.value
+        end
+
+        should "convert a URL to a wiki ID to a wiki ID link" do
+          url = URI.join(current_url, "/wiki_pages/10933").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "wiki #10933", @full_editor_field.value
+        end
+
+        should "not convert a URL to a wiki with a pipe in its title to a wiki link" do
+          url = URI.join(current_url, "/wiki_pages/8%7C").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+        end
+
+        should "not convert the edit page of a wiki to a wiki link" do
+          url = URI.join(current_url, "/wiki_pages/touhou/edit").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+
+          url = URI.join(current_url, "/wiki_pages/fate/stay_night/edit").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal url, @full_editor_field.value
+
+          url = URI.join(current_url, "/wiki_pages/fate/stay_night").to_s
+          @full_editor_field.set("")
+          paste_dtext(url, selector: @full_editor_selector)
+          assert_equal "[[fate/stay night]]", @full_editor_field.value
+        end
+
         should "convert a URL from an alternate domain to a shortlink" do
           Danbooru.config.stubs(:alternate_domains).returns(["betabooru.donmai.us", "safebooru.donmai.us"])
           visit post_path(@post)
