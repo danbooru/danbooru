@@ -178,6 +178,8 @@ action media_embeds_enabled { options.f_media_embeds }
 action in_quote { dstack_is_open(BLOCK_QUOTE) }
 action in_expand { dstack_is_open(BLOCK_EXPAND) }
 action in_spoiler { dstack_is_open(BLOCK_SPOILER) }
+action in_th { dstack_is_open(BLOCK_TH) }
+action in_td { dstack_is_open(BLOCK_TD) }
 action below_max_depth { parent_depth + dstack.size() < MAX_NESTING_DEPTH }
 action is_allowed_emoji { is_allowed_emoji({ f1, f2 + 1 }) }
 action save_tag_attribute { tag_attributes[{ a1, a2 }] = { b1, b2 }; }
@@ -622,14 +624,20 @@ inline := |*
   };
 
   (newline ws*)? close_th => {
-    if (dstack_close_element(BLOCK_TH, { ts, te })) {
-      fret;
+    if (dstack_is_open(BLOCK_TH)) {
+      dstack_close_until(BLOCK_TH);
+      fgoto table;
+    } else {
+      append_html_escaped({ ts, te });
     }
   };
 
   (newline ws*)? close_td => {
-    if (dstack_close_element(BLOCK_TD, { ts, te })) {
-      fret;
+    if (dstack_is_open(BLOCK_TD)) {
+      dstack_close_until(BLOCK_TD);
+      fgoto table;
+    } else {
+      append_html_escaped({ ts, te });
     }
   };
 
@@ -752,6 +760,8 @@ nodtext := |*
   };
 *|;
 
+# Always called from `main`. Cells jump to `inline` instead of calling it, so that block markup inside a cell returns to
+# `main`, like it does anywhere else.
 table := |*
   open_colgroup => {
     dstack_open_element_attributes(BLOCK_COLGROUP, "colgroup");
@@ -784,7 +794,7 @@ table := |*
 
   open_th => {
     dstack_open_element_attributes(BLOCK_TH, "th");
-    fcall inline;
+    fgoto inline;
   };
 
   open_tr => {
@@ -797,7 +807,7 @@ table := |*
 
   open_td => {
     dstack_open_element_attributes(BLOCK_TD, "td");
-    fcall inline;
+    fgoto inline;
   };
 
   close_table => {
@@ -884,6 +894,16 @@ main := |*
     fcall table;
   };
 
+  (ws | newline)* (close_th when in_th) => {
+    dstack_close_until(BLOCK_TH);
+    fcall table;
+  };
+
+  (ws | newline)* (close_td when in_td) => {
+    dstack_close_until(BLOCK_TD);
+    fcall table;
+  };
+
   open_tn => {
     dstack_close_leaf_blocks();
     dstack_open_element(BLOCK_TN, "<p class=\"tn\">");
@@ -939,7 +959,7 @@ main := |*
     g_debug("block char");
     fhold;
 
-    if (dstack.empty() || dstack_check(BLOCK_QUOTE) || dstack_check(BLOCK_SPOILER) || dstack_check(BLOCK_EXPAND) || dstack_check(BLOCK_MEDIA_GALLERY)) {
+    if (dstack.empty() || dstack_check(BLOCK_QUOTE) || dstack_check(BLOCK_SPOILER) || dstack_check(BLOCK_EXPAND) || dstack_check(BLOCK_TH) || dstack_check(BLOCK_TD) || dstack_check(BLOCK_MEDIA_GALLERY)) {
       dstack_open_element(BLOCK_P, "<p>");
     }
 
@@ -974,10 +994,12 @@ bool StateMachine::dstack_check(element_t expected_element) {
   return dstack_peek() == expected_element;
 }
 
-// Return true if the given tag is currently open.
+// Return true if the given tag is currently open. Inside a table cell, only tags in the same cell count, so that closing
+// tags in a cell can't close tags outside it. This stops at the table, not the cell, so that `[/td]` can find its cell.
 bool StateMachine::dstack_is_open(element_t element) {
   DTEXT_WORK(dstack.size());
-  return std::find(dstack.begin(), dstack.end(), element) != dstack.end();
+  auto table = std::find(dstack.rbegin(), dstack.rend(), BLOCK_TABLE);
+  return std::find(dstack.rbegin(), table, element) != table;
 }
 
 int StateMachine::dstack_count(element_t element) {
@@ -1521,12 +1543,12 @@ void StateMachine::dstack_rewind() {
   }
 }
 
-// container blocks: [spoiler], [quote], [expand], [tn], media galleries (`* !post #1`)
-// leaf blocks: [nodtext], [code], [table], [td]?, [th]?, <h1>, <p>, <li>, <ul>
+// container blocks: [spoiler], [quote], [expand], [th], [td], [tn], media galleries (`* !post #1`)
+// leaf blocks: [nodtext], [code], [table], <h1>, <p>, <li>, <ul>
 void StateMachine::dstack_close_leaf_blocks() {
   g_debug("dstack close leaf blocks");
 
-  while (!dstack.empty() && !dstack_check(BLOCK_QUOTE) && !dstack_check(BLOCK_SPOILER) && !dstack_check(BLOCK_EXPAND) && !dstack_check(BLOCK_TN) && !dstack_check(BLOCK_MEDIA_GALLERY)) {
+  while (!dstack.empty() && !dstack_check(BLOCK_QUOTE) && !dstack_check(BLOCK_SPOILER) && !dstack_check(BLOCK_EXPAND) && !dstack_check(BLOCK_TH) && !dstack_check(BLOCK_TD) && !dstack_check(BLOCK_TN) && !dstack_check(BLOCK_MEDIA_GALLERY)) {
     dstack_rewind();
   }
 }

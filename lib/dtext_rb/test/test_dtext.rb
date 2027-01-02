@@ -620,7 +620,7 @@ class DTextParserTest < Minitest::Test
     assert_parse('<blockquote><pre>foo[/quote]</pre></blockquote>', "[quote][code]foo[/quote]")
     assert_parse('<blockquote><details><summary>Show</summary><div><p>foo</p></div></details></blockquote>', "[quote][expand]foo[/quote]")
     assert_parse('<blockquote><p>foo[/quote]</p></blockquote>', "[quote][nodtext]foo[/quote]")
-    assert_parse('<blockquote><table class="striped"><td>foo</td></table></blockquote>', "[quote][table][td]foo[/quote]")
+    assert_parse('<blockquote><table class="striped"><td>foo[/quote]</td></table></blockquote>', "[quote][table][td]foo[/quote]")
     assert_parse('<blockquote><ul><li>foo</li></ul></blockquote>', "[quote]* foo[/quote]")
     assert_parse('<blockquote><h1>foo</h1></blockquote>', "[quote]h1. foo[/quote]")
 
@@ -638,6 +638,7 @@ class DTextParserTest < Minitest::Test
     assert_parse("#{'<div class="spoiler">' * 100}<p>#{"[spoiler]" * 50}x</p>#{"</div>" * 100}", "#{"[spoiler]" * 150}x")
     assert_parse("#{"<details><summary>Show</summary><div>" * 100}<p>#{"[expand]" * 50}x</p>#{"</div></details>" * 100}", "#{"[expand]" * 150}x")
     assert_parse(%{<table class="striped">#{"<tr>" * 99}#{"</tr>" * 99}</table>}, "[table]#{"[tr]" * 150}x")
+    assert_parse(%{#{'<table class="striped"><td>' * 50}<br>[table][td]<br>x#{"</td></table>" * 50}}, "#{"[table][td]\n" * 51}x")
 
     # Tags in link titles count towards the same limit as the tags around the link.
     link = '<a rel="external nofollow noreferrer" class="dtext-link dtext-external-link dtext-named-external-link" href="http://example.com">'
@@ -1776,6 +1777,38 @@ class DTextParserTest < Minitest::Test
     assert_parse('<p>foo</p><table class="striped"><tr><td>a</td></tr></table>', "foo\n\n [table][tr][td]a[/td][/tr][/table]")
   end
 
+  def test_table_cells_with_blocks
+    assert_parse('<table class="striped"><tr><td>x<hr><p>after</p></td></tr></table><p>visible</p>', "[table][tr][td]x\n[hr]\nafter[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><th>x<hr><p>after</p></th></tr></table><p>visible</p>', "[table][tr][th]x\n[hr]\nafter[/th][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<div class="spoiler"><p>a</p></div></td></tr></table><p>visible</p>', "[table][tr][td]x\n[spoiler]\na\n[/spoiler]\n[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<pre>a</pre></td></tr></table><p>visible</p>', "[table][tr][td]x\n[code]\na\n[/code]\n[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<ul><li>a</li><li>b</li></ul></td></tr></table><p>visible</p>', "[table][tr][td]x\n* a\n* b\n[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<ul><li>a</li></ul></td><td>b</td></tr></table><p>visible</p>', "[table][tr][td]x\n* a[/td][td]b[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<h1>a</h1><p>b</p></td></tr></table><p>visible</p>', "[table][tr][td]x\nh1. a\nb[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<h1>a</h1></td><td>b<br>c</td></tr></table><p>visible</p>', "[table][tr][td]x\nh1. a[/td][td]b\nc[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<p>y</p></td></tr></table><p>visible</p>', "[table][tr][td]x\n\ny[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x</td></tr></table><p>visible</p>', "[table][tr][td]x\n\n[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><th>x</th></tr></table><p>visible</p>', "[table][tr][th]x\n\n[/th][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td><blockquote><p>a</p></blockquote></td></tr></table><p>visible</p>', "[table][tr][td][quote]a[/quote][/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td><blockquote><p>a</p></blockquote><p>b</p></td></tr></table><p>visible</p>', "[table][tr][td][quote]a[/quote]b[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<details><summary>Show</summary><div><p>a</p></div></details></td></tr></table><p>visible</p>', "[table][tr][td]x\n[expand]a[/expand][/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<table class="striped"><tr><td>a</td></tr></table><p>b</p></td><td>c</td></tr></table><p>visible</p>', "[table][tr][td]x\n[table][tr][td]a[/td][/tr][/table]\nb[/td][td]c[/td][/tr][/table]\nvisible")
+  end
+
+  def test_table_cells_with_unclosed_tags
+    assert_parse('<table class="striped"><tr><td><strong>a</strong></td><td>b</td></tr></table><p>visible</p>', "[table][tr][td][b]a[/td][td]b[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td><blockquote><p>a</p></blockquote></td><td>b</td></tr></table><p>visible</p>', "[table][tr][td][quote]a[/td][td]b[/td][/tr][/table]\nvisible")
+    assert_parse('<table class="striped"><tr><td>x<div class="spoiler"><p>a</p></div></td><td>b</td></tr></table><p>visible</p>', "[table][tr][td]x\n[spoiler]\na[/td][td]b[/td][/tr][/table]\nvisible")
+  end
+
+  def test_table_cells_cannot_close_outer_blocks
+    assert_parse('<div class="spoiler"><table class="striped"><tr><td>a[/spoiler]</td><td>b</td></tr></table></div><p>visible</p>', "[spoiler][table][tr][td]a[/spoiler][/td][td]b[/td][/tr][/table][/spoiler]\nvisible")
+    assert_parse('<blockquote><table class="striped"><tr><td>a[/quote]</td><td>b</td></tr></table></blockquote><p>visible</p>', "[quote][table][tr][td]a[/quote][/td][td]b[/td][/tr][/table][/quote]\nvisible")
+    assert_parse('<details><summary>Show</summary><div><table class="striped"><tr><td>a[/expand]</td><td>b</td></tr></table></div></details><p>visible</p>', "[expand][table][tr][td]a[/expand][/td][td]b[/td][/tr][/table][/expand]\nvisible")
+    assert_parse('<blockquote><table class="striped"><tr><td>a<p>[/quote]</p></td></tr></table></blockquote><p>visible</p>', "[quote][table][tr][td]a\n\n[/quote][/td][/tr][/table][/quote]\nvisible")
+    assert_parse('<table class="striped"><tr><td>a<table class="striped"><tr><th>b[/td]</th></tr></table></td><td>c</td></tr></table>', "[table][tr][td]a\n[table][tr][th]b[/td][/th][/tr][/table][/td][td]c[/td][/tr][/table]")
+  end
+
   def test_unclosed_tables
     assert_parse('<table class="striped"><th>foo</th></table>', "[table][th]foo")
     assert_parse('<table class="striped"><td>foo</td></table>', "[table][td]foo")
@@ -2421,10 +2454,16 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("* a#{" " * 100_000}b")
     assert_fast_parse("[quote]a#{" " * 100_000}b")
     assert_fast_parse("[table][tr][td]a#{" " * 100_000}b")
+    assert_fast_parse("[table][tr][td]a\n\n#{" " * 100_000}b")
     assert_fast_parse("a #{"\n" * 1_000}" * 100)
     assert_fast_parse("a#{" \n" * 50_000}b")
     assert_fast_parse("a#{"\n\n\r\r\r" * 30_000}b")
     assert_fast_parse("[quote]a#{"\n\n\r\r\r" * 30_000}b")
+  end
+
+  def test_many_unclosed_tables
+    assert_fast_parse("[table][td]a\n\n" * 20_000)
+    assert_fast_parse("[table][td]a\n\n#{"\n \n[/t" * 20_000}")
   end
 
   def test_many_unclosed_bbcode_links

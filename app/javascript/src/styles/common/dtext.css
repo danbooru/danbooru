@@ -215,6 +215,26 @@
     }
   }
 
+  /* Make embeds in table cells follow the nearest [align="..."], like text does. text-align doesn't move blocks. */
+  thead, tbody, tr, td, th {
+    &[align] {
+      --embed-margin-left: 0;
+      --embed-margin-right: auto;
+    }
+
+    &[align="center"] { --embed-margin-left: auto; }
+
+    &[align="right"] {
+      --embed-margin-left: auto;
+      --embed-margin-right: 0;
+    }
+
+    &[align] article {
+      margin-left: var(--embed-margin-left);
+      margin-right: var(--embed-margin-right);
+    }
+  }
+
   emoji[data-mode="block"] {
     display: inline-block;
     font-size: var(--max-sticker-size);
