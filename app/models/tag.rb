@@ -11,6 +11,7 @@ class Tag < ApplicationRecord
 
   attr_accessor :updater, :skip_name_validation, :is_bulk_update_request
 
+  attribute :id, :id
   attribute :category, default: -> { Tag.categories.general }
 
   has_one :wiki_page, foreign_key: "title", primary_key: "name"

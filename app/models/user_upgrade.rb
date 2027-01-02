@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class UserUpgrade < ApplicationRecord
+  attribute :id, :id
+
   belongs_to :recipient, class_name: "User"
   belongs_to :purchaser, class_name: "User"
 

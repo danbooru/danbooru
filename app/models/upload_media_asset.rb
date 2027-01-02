@@ -3,6 +3,8 @@
 class UploadMediaAsset < ApplicationRecord
   extend Memoist
 
+  attribute :id, :id, limit: 8
+
   attr_accessor :file
 
   belongs_to :upload

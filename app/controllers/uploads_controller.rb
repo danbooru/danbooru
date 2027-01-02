@@ -6,9 +6,10 @@ class UploadsController < ApplicationController
 
   def index
     @mode = params.fetch(:mode, "gallery")
+    user = User.find(params.expect(:user_id)) if params[:user_id]
 
     @defaults = {} #: Hash[Symbol, untyped]
-    @defaults[:uploader_id] = params[:user_id]
+    @defaults[:uploader_id] = user&.id
     @defaults[:status] = "completed" if request.format.html?
 
     @uploads = authorize Upload.visible(current_user).paginated_search(params, limit: per_page, max_limit: PostSets::Post::MAX_PER_PAGE, count_pages: true, defaults: @defaults)

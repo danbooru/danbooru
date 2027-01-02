@@ -153,6 +153,25 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
+      should "search for a list of post IDs" do
+        create(:favorite, post: @post)
+        create(:favorite)
+
+        get favorites_path(search: { post_id: "#{@post.id},#{@faved_post.id}" }), as: :json
+        assert_response :success
+        assert_equal([@post.id, @faved_post.id].sort, response.parsed_body.pluck("post_id").sort)
+      end
+
+      should "search for a list of user IDs" do
+        other_user = create(:user)
+        create(:favorite, post: @post, user: other_user)
+        create(:favorite)
+
+        get favorites_path(search: { user_id: "#{@user.id},#{other_user.id}" }), as: :json
+        assert_response :success
+        assert_equal([@user.id, other_user.id].sort, response.parsed_body.pluck("user_id").sort)
+      end
+
       should "return 422 for a search[post_id] param that is an array or hash" do
         get favorites_path(search: { post_id: [@post.id] })
         assert_response 422
@@ -350,6 +369,13 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         assert_equal(0, @faved_post.votes.active.count)
         assert_equal(1, @faved_post.votes.deleted.count)
         assert_equal(0, @user.reload.favorite_count)
+      end
+
+      should "return 404 for a post ID that isn't a whole number" do
+        delete_auth favorite_path("#{@faved_post.id}abc"), @user, xhr: true
+
+        assert_response 404
+        assert_equal(1, @faved_post.favorites.count)
       end
 
       should "remove the favorite over HTML" do

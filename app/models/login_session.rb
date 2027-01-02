@@ -7,7 +7,7 @@
 # identify their current login session. It's cleared when the user logs out. The session ID is also stored in the
 # session cookie, but it isn't cleared when the user logs out, so it can be shared across multiple logins.
 class LoginSession < ApplicationRecord
-  attribute :id
+  attribute :id, :id, limit: 8
   attribute :created_at
   attribute :updated_at
   attribute :user_id

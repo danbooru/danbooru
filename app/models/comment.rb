@@ -4,6 +4,9 @@ class Comment < ApplicationRecord
   # Max wiki, external, forum, and embed links in a single comment.
   MAX_LINKS = 1_000
 
+  attribute :id, :id
+  attribute :post_id, :id
+
   belongs_to :post
   belongs_to :creator, class_name: "User"
   belongs_to :updater, class_name: "User", default: -> { creator }

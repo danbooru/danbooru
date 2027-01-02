@@ -7,6 +7,8 @@ class WikiPage < ApplicationRecord
   # Max wiki, external, forum, and embed links in a single wiki page. A few list wikis have over 1,500.
   MAX_LINKS = 2_500
 
+  attribute :id, :id
+
   before_save :add_rename_warnings
   after_save :create_version
 

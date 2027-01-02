@@ -9,6 +9,7 @@ class UpgradeCode < ApplicationRecord
 
   UPGRADE_CODE_LENGTH = 8
 
+  attribute :id, :id, limit: 8
   attribute :code, default: -> { UpgradeCode.generate_code }
   attribute :status, default: :unsold
 

@@ -7,6 +7,7 @@ class ApiKey < ApplicationRecord
   # XXX Not used until the column is added in production.
   self.ignored_columns += [:expires_at]
 
+  attribute :id, :id
   attribute :permitted_ip_addresses, :ip_address, array: true
   attribute :last_ip_address, :ip_address
   attribute :key, default: -> { ApiKey.generate_key }

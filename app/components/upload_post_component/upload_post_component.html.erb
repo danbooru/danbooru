@@ -164,7 +164,7 @@
             <% end %>
 
             <% t.panel("Similar") do %>
-              <%= f.input :parent_id, label: "Parent ID", as: :string, input_html: { value: post.parent_id } %>
+              <%= f.input :parent_id, label: "Parent ID", as: :string, input_html: { value: post.parent_id_before_type_cast } %>
 
               <%= render BlacklistComponent.new(user: current_user, inline: true) %>
 

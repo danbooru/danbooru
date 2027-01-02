@@ -20,6 +20,8 @@ class ModAction < ApplicationRecord
     dmca_request_rejected
   ]
 
+  attribute :id, :id
+
   dtext_attribute :description, inline: true # defines :dtext_description
 
   belongs_to :creator, class_name: "User"

@@ -477,6 +477,31 @@ class PostReplacementsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#post-replacement-#{@post_replacement.id} a[href='#{post_path(@post_replacement.post)}']"
       end
 
+      should "only list the post's replacements on /posts/:id/replacements" do
+        get "/posts/#{@post_replacement.post_id}/replacements.json"
+        assert_response :success
+        assert_equal([@post_replacement.id], response.parsed_body.pluck("id"))
+      end
+
+      should "return 400 for a post_id param that is an array or hash" do
+        get "/post_replacements?post_id[]"
+        assert_response 400
+
+        get post_replacements_path(post_id: [@post_replacement.post_id])
+        assert_response 400
+
+        get post_replacements_path(post_id: { a: @post_replacement.post_id })
+        assert_response 400
+      end
+
+      should "return 404 on /posts/:id/replacements if the ID isn't a whole number" do
+        get "/posts/#{@post_replacement.post_id},#{@admin_replacement.post_id}/replacements.json"
+        assert_response 404
+
+        get "/posts/#{@post_replacement.post_id}abc/replacements"
+        assert_response 404
+      end
+
       should "only allow moderators to search for partial md5s" do
         get_auth post_replacements_path(search: { old_md5_like: "*" }), create(:user), as: :json
         assert_response 422

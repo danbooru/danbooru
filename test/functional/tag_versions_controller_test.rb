@@ -109,6 +109,24 @@ class TagVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
+      should "search for a list of tag IDs" do
+        other_version = create(:tag_version)
+        create(:tag_version)
+
+        get tag_versions_path(search: { tag_id: "#{@tag.id},#{other_version.tag_id}" }), as: :json
+        assert_response :success
+        assert_equal([@tag.id, other_version.tag_id].sort, response.parsed_body.pluck("tag_id").uniq.sort)
+      end
+
+      should "search for a list of updater IDs" do
+        other_version = create(:tag_version, updater: create(:user))
+        create(:tag_version, updater: create(:user))
+
+        get tag_versions_path(search: { updater_id: "#{@user.id},#{other_version.updater_id}" }), as: :json
+        assert_response :success
+        assert_equal([@user.id, other_version.updater_id].sort, response.parsed_body.pluck("updater_id").uniq.sort)
+      end
+
       should "return 422 for a search[tag_id] param that is an array or hash" do
         get tag_versions_path(search: { tag_id: [@tag.id] })
         assert_response 422

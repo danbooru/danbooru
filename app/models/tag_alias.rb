@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class TagAlias < TagRelationship
+  attribute :id, :id
+
   # Validate that the alias doesn't exist yet when it's created or when a BUR
   # is requested, but not when a BUR is approved (to allow failed BURs to be reapproved)
   validates :antecedent_name, uniqueness: { scope: :status, conditions: -> { active }, on: %i[create update request] }

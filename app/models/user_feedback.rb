@@ -7,6 +7,9 @@ class UserFeedback < ApplicationRecord
 
   attr_accessor :disable_dmail_notification, :updater
 
+  attribute :id, :id
+  attribute :user_id, :id
+
   belongs_to :user
   belongs_to :creator, class_name: "User"
 

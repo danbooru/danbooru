@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class Favorite < ApplicationRecord
+  attribute :id, :id
+  attribute :post_id, :id
+
   belongs_to :post, counter_cache: :fav_count
   belongs_to :user, counter_cache: :favorite_count
 

@@ -3,6 +3,9 @@
 class AITag < ApplicationRecord
   self.primary_key = :media_asset_id, :tag_id
 
+  attribute :media_asset_id, :id
+  attribute :tag_id, :id
+
   belongs_to :tag
   belongs_to :media_asset
   has_one :post, through: :media_asset

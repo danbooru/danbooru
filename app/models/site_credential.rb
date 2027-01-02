@@ -16,6 +16,7 @@ class SiteCredential < ApplicationRecord
 
   enum :site, SITES.to_h { |site| [site.name, site.site_id] }, scopes: false, instance_methods: false, validate: { if: -> { new_record? || site_changed? }}
 
+  attribute :id, :id, limit: 8
   attribute :is_enabled, default: true
   attribute :is_public, default: true
 

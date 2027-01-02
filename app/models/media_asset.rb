@@ -25,7 +25,7 @@ class MediaAsset < ApplicationRecord
 
   LARGE_IMAGE_WIDTH = Danbooru.config.large_image_width
 
-  attribute :id
+  attribute :id, :id, limit: 8
   attribute :created_at
   attribute :updated_at
   attribute :md5

@@ -302,6 +302,15 @@ class ForumPostsControllerTest < ActionDispatch::IntegrationTest
         assert_equal({ "errors" => { "topic" => ["must exist"] }}, response.parsed_body)
       end
 
+      should "return an error for a topic ID that isn't a whole number" do
+        assert_no_difference("ForumPost.count") do
+          post_auth forum_posts_path, @user, params: { forum_post: { body: "xxx", topic_id: "#{@forum_topic.id}abc" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal({ "errors" => { "topic" => ["must exist"] }}, response.parsed_body)
+      end
+
       should "show the form with an error for a missing topic in HTML" do
         post_auth forum_posts_path, @user, params: { forum_post: { body: "xxx" }}
 

@@ -6,6 +6,9 @@ class Reaction < ApplicationRecord
   REACTIONS = Danbooru.config.reactions
   REACTION_IDS = REACTIONS.keys
 
+  attribute :id, :id
+  attribute :model_id, :id
+
   belongs_to :model, polymorphic: true
   belongs_to :creator, class_name: "User"
 

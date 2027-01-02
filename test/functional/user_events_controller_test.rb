@@ -59,6 +59,16 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([], response.parsed_body)
       end
 
+      should "return 404 on /users/:id/events if the ID isn't a whole number" do
+        mod = create(:moderator_user)
+
+        get_auth "/users/#{@user.id},#{@user2.id}/events.json", mod, reauthenticate: true
+        assert_response 404
+
+        get_auth "/users/#{@user.id}abc/events", mod, reauthenticate: true
+        assert_response 404
+      end
+
       should "only let API keys see the key owner's events" do
         mod = create(:moderator_user)
         mod_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])

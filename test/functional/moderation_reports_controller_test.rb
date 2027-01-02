@@ -221,6 +221,14 @@ class ModerationReportsControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "return 403 for a message ID that isn't a whole number" do
+        assert_no_difference("ModerationReport.count") do
+          post_auth moderation_reports_path, @user, params: { moderation_report: { model_type: "Comment", model_id: "#{@comment.id}abc", reason: "spam" }}
+        end
+
+        assert_response 403
+      end
+
       should "create a new moderation report on a comment" do
         assert_difference("ModerationReport.count", 1) do
           post_auth moderation_reports_path, @user, params: { format: "js", moderation_report: { model_id: @comment.id, model_type: "Comment", reason: "xxx" }}

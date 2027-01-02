@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class IpBan < ApplicationRecord
+  attribute :id, :id
   attribute :ip_addr, :ip_address
   dtext_attribute :reason, inline: true # defines :dtext_reason
 

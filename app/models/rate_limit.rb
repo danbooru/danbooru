@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class RateLimit < ApplicationRecord
+  attribute :id, :id, limit: 8
+
   # This must be longer than the slowest rate limit takes to refill. Otherwise, limits are reset early.
   scope :expired, -> { where(updated_at: ...2.hours.ago) }
 

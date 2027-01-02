@@ -689,6 +689,9 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       assert_tag_match([], "parent:garbage")
       assert_tag_match([child, parent, post], "-parent:garbage")
 
+      assert_tag_match([], "parent:99999999999999999999")
+      assert_tag_match([child, parent, post], "-parent:99999999999999999999")
+
       assert_tag_match([child, post], "child:none")
       assert_tag_match([parent], "child:any")
       assert_tag_match([], "child:garbage")

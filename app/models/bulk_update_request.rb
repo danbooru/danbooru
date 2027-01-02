@@ -3,8 +3,11 @@
 class BulkUpdateRequest < ApplicationRecord
   extend Memoist
 
+  attribute :id, :id
   attribute :title, :string
   attribute :reason, :string
+  attribute :forum_topic_id, :id
+  attribute :forum_post_id, :id
 
   # defines :dtext_reason
   # XXX media embed validations must match forum post validations
@@ -26,8 +29,9 @@ class BulkUpdateRequest < ApplicationRecord
   validates :title, visible_string: true, length: { maximum: 200 }, on: :create, if: ->(bur) { bur.forum_topic_id.blank? }
 
   validates :script, visible_string: true, length: { maximum: 20_000 }, if: -> { new_record? || script_changed? }
-  validates :forum_topic, presence: true, if: ->(bur) { bur.forum_topic_id.present? }
-  validates :forum_post, presence: true, if: ->(bur) { bur.forum_post_id.present? }
+  # Check the values given by the user, because IDs that aren't whole numbers are cast to nil.
+  validates :forum_topic, presence: { message: "must exist" }, if: ->(bur) { !bur.forum_topic_id_before_type_cast.to_s.strip.empty? }
+  validates :forum_post, presence: { message: "must exist" }, if: ->(bur) { !bur.forum_post_id_before_type_cast.to_s.strip.empty? }
   validate :validate_script, if: -> { script.present? && script_changed? }
   validate :validate_approval, on: :approval
   validate :validate_forum_topic, if: :forum_topic_changed?

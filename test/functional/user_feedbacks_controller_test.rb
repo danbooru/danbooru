@@ -203,6 +203,15 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         assert_equal("positive", UserFeedback.last.category)
       end
 
+      should "return an error for a user ID that isn't a whole number" do
+        assert_no_difference("UserFeedback.count") do
+          post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "positive", user_id: "#{@user.id}abc", body: "xxx" }}, as: :json
+        end
+
+        assert_response 422
+        assert_equal(["must exist"], response.parsed_body.dig("errors", "user"))
+      end
+
       should "allow gold users to create neutral feedbacks" do
         assert_difference("UserFeedback.count", 1) do
           post_auth user_feedbacks_path, @critic, params: { user_feedback: { category: "neutral", user_name: @user.name, body: "xxx" }}

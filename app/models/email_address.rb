@@ -3,6 +3,7 @@
 class EmailAddress < ApplicationRecord
   attr_accessor :request, :updater
 
+  attribute :id, :id, limit: 8
   attribute :address
   attribute :normalized_address
   attribute :is_verified, default: false

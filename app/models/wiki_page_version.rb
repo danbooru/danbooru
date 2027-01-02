@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class WikiPageVersion < ApplicationRecord
+  attribute :id, :id
+
   array_attribute :other_names
   dtext_attribute :body, media_embeds: true # defines :dtext_body
 

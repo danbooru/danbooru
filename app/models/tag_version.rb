@@ -3,6 +3,8 @@
 class TagVersion < ApplicationRecord
   include VersionFor
 
+  attribute :id, :id
+
   version_for :tag
 
   def self.name_matches(name)

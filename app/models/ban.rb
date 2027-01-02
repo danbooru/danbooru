@@ -9,6 +9,8 @@ class Ban < ApplicationRecord
 
   attr_accessor :updater
 
+  attribute :id, :id
+  attribute :user_id, :id
   attribute :duration, :interval
   attribute :delete_posts, :boolean
   attribute :post_deletion_reason, :string

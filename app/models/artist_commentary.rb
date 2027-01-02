@@ -10,6 +10,9 @@ class ArtistCommentary < ApplicationRecord
     "untranslatable_commentary",
   ]
 
+  attribute :id, :id
+  attribute :post_id, :id
+
   dtext_attribute :original_title, disable_mentions: true, inline: true
   dtext_attribute :translated_title, disable_mentions: true, inline: true
   dtext_attribute :original_description, disable_mentions: true

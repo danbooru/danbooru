@@ -3,6 +3,8 @@
 class Artist < ApplicationRecord
   extend Memoist
 
+  attribute :id, :id
+
   attr_accessor :url_string_changed
 
   deletable

@@ -12,7 +12,7 @@ class PostSearchContext
 
   #: (ActionController::Parameters params) -> void
   def initialize(params)
-    @id = params[:id].to_i
+    @id = Post.type_for_attribute(:id).cast(params[:id]) || raise(ActiveRecord::RecordNotFound)
     @seq = params[:seq]
     @tags = params[:q].presence || params[:tags].presence || "status:any"
   end

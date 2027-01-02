@@ -95,6 +95,25 @@ class UploadMediaAssetsControllerTest < ActionDispatch::IntegrationTest
           assert_select ".active-tab", count: 1, text: "All"
         end
 
+        should "return 400 for an upload_id param that is an array or hash" do
+          get_auth "/upload_media_assets?upload_id[]", @upload.uploader
+          assert_response 400
+
+          get_auth upload_media_assets_path(upload_id: [@upload.id]), @upload.uploader
+          assert_response 400
+
+          get_auth upload_media_assets_path(upload_id: { a: @upload.id }), @upload.uploader
+          assert_response 400
+        end
+
+        should "return 404 if the upload's ID isn't a whole number" do
+          get_auth "/uploads/#{@upload.id},#{create(:upload).id}/assets.json", @upload.uploader
+          assert_response 404
+
+          get_auth "/uploads/#{@upload.id}abc/assets", @upload.uploader
+          assert_response 404
+        end
+
         should "not show the upload to other users" do
           get_auth upload_upload_media_assets_path(@upload), create(:user)
 

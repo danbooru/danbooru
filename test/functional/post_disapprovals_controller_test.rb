@@ -101,6 +101,14 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
         assert_equal("breaks_rules", @disapproval.reload.reason)
       end
 
+      should "not update an existing disapproval when given a post ID that isn't a whole number" do
+        disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "disinterest")
+        post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: "#{@post.id}abc", reason: "breaks_rules" }}, as: :json
+
+        assert_response 422
+        assert_equal("disinterest", disapproval.reload.reason)
+      end
+
       should "keep the message of an existing disapproval when only the reason is given" do
         disapproval = create(:post_disapproval, post: @post, user: @approver, reason: "poor_quality", message: "bad anatomy")
         post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: @post.id, reason: "breaks_rules" }}, xhr: true
@@ -123,6 +131,20 @@ class PostDisapprovalsControllerTest < ActionDispatch::IntegrationTest
           post_auth post_disapprovals_path, @approver, params: { post_disapproval: { post_id: 0, reason: "breaks_rules" }}
           assert_response :success
         end
+      end
+
+      should "show an error on a js request with a missing post" do
+        post_auth post_disapprovals_path(format: :js), @approver, params: { post_disapproval: { post_id: 0, reason: "breaks_rules" }}, xhr: true
+
+        assert_response :success
+        assert_js_notice(:error, "Error: Post must exist")
+      end
+
+      should "not show an empty post number on a js request when the post ID isn't a whole number" do
+        post_auth post_disapprovals_path(format: :js), @approver, params: { post_disapproval: { post_id: "#{@post.id}abc", reason: "breaks_rules" }}, xhr: true
+
+        assert_response :success
+        assert_js_notice(:error, "Error: Post must exist")
       end
     end
 

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ForumTopicVisit < ApplicationRecord
+  attribute :id, :id
+
   belongs_to :user
   belongs_to :forum_topic
 

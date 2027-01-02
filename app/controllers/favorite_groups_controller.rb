@@ -4,7 +4,8 @@ class FavoriteGroupsController < ApplicationController
   respond_to :html, :xml, :json, :js
 
   def index
-    params[:search][:creator_id] ||= params[:user_id]
+    user = User.find(params.expect(:user_id)) if params[:user_id]
+    params[:search][:creator_id] ||= user&.id
     @favorite_groups = authorize FavoriteGroup.visible(current_user).paginated_search(params)
     @favorite_groups = @favorite_groups.includes(:creator) if request.format.html?
 

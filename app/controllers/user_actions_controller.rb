@@ -5,8 +5,10 @@ class UserActionsController < ApplicationController
   respond_to :html, :xml, :json
 
   def index
-    if (user_id = params[:user_id] ? params.expect(:user_id) : search_param(:user_id))
-      @user = User.find(user_id)
+    if params[:user_id]
+      @user = User.find(params.expect(:user_id))
+    elsif (user_id = search_param(:user_id))
+      @user = User.find_by(id: user_id)
     elsif (user_name = search_param(:user_name))
       @user = User.find_by_name(user_name)
     end

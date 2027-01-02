@@ -134,6 +134,35 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([upload.id], response.parsed_body.pluck("id"))
       end
 
+      should "return 400 for a user_id param that is an array or hash" do
+        get_auth "/uploads?user_id[]", @user
+        assert_response 400
+
+        get_auth uploads_path(user_id: [@user.id]), @user
+        assert_response 400
+
+        get_auth uploads_path(user_id: { a: @user.id }), @user
+        assert_response 400
+      end
+
+      should "return 404 on /users/:id/uploads if the ID isn't a whole number" do
+        get_auth "/users/#{@user.id},#{create(:user).id}/uploads.json", create(:admin_user)
+        assert_response 404
+
+        get_auth "/users/#{@user.id}abc/uploads", @user
+        assert_response 404
+      end
+
+      should "only link to the user's uploads if they're logged in" do
+        get uploads_path
+        assert_response :success
+        assert_select "#subnav-my-uploads", count: 0
+
+        get_auth uploads_path, @user
+        assert_response :success
+        assert_select "#subnav-my-uploads[href='#{user_uploads_path(@user)}']", count: 1
+      end
+
       should "link to the post of an upload with one file" do
         upload = create(:completed_source_upload, uploader: @user)
         post = create(:post, media_asset: upload.media_assets.first)

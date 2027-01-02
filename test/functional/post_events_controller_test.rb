@@ -277,6 +277,15 @@ class PostEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response 400
       end
 
+      should "search for a list of post IDs" do
+        other_flag = create(:post_flag)
+        create(:post_flag)
+
+        get post_events_path(search: { post_id: "#{@post.id},#{other_flag.post_id}" }), as: :json
+        assert_response :success
+        assert_equal([@post.id, other_flag.post_id].sort, response.parsed_body.pluck("post_id").uniq.sort)
+      end
+
       should "return 422 for a search[post_id] param that is an array or hash" do
         get post_events_path(search: { post_id: [@post.id] })
         assert_response 422
