@@ -13,6 +13,12 @@ class PostQuery
     ratio score upvotes downvotes favcount embedded tagcount pixiv_id pixiv
   ]
 
+  # Metatags that take a user name. XXX `reacted:` is left out on purpose because reactions are disabled.
+  USER_METATAGS = %w[
+    user approver commenter comm noter noteupdater commentaryupdater artcomm fav ordfav ordvote appealer flagger upvote
+    downvote
+  ]
+
   # Metatags that define the order of search results. These metatags can't be used more than once per query.
   ORDER_METATAGS = %w[order ordfav ordvote ordfavgroup ordpool]
 
