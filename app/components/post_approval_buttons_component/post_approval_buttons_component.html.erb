@@ -1,5 +1,5 @@
 <div class="flex flex-wrap gap-1">
-  <%= link_to "Approve", post_approvals_path(post_id: post.id), method: :post, remote: true, class: "button-primary button-xs", disabled: !policy(PostApproval).can_approve_post?(post) %>
+  <%= link_to "Approve", post_approvals_path(post_id: post.id), method: :post, remote: true, class: "button-primary button-xs", disabled: !policy(PostApproval).can_approve_post?(post), "data-shortcut": ("shift+o" if shortcut), "data-shortcut-when": ":not([disabled])" %>
   <%= link_to "Skip", disapprove_path("disinterest"), method: :post, remote: true, class: "button-primary button-xs", disabled: disapproval.present? %>
 
   <%= render PopupMenuComponent.new(button_classes: "button-outline-danger button-xs align-top") do |menu| %>

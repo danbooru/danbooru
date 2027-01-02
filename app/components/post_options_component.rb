@@ -37,13 +37,4 @@ class PostOptionsComponent < ApplicationComponent
   def can_flag? #: bool
     policy(post).visible? && post.is_active? && policy(PostFlag).create?
   end
-
-  def can_appeal? #: bool
-    policy(post).visible? && post.is_appealable? && policy(PostAppeal).create?
-  end
-
-  # True if the user can approve the post, or undelete it if it's deleted.
-  def can_approve? #: bool
-    policy(PostApproval).can_approve_post?(post)
-  end
 end
