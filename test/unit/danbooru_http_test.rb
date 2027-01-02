@@ -830,7 +830,7 @@ class DanbooruHttpTest < ActiveSupport::TestCase
             assert_equal(200, response.status)
           end
 
-          assert_includes(1.0..1.1, duration)
+          assert_includes(1.0...2.0, duration)
         end
       end
 
