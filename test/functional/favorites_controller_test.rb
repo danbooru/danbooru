@@ -32,6 +32,24 @@ class FavoritesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#page-footer", count: 0
       end
 
+      should "render a tooltip for the post_id and search[post_id] params" do
+        get favorites_path(variant: "tooltip", post_id: @faved_post.id)
+        assert_response :success
+        assert_select ".favorites-tooltip", count: 1
+
+        get favorites_path(variant: "tooltip", search: { post_id: @faved_post.id })
+        assert_response :success
+        assert_select ".favorites-tooltip", count: 1
+      end
+
+      should "return a 404 for a tooltip without a post" do
+        get favorites_path(variant: "tooltip")
+        assert_response 404
+
+        get favorites_path(search: { post_id: 0 }, variant: "tooltip")
+        assert_response 404
+      end
+
       should "render for /users/:id/favorites" do
         other_favorite = create(:favorite)
         get user_favorites_path(@user)
