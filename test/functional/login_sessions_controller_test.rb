@@ -128,6 +128,16 @@ class LoginSessionsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 403
       end
+
+      should "show sessions that don't have a last seen time" do
+        user = create(:user)
+        login_session = create(:login_session, user: user, last_seen_at: nil)
+
+        get_auth login_sessions_path, user
+
+        assert_response :success
+        assert_select "[data-id='#{login_session.id}']", text: /Last seen unknown/
+      end
     end
 
     context "show action" do

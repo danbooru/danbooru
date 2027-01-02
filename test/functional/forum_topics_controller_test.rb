@@ -116,6 +116,21 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#forum_post_#{target_post.id} .forum-post-backlinks a[href=?]", forum_topic_path(private_post.topic), text: "topic ##{private_post.topic_id}"
       end
 
+      should "list up to 11 replies to a forum post, and the newest 10 when there are more" do
+        original_post = @forum_topic.original_post
+        replies = create_list(:forum_post, 11, topic: @forum_topic, body: "forum ##{original_post.id}") # rubocop:disable FactoryBot/ExcessiveCreateList
+
+        get forum_topic_path(@forum_topic)
+        assert_response :success
+        assert_equal(replies.reverse.map { |reply| "forum ##{reply.id}" }, css_select("#forum_post_#{original_post.id} .forum-post-backlinks a").map(&:text))
+
+        replies << create(:forum_post, topic: @forum_topic, body: "forum ##{original_post.id}")
+
+        get forum_topic_path(@forum_topic)
+        assert_response :success
+        assert_equal([*replies.last(10).reverse.map { |reply| "forum ##{reply.id}" }, "and 2 more"], css_select("#forum_post_#{original_post.id} .forum-post-backlinks a").map(&:text))
+      end
+
       should "show the links to mark the topic as unread and to ignore it" do
         get_auth forum_topic_path(@forum_topic), @user
 
@@ -248,6 +263,16 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(["second reply", "first reply", "xxx"], response.parsed_body.css("entry content").map { |content| Nokogiri::HTML5.fragment(content.text).text.strip })
       end
 
+      should "list the newest posts in the atom feed when there are more posts than the limit" do
+        create(:forum_post, topic: @forum_topic, body: "first reply")
+        create(:forum_post, topic: @forum_topic, body: "second reply")
+        create(:forum_post, topic: @forum_topic, body: "third reply")
+        get forum_topic_path(@forum_topic, format: :atom, limit: 2)
+
+        assert_response :success
+        assert_equal(["third reply", "second reply"], response.parsed_body.css("entry content").map { |content| Nokogiri::HTML5.fragment(content.text).text.strip })
+      end
+
       should "not show deleted forum posts in the atom feed to users who can't see them" do
         create(:forum_post, topic: @forum_topic, creator: @other_user, body: "secret deleted reply", is_deleted: true)
 
@@ -285,6 +310,15 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
         assert_select "#new-response-link"
         assert_select "#topic-response form"
         assert_select "a", text: "Reply"
+      end
+
+      should "let moderators lock a topic with more than one page from the first page" do
+        Danbooru.config.stubs(:posts_per_page).returns(2)
+        create_list(:forum_post, 2, topic: @forum_topic)
+        get_auth forum_topic_path(@forum_topic), @mod
+
+        assert_response :success
+        assert_select "a[data-method=put]", text: "Lock", count: 1
       end
     end
 
@@ -574,6 +608,21 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
           assert_equal([*recent_topics, marked_unread_topic, new_topic].map(&:id).sort, response.parsed_body.pluck("id").sort)
         end
 
+        should "keep a topic marked as unread new after the user reads every other topic" do
+          user = create(:gold_user, last_forum_read_at: 1.week.ago)
+          get_auth forum_topic_path(@forum_topic), user
+          put_auth forum_topic_visit_path(@forum_topic), user, params: { forum_topic_visit: { status: "unread" }}
+
+          travel(1.hour) do
+            get_auth forum_topic_path(@sticky_topic), user
+            get_auth forum_topic_path(@other_topic), user
+            get_auth forum_topics_path, user
+          end
+
+          assert_equal([@forum_topic.id], css_select("tr[data-id]:has(.topic-status.new)").map { it["data-id"].to_i })
+          assert_select "#nav-forum.forum-updated", count: 1
+        end
+
         should "show ignored topics as read and label them as ignored" do
           create(:forum_topic_visit, user: @user, forum_topic: @other_topic, last_read_at: 1.day.ago, status: :ignored)
 
@@ -762,6 +811,17 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
       should "fail if the editor is not the creator of the topic and is not a moderator" do
         get_auth edit_forum_topic_path(@forum_topic), @other_user
         assert_response(403)
+      end
+
+      should "show a topic's current level, sticky, and locked settings to moderators" do
+        topic = create(:mod_up_forum_topic, is_sticky: true, is_locked: true)
+
+        get_auth edit_forum_topic_path(topic), create(:admin_user)
+
+        assert_response :success
+        assert_select "select[name='forum_topic[min_level]'] option[selected][value='Moderator']", count: 1
+        assert_select "input[type=checkbox][name='forum_topic[is_sticky]'][checked]"
+        assert_select "input[type=checkbox][name='forum_topic[is_locked]'][checked]"
       end
     end
 

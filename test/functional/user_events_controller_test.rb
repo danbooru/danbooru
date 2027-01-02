@@ -69,6 +69,24 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response 404
       end
 
+      should "not let moderators find other users' events by name on their own events page without confirming their password" do
+        mod = create(:moderator_user)
+        user = create(:user)
+        create(:user_event, user: user)
+
+        get_auth user_user_events_path(mod, search: { user_name: user.name }), mod, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth user_user_events_path(mod, search: { user: { name: user.name }}), mod, as: :json
+        assert_response :success
+        assert_equal([], response.parsed_body)
+
+        get_auth user_events_path(search: { user_name: user.name }), mod, as: :json, reauthenticate: true
+        assert_response :success
+        assert_equal([user.id], response.parsed_body.pluck("user_id").uniq)
+      end
+
       should "only let API keys see the key owner's events" do
         mod = create(:moderator_user)
         mod_key = create(:api_key, user: mod, permitted_ip_addresses: ["5.6.7.8"])
@@ -187,6 +205,16 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "a[title='Chrome/131.0.0.0']"
         assert_select "a[title='NSPlayer/abc']"
+      end
+
+      should "show moderators the session of a failed login from a browser without cookies" do
+        post session_path, params: { session: { name: @user.name, password: "wrong" }}
+        event = @user.user_events.failed_login.sole
+        assert_match(/\A\h{32}\z/, event.session_id)
+
+        get_auth user_events_path(mode: "table"), create(:moderator_user), reauthenticate: true
+        assert_response :success
+        assert_select "tr[data-id='#{event.id}'] a", text: event.session_id.first(7)
       end
 
       should "describe every category of event in list mode" do
@@ -433,6 +461,16 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
           assert_select "p.fineprint", text: /Accounts with the same IP/, count: 0
         end
 
+        should "leave out accounts that only share a proxy" do
+          @geolocation.update!(is_proxy: true)
+          other_user = create(:user)
+          create(:user_event, user: other_user, ip_addr: "8.8.8.9")
+          get_auth user_user_events_path(@user3, mode: "table"), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select ".chip-primary-bg a[data-user-id='#{other_user.id}']", count: 0
+        end
+
         should "not show other accounts to the user" do
           create(:user_event, user: create(:user), ip_addr: "8.8.8.8")
           get_auth user_user_events_path(@user3, mode: "table"), @user3
@@ -670,6 +708,19 @@ class UserEventsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_select "tbody tr", count: 0
+      end
+
+      should "return a 422 error for malformed location filters" do
+        mod = create(:moderator_user)
+
+        get_auth user_events_path(search: { ip_geolocation: "foo" }), mod, reauthenticate: true
+        assert_response 422
+
+        get_auth user_events_path(search: { ip_geolocation: { is_proxy: ["x"] }}), mod, reauthenticate: true
+        assert_response 422
+
+        get_auth user_events_path(search: { ip_geolocation: { is_proxy: "true" }}), mod, reauthenticate: true
+        assert_response :success
       end
     end
   end

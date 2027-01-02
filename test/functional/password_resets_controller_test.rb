@@ -148,6 +148,19 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
           assert_equal(false, UserEvent.password_reset_request.exists?)
         end
       end
+
+      should "not send an email or return an error when the name isn't a string" do
+        user = create(:user, :with_email)
+
+        post password_reset_path, params: { user: { name: [user.name] }}
+        assert_redirected_to password_reset_path
+
+        post password_reset_path, params: { user: { name: { a: user.name }}}
+        assert_redirected_to password_reset_path
+
+        assert_no_enqueued_emails
+        assert_equal(false, user.user_events.password_reset_request.exists?)
+      end
     end
 
     context "edit action" do

@@ -360,6 +360,97 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
         assert_equal(User::Levels::MEMBER, @user.reload.level)
       end
+
+      should "turn the checkboxes on the Basic tab on and off" do
+        user = create(:user, enable_safe_mode: false, receive_email_notifications: false)
+
+        put_auth settings_path(tab: "basic"), user, params: { user: { enable_safe_mode: "1", receive_email_notifications: "1" }}
+        assert_equal(true, user.reload.enable_safe_mode)
+        assert_equal(true, user.receive_email_notifications)
+
+        get settings_path
+        assert_select "#user_enable_safe_mode[checked]"
+        assert_select "#user_receive_email_notifications[checked]"
+
+        put_auth settings_path(tab: "basic"), user, params: { user: { enable_safe_mode: "0", receive_email_notifications: "0" }}
+        assert_equal(false, user.reload.enable_safe_mode)
+        assert_equal(false, user.receive_email_notifications)
+
+        get settings_path
+        assert_select "#user_enable_safe_mode:not([checked])"
+        assert_select "#user_receive_email_notifications:not([checked])"
+      end
+
+      should "turn on the checkboxes on the Advanced tab" do
+        user = create(:gold_user)
+
+        put_auth settings_path(tab: "advanced"), user, params: { user: {
+          show_deleted_posts: "1",
+          show_deleted_children: "1",
+          enable_private_favorites: "1",
+          disable_tagged_filenames: "1",
+          disable_mobile_gestures: "1",
+          disable_post_tooltips: "1",
+          enable_desktop_mode: "1",
+        }}
+
+        user.reload
+        assert_equal(true, user.show_deleted_posts)
+        assert_equal(true, user.show_deleted_children)
+        assert_equal(true, user.enable_private_favorites)
+        assert_equal(true, user.disable_tagged_filenames)
+        assert_equal(true, user.disable_mobile_gestures)
+        assert_equal(true, user.disable_post_tooltips)
+        assert_equal(true, user.enable_desktop_mode)
+
+        get settings_path
+        assert_select "#user_show_deleted_posts[checked]"
+        assert_select "#user_show_deleted_children[checked]"
+        assert_select "#user_enable_private_favorites[checked]"
+        assert_select "#user_disable_tagged_filenames[checked]"
+        assert_select "#user_disable_mobile_gestures[checked]"
+        assert_select "#user_disable_post_tooltips[checked]"
+        assert_select "#user_enable_desktop_mode[checked]"
+      end
+
+      should "turn off the checkboxes on the Advanced tab" do
+        user = create(:gold_user,
+                      show_deleted_posts: true,
+                      show_deleted_children: true,
+                      enable_private_favorites: true,
+                      disable_tagged_filenames: true,
+                      disable_mobile_gestures: true,
+                      disable_post_tooltips: true,
+                      enable_desktop_mode: true)
+
+        put_auth settings_path(tab: "advanced"), user, params: { user: {
+          show_deleted_posts: "0",
+          show_deleted_children: "0",
+          enable_private_favorites: "0",
+          disable_tagged_filenames: "0",
+          disable_mobile_gestures: "0",
+          disable_post_tooltips: "0",
+          enable_desktop_mode: "0",
+        }}
+
+        user.reload
+        assert_equal(false, user.show_deleted_posts)
+        assert_equal(false, user.show_deleted_children)
+        assert_equal(false, user.enable_private_favorites)
+        assert_equal(false, user.disable_tagged_filenames)
+        assert_equal(false, user.disable_mobile_gestures)
+        assert_equal(false, user.disable_post_tooltips)
+        assert_equal(false, user.enable_desktop_mode)
+
+        get settings_path
+        assert_select "#user_show_deleted_posts:not([checked])"
+        assert_select "#user_show_deleted_children:not([checked])"
+        assert_select "#user_enable_private_favorites:not([checked])"
+        assert_select "#user_disable_tagged_filenames:not([checked])"
+        assert_select "#user_disable_mobile_gestures:not([checked])"
+        assert_select "#user_disable_post_tooltips:not([checked])"
+        assert_select "#user_enable_desktop_mode:not([checked])"
+      end
     end
   end
 end

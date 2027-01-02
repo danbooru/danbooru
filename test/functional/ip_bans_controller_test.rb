@@ -91,6 +91,17 @@ class IpBansControllerTest < ActionDispatch::IntegrationTest
           assert_response 403
         end
       end
+
+      should "keep an invalid IP address after an error" do
+        assert_no_difference("IpBan.count") do
+          post_auth ip_bans_path, @admin, params: { ip_ban: { ip_addr: "1.2.3.400", reason: "spam" }}, reauthenticate: true
+        end
+
+        assert_response :success
+        assert_select ".notice-error", text: /is invalid/
+        assert_select "input[name='ip_ban[ip_addr]'][value='1.2.3.400']"
+        assert_select "input[name='ip_ban[reason]'][value='spam']"
+      end
     end
 
     context "index action" do

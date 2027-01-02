@@ -466,6 +466,18 @@ class DmcaRequestsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a[href='https://example.com/1.html']"
       end
 
+      should "show the address without extra whitespace, or None if it's blank" do
+        dmca_request = create(:dmca_request, address: "1 Street\nCity")
+        get_auth dmca_request_path(dmca_request), @superadmin, reauthenticate: true
+        assert_response :success
+        assert_equal(["1 Street\nCity"], response.parsed_body.css("span.whitespace-pre-wrap").map(&:text))
+
+        dmca_request = create(:dmca_request, address: "")
+        get dmca_request_path(dmca_request)
+        assert_response :success
+        assert_select "tr", text: /\A\s*Address\s*None\s*\z/
+      end
+
       should "linkify URLs inline without splitting prose or allowing XSS" do
         dmca_request = create(
           :dmca_request,

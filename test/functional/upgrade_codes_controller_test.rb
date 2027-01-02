@@ -54,6 +54,13 @@ class UpgradeCodesControllerTest < ActionDispatch::IntegrationTest
         assert_select "p", text: "Your account has already been upgraded."
         assert_select "input[name='upgrade_code[code]']", count: 0
       end
+
+      should "fill in the code from the link for logged in users" do
+        get_auth redeem_upgrade_codes_path(code: "abcd1234"), create(:user)
+
+        assert_response :success
+        assert_select "input[name='upgrade_code[code]'][value='abcd1234']"
+      end
     end
 
     context "upgrade action" do
