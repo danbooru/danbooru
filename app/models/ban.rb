@@ -42,6 +42,7 @@ class Ban < ApplicationRecord
   validates :delete_posts, :delete_forum_posts, :delete_comments, :delete_post_votes, :delete_comment_votes, boolean: true
   validate :validate_ban_is_editable, on: :update
   validate :validate_user_is_bannable, on: :create
+  validates :post_deletion_reason, visible_string: true, length: { maximum: PostFlag::MAX_LENGTH }, on: :create, if: :delete_posts
   validate :validate_deletions, on: :create
 
   scope :unexpired, -> { where("bans.created_at + bans.duration > ?", Time.zone.now) }
@@ -79,14 +80,10 @@ class Ban < ApplicationRecord
 
   def validate_user_is_bannable
     errors.add(:user, "is the system account and can't be banned") if user&.is_system?
-    errors.add(:user, "is already banned") if user&.is_banned? || user&.bans&.active&.exists?
+    errors.add(:user, "is already banned") if user&.bans&.active&.exists?
   end
 
   def validate_deletions
-    if delete_posts && post_deletion_reason.blank?
-      errors.add(:post_deletion_reason, "is required")
-    end
-
     if delete_post_votes && !Pundit.policy!(banner, PostVote.new).destroy?
       errors.add(:delete_post_votes, "is not allowed by #{banner.level_string}")
     end
@@ -109,7 +106,7 @@ class Ban < ApplicationRecord
   end
 
   def expires_at
-    created_at + duration
+    (created_at.utc + duration).in_time_zone
   end
 
   def humanized_duration
@@ -135,7 +132,7 @@ class Ban < ApplicationRecord
   end
 
   def expired?
-    persisted? && created_at + duration_in_database < Time.zone.now
+    persisted? && created_at.utc + duration_in_database < Time.zone.now
   end
 
   def create_feedback

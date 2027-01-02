@@ -14,6 +14,17 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[type=submit][value='Ban']"
       end
 
+      should "enable the ban button for a user whose ban just expired" do
+        user = create(:ban, duration: 1.day).user
+
+        travel_to(2.days.from_now) do
+          get_auth new_ban_path(ban: { user_id: user.id }), create(:moderator_user), reauthenticate: true
+
+          assert_response :success
+          assert_select "input[type=submit][value=Ban]:not([disabled])"
+        end
+      end
+
       should "redirect to the confirm password page if the moderator hasn't recently reauthenticated" do
         get_auth new_ban_path, create(:moderator_user)
 
@@ -287,6 +298,27 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         end
       end
 
+      should "delete the user's pending posts when the moderator is in safe mode" do
+        @user = create(:user)
+        @post = create(:pending_post, uploader: @user, rating: "e")
+        @mod = create(:mod_user, enable_safe_mode: true)
+        post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id, delete_posts: true, post_deletion_reason: "off-topic" }}
+
+        assert_redirected_to @user
+        assert_equal(true, @post.reload.is_deleted?)
+      end
+
+      should "not ban the user if the post deletion reason is too long" do
+        @user = create(:user)
+        @post = create(:pending_post, uploader: @user)
+        post_auth bans_path, create(:mod_user), reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @user.id, delete_posts: true, post_deletion_reason: "x" * 141 }}
+
+        assert_response :success
+        assert_match(/Post deletion reason is too long/, response.body)
+        assert_equal(false, @user.reload.is_banned?)
+        assert_equal(false, @post.reload.is_deleted?)
+      end
+
       should "not allow users to be double banned" do
         @ban = create(:ban, duration: 1.week)
         @mod = create(:mod_user)
@@ -294,6 +326,20 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_difference("Ban.count", 0) do
           post_auth bans_path, @mod, reauthenticate: true, params: { ban: { duration: 1.day.iso8601, reason: "xxx", user_id: @ban.user.id }}
           assert_response :success
+        end
+      end
+
+      should "allow banning a user whose ban just expired" do
+        user = create(:ban, duration: 1.day).user
+
+        travel_to(2.days.from_now) do
+          assert_difference("Ban.count", 1) do
+            post_auth bans_path, create(:mod_user), reauthenticate: true, params: { ban: { duration: 3.days.iso8601, reason: "xxx", user_id: user.id }}
+          end
+
+          assert_redirected_to user
+          assert_equal(true, user.reload.is_banned?)
+          assert_equal(3.days, user.active_ban.duration)
         end
       end
 
@@ -433,6 +479,16 @@ class BansControllerTest < ActionDispatch::IntegrationTest
         assert_equal("user_ban_update", ModAction.last.category)
         assert_equal(@ban.user, ModAction.last.subject)
         assert_equal(@mod, ModAction.last.creator)
+      end
+
+      should "allow a ban to be updated in its last hour when daylight saving time started during the ban" do
+        travel_to(Time.utc(2020, 3, 12, 11, 30))
+        @ban = create(:ban, created_at: Time.utc(2020, 3, 5, 12), duration: 7.days, reason: "old reason")
+        @mod = create(:moderator_user, time_zone: "Eastern Time (US & Canada)")
+        put_auth ban_path(@ban), @mod, reauthenticate: true, params: { ban: { reason: "xxx" }}
+
+        assert_redirected_to @ban.user
+        assert_equal("xxx", @ban.reload.reason)
       end
 
       should "not allow expired bans to be updated" do

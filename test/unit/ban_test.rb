@@ -54,7 +54,7 @@ class BanTest < ActiveSupport::TestCase
         @ban = build(:ban, user: @bannee, banner: @banner, delete_posts: true, post_deletion_reason: " ")
 
         assert_not(@ban.save)
-        assert_equal(["Post deletion reason is required"], @ban.errors.full_messages)
+        assert_equal(["Post deletion reason can't be blank"], @ban.errors.full_messages)
         assert_equal("pending", @pending_post.reload.status)
       end
 

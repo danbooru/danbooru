@@ -40,7 +40,7 @@
       <% end %>
 
       <% if policy(Ban.new(user: @user)).create? %>
-        <% if @user.is_banned? %>
+        <% if @user.active_ban.present? %>
           <div class="card-outlined p-2 flex items-center justify-between gap-4">
             <div class="space-y-1">
               <div class="flex sm:flex-col md:items-center gap-2 leading-none">
@@ -64,7 +64,7 @@
               <div class="fineprint max-w-360px">Ban the user's account.</div>
             </div>
 
-            <%= link_to "Ban", new_ban_path(ban: { user_id: @user.id }), class: "button-danger h-fit", disabled: @user.is_banned? %>
+            <%= link_to "Ban", new_ban_path(ban: { user_id: @user.id }), class: "button-danger h-fit" %>
           </div>
         <% end %>
       <% end %>

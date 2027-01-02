@@ -121,7 +121,7 @@
           <% end %>
         <% end %>
 
-        <% if !forum_post.creator.is_banned? && policy(Ban.new(user: forum_post.creator)).create? %>
+        <% if policy(Ban.new(user: forum_post.creator)).create? && (!forum_post.creator.is_banned? || forum_post.creator.ban_expired?) %>
           <% menu.with_item do %>
             <%= link_to new_ban_path(ban: { user_id: forum_post.creator.id }) do %>
               <%= ban_icon %> Ban User

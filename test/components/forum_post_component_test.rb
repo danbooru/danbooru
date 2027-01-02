@@ -179,6 +179,21 @@ class ForumPostComponentTest < ViewComponent::TestCase
       end
     end
 
+    context "for a forum post by a banned user" do
+      should "only show the ban link to moderators once the ban has expired" do
+        create(:ban, user: @forum_post.creator, duration: 1.day)
+
+        render_forum_post(@forum_post, current_user: create(:moderator_user))
+        assert_no_css("a", text: "Ban User")
+
+        travel_to(2.days.from_now) do
+          @forum_post.creator.reload
+          render_forum_post(@forum_post, current_user: create(:moderator_user))
+          assert_css("a", text: "Ban User")
+        end
+      end
+    end
+
     context "for a forum post with moderation reports" do
       should "show the report notice to moderators" do
         create(:moderation_report, model: @forum_post)

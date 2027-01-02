@@ -60,7 +60,7 @@
 
   <div>
     <% if @ban.new_record? %>
-      <%= f.submit "Ban", class: "button-danger", disabled: @ban.user&.is_banned? %>
+      <%= f.submit "Ban", class: "button-danger", disabled: @ban.user&.active_ban.present? %>
     <% else %>
       <%= f.submit_button disabled: @ban.expired? %>
     <% end %>

@@ -45,6 +45,17 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
         assert_select ".chip-red", text: "Permabanned"
       end
 
+      should "show the ban link for a user whose ban just expired" do
+        user = create(:ban, duration: 1.day).user
+
+        travel_to(2.days.from_now) do
+          get_auth edit_admin_user_path(user), @mod
+
+          assert_response :success
+          assert_select "a[href=?]:not([disabled])", new_ban_path(ban: { user_id: user.id })
+        end
+      end
+
       should "show that a user with 2FA but no email address can't recover their account" do
         user = create(:user_with_2fa)
         get_auth edit_admin_user_path(user), @admin

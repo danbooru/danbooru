@@ -208,7 +208,9 @@ class User < ApplicationRecord
 
   module BanMethods
     def unban!
-      update!(is_banned: bans.active.exists?)
+      with_lock do
+        update!(is_banned: bans.active.exists?)
+      end
     end
 
     def ban_expired?

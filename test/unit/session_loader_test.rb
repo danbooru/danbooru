@@ -70,6 +70,19 @@ class SessionLoaderTest < ActiveSupport::TestCase
           assert_equal(@user, CurrentUser.user)
           assert_equal(30.minutes.ago, login_session.reload.last_seen_at)
         end
+
+        should "unban the user if their ban has expired" do
+          create(:ban, user: @user, duration: 1.day)
+          login_session = create(:login_session, user: @user)
+          @request.stubs(:session).returns({ user_id: @user.id, login_id: login_session.login_id })
+
+          travel_to(2.days.from_now) do
+            SessionLoader.new(@request).load
+
+            assert_equal(false, CurrentUser.user.is_banned?)
+            assert_equal(false, @user.reload.is_banned?)
+          end
+        end
       end
     end
 

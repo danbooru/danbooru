@@ -61,6 +61,6 @@ class NewsUpdate < ApplicationRecord
   end
 
   def expired_at
-    created_at + duration
+    (created_at.utc + duration).in_time_zone
   end
 end

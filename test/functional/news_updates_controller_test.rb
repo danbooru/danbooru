@@ -15,6 +15,15 @@ class NewsUpdatesControllerTest < ActionDispatch::IntegrationTest
         assert_select "#news-update-#{NewsUpdate.last.id} .prose", text: NewsUpdate.last.message
       end
 
+      should "not show a news update as expired in its last hour when daylight saving time started while it was up" do
+        travel_to(Time.utc(2020, 3, 12, 11, 30))
+        create(:news_update, created_at: Time.utc(2020, 3, 5, 12), duration: 7.days)
+        get_auth news_updates_path, create(:admin_user, time_zone: "Eastern Time (US & Canada)")
+
+        assert_response :success
+        assert_select "td", text: "Active"
+      end
+
       should "not render for a regular user" do
         get_auth news_updates_path, create(:user)
         assert_response 403

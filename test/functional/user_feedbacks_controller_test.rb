@@ -159,6 +159,17 @@ class UserFeedbacksControllerTest < ActionDispatch::IntegrationTest
         assert_select "tbody tr", count: 200
       end
 
+      should "only hide feedbacks starting with a ban message when hiding bans" do
+        create(:user_feedback, user: @user, body: "Blocked: spam")
+        create(:user_feedback, user: @user, body: "Banned 3 days: spam")
+        quoting_feedback = create(:user_feedback, user: @user, body: "Their profile says 'Blocked: everyone'")
+
+        get_auth user_feedbacks_path, @user, as: :json, params: { search: { hide_bans: "true" }}
+
+        assert_response :success
+        assert_equal([quoting_feedback.id, @other_feedback.id, @user_feedback.id], response.parsed_body.pluck("id"))
+      end
+
       context "as a user" do
         user_feedbacks = respond_to_search.as_user { @user }
 
