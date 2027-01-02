@@ -143,6 +143,65 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "not allow searches for users that don't exist or favorites and votes that are private" do
+        create(:user, name: "private_user", enable_private_favorites: true)
+
+        assert_invalid_bur(
+          script: "update bar -user:nobody -> foo",
+          errors: ["Can't mass update {{bar -user:nobody}} -> [[foo]] ({{user:nobody}} does not exist)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -fav:any -> foo",
+          errors: ["Can't mass update {{bar -fav:any}} -> [[foo]] ({{fav:any}} does not exist)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -fav:private_user -> foo",
+          errors: ["Can't mass update {{bar -fav:private_user}} -> [[foo]] ({{fav:private_user}} is private)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -upvote:private_user -> foo",
+          errors: ["Can't mass update {{bar -upvote:private_user}} -> [[foo]] ({{upvote:private_user}} is private)"],
+        )
+      end
+
+      should "not allow searches that only some users can see the results of" do
+        create(:user, name: "some_user")
+
+        assert_invalid_bur(
+          script: "update bar -downvote:some_user -> foo",
+          errors: ["Can't mass update {{bar -downvote:some_user}} -> [[foo]] ('downvote:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -downvote:any -> foo",
+          errors: ["Can't mass update {{bar -downvote:any}} -> [[foo]] ('downvote:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -search:all -> foo",
+          errors: ["Can't mass update {{bar -search:all}} -> [[foo]] ('search:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -flagger:some_user -> foo",
+          errors: ["Can't mass update {{bar -flagger:some_user}} -> [[foo]] ({{flagger:some_user}} is private)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -disapproved:some_user -> foo",
+          errors: ["Can't mass update {{bar -disapproved:some_user}} -> [[foo]] ({{disapproved:some_user}} is private)"],
+        )
+      end
+
+      should "allow flagger: and disapproved: searches that don't name a user" do
+        assert_equal(true, build(:bulk_update_request, script: "update bar -flagger:any -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update bar -disapproved:Poor_Quality -> foo").valid?)
+      end
+
+      should "allow searches for users that exist" do
+        create(:user, name: "Some_User")
+
+        assert_equal(true, build(:bulk_update_request, script: "update user:some_user -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update bar -fav:some_user -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update approver:none -commenter:any -upvote:any -> foo").valid?)
+      end
+
       should "not allow order, limit, or random metatags in mass update searches" do
         pool = create(:pool, name: "cute_pool")
 
@@ -457,6 +516,32 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
           favgroup.destroy!
           error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
           assert_equal("{{favgroup:#{favgroup.id}}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          assert_equal("bar", @post1.reload.tag_string)
+          assert_equal("bar", @post2.reload.tag_string)
+        end
+
+        should "fail if a user in the search was renamed or made their favorites and votes private after approval" do
+          user = create(:gold_user, name: "some_user")
+
+          bur = assert_can_approve_bur("update bar -user:some_user -> foo", @admin)
+          user.update!(name: "other_user")
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{user:some_user}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          bur = assert_can_approve_bur("update bar -fav:other_user -> foo", @admin)
+          user.update!(enable_private_favorites: true)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{fav:other_user}} is private", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          user.update!(enable_private_favorites: false)
+          bur = assert_can_approve_bur("update bar -upvote:other_user -> foo", @admin)
+          user.update!(enable_private_favorites: true)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{upvote:other_user}} is private", error.message)
           assert_equal("failed", bur.reload.status)
 
           assert_equal("bar", @post1.reload.tag_string)

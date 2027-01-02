@@ -82,7 +82,8 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       errors.add(:base, "Can't #{to_dtext} ('#{metatag}:' metatag has an unclosed quote)")
     end
 
-    from_query.select_metatags(*PostQuery::ORDER_METATAGS, :limit, :random).map(&:name).uniq.each do |name|
+    # Updates search as an anonymous user, who can't see anyone's downvotes or saved searches, so these match nothing.
+    from_query.select_metatags(*PostQuery::ORDER_METATAGS, :limit, :random, :downvote, :search).map(&:name).uniq.each do |name|
       errors.add(:base, "Can't #{to_dtext} ('#{name}:' metatag is not allowed in the search)")
     end
 
@@ -101,6 +102,25 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       if FavoriteGroup.visible(User.anonymous).find_by_name_or_id(metatag.value, User.anonymous).nil?
         errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
       end
+    end
+
+    # Searches for a missing user, or private favorites or votes, match nothing, so excluding them wouldn't exclude anything.
+    from_query.select_metatags(*PostQuery::USER_METATAGS).each do |metatag|
+      next if metatag.value.downcase.in?(%w[any none]) && metatag.name != "fav"
+
+      user = User.find_by_name(metatag.value)
+      if user.nil?
+        errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
+      elsif metatag.name.in?(%w[fav upvote]) && !user.policy(User.anonymous).can_see_favorites?
+        errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} is private)")
+      end
+    end
+
+    # Anonymous users can't see who flagged or disapproved a post either, so these match nothing when they name a user.
+    from_query.select_metatags(:flagger, :disapproved).each do |metatag|
+      next if metatag.value.downcase.in?((metatag.name == "flagger") ? %w[any none] : PostDisapproval::REASONS)
+
+      errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} is private)")
     end
 
     # Post edits look up pools by wildcard, so `pool:cute_*` would add posts to whichever pool matched first.
@@ -182,7 +202,8 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
     end
   end
 
-  # Fail if a pool or favgroup in a search or tag edit was modified after approval, or can't be found anymore.
+  # Fail if a pool or favgroup in a search or tag edit was modified after approval, or if a pool, favgroup, or user can't
+  # be found anymore.
   #
   # @rbs metatags: Array[PostQuery::AST | PostEdit::Metatag] -- The metatags in the search or tag edit.
   # @rbs approved_at: ActiveSupport::TimeWithZone -- When the request was approved.
@@ -197,6 +218,13 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
           next if metatag.name == "newpool" && (record.nil? || record.created_at > approved_at)
         when "favgroup"
           record = FavoriteGroup.visible(User.anonymous).find_by_name_or_id(metatag.value, User.anonymous)
+        when *PostQuery::USER_METATAGS
+          next if metatag.value.downcase.in?(%w[any none])
+
+          user = User.find_by_name(metatag.value)
+          raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} does not exist" if user.nil?
+          raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} is private" if metatag.name.in?(%w[fav upvote]) && !user.policy(User.anonymous).can_see_favorites?
+          next
         else
           next
         end
