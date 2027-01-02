@@ -161,7 +161,7 @@ class UserTest < ActiveSupport::TestCase
     end
 
     should "authenticate password" do
-      assert_equal(@user, @user.authenticate_password("password"))
+      assert_equal(true, @user.authenticate_password("password"))
       assert_equal(false, @user.authenticate_password("password2"))
     end
 
@@ -169,6 +169,11 @@ class UserTest < ActiveSupport::TestCase
       @user.update!(is_deleted: true)
       BCrypt::Password.any_instance.expects(:==).once.returns(true)
       assert_equal(false, @user.authenticate_password("password"))
+    end
+
+    should "hash the password even when authenticating the anonymous user" do
+      BCrypt::Password.expects(:create).once
+      assert_equal(false, User.anonymous.authenticate_password("password"))
     end
 
     should "not authenticate the system user" do
@@ -202,11 +207,6 @@ class UserTest < ActiveSupport::TestCase
       end
     end
 
-    should "verify a dummy password against bcrypt and always return false" do
-      BCrypt::Password.any_instance.expects(:==).once.returns(true)
-      assert_equal(false, User.verify_dummy_password?(""))
-    end
-
     context "password" do
       should "not have appeared in a data breach unless insecure passwords are allowed" do
         Danbooru.config.stubs(:pwned_passwords_enabled?).returns(true)
@@ -220,7 +220,7 @@ class UserTest < ActiveSupport::TestCase
         @user.update_columns(bcrypt_password_hash: BCrypt::Password.create(@user.hash_password("12345"))) # rubocop:disable Rails/SkipsModelValidations
         @user.reload
 
-        assert_equal(@user, @user.authenticate_password("12345"))
+        assert_equal(true, @user.authenticate_password("12345"))
         assert_equal(true, @user.update(comment_threshold: -10))
       end
     end
@@ -255,31 +255,46 @@ class UserTest < ActiveSupport::TestCase
       assert_equal(false, user.is_gold?)
     end
 
-    context "#limit_2fa_attempts! method" do
+    context "#verify_2fa! method" do
       setup do
+        @user = create(:user_with_2fa, backup_codes: [1111_1111, 2222_2222, 3333_3333])
         Danbooru.config.stubs(:rate_limits_enabled?).returns(true)
         freeze_time
       end
 
+      should "return which kind of code was correct" do
+        assert_equal(:totp, @user.verify_2fa!(@user.totp.code))
+        assert_equal(:backup_code, @user.verify_2fa!("11111111"))
+      end
+
+      should "return nil if the code is incorrect or already used" do
+        code = @user.totp.code
+        @user.verify_2fa!(code)
+
+        assert_nil(@user.verify_2fa!(code))
+        assert_nil(@user.verify_2fa!("000000"))
+        assert_nil(@user.verify_2fa!(nil))
+      end
+
       should "allow 10 attempts, then 1 per 10 minutes" do
         RateLimit.uncached do
-          10.times { assert_nothing_raised { @user.limit_2fa_attempts! } }
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+          10.times { assert_nil(@user.verify_2fa!("000000")) }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!(@user.totp.code) }
 
           travel 5.minutes
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!(@user.totp.code) }
 
           travel 16.minutes
-          assert_nothing_raised { @user.limit_2fa_attempts! }
+          assert_equal(:totp, @user.verify_2fa!(@user.totp.code))
         end
       end
 
       should "limit each account separately" do
         RateLimit.uncached do
-          10.times { @user.limit_2fa_attempts! }
+          10.times { @user.verify_2fa!("000000") }
 
-          assert_raises(RateLimiter::RateLimitError) { @user.limit_2fa_attempts! }
-          assert_nothing_raised { create(:user).limit_2fa_attempts! }
+          assert_raises(RateLimiter::RateLimitError) { @user.verify_2fa!("000000") }
+          assert_nil(create(:user_with_2fa).verify_2fa!("000000"))
         end
       end
     end

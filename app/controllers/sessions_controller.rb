@@ -5,7 +5,7 @@ class SessionsController < ApplicationController
 
   verify_captcha only: :create
   skip_before_action :require_2fa, :redirect_if_name_invalid?, only: [:confirm_password, :reauthenticate, :destroy, :logout]
-  skip_before_action :ip_ban_check, only: [:create, :verify_totp] # Moderators can log in from IP banned addresses; checked in SessionLoader.
+  skip_before_action :ip_ban_check, only: [:create, :verify_totp] # Moderators can log in from IP banned addresses; checked in UserLogin.
   after_action :no_store
 
   rescue_from ActiveSupport::MessageVerifier::InvalidSignature do
@@ -13,21 +13,24 @@ class SessionsController < ApplicationController
   end
 
   def new
-    @session = authorize SessionLoader.new(request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @session = authorize UserLogin.new(user: User.anonymous, request: request)
+    @url = return_url
     respond_with(@session)
   end
 
   # Verify the user's password and either log them in, or show them the 2FA page if they have 2FA enabled.
   def create
-    @session = authorize SessionLoader.new(request)
-    @user = @session.login(params.dig(:session, :name), params.dig(:session, :password))
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    authorize UserLogin
+    name = params.dig(:session, :name)
+    user = User.find_by_name_or_email(name) || User.anonymous
+    @session = UserLogin.new(user: user, request: request)
+    @url = return_url
 
-    if @user&.totp.present?
-      render :confirm_totp
-    elsif @user
+    case @session.login_with_password(name, params.dig(:session, :password))
+    when :logged_in
       redirect_to @url
+    when :needs_totp
+      render :confirm_totp
     else
       render :new, status: 401
     end
@@ -35,18 +38,16 @@ class SessionsController < ApplicationController
 
   # Ask for the user's password before sensitive actions.
   def confirm_password
-    @user = current_user
-    @session = authorize SessionLoader.new(request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @url = return_url
   end
 
   # Verify the user's password and 2FA code before sensitive actions.
   def reauthenticate
-    @user = current_user
-    @session = authorize SessionLoader.new(request)
-    @url = local_path(params.dig(:session, :url).presence || params[:url]) || root_path
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @url = return_url
 
-    if @session.reauthenticate(@user, params.dig(:session, :password), params.dig(:session, :verification_code))
+    if @session.reauthenticate(params.dig(:session, :password), params.dig(:session, :verification_code))
       redirect_to @url
     else
       render :confirm_password
@@ -56,29 +57,37 @@ class SessionsController < ApplicationController
   # Verify the user's 2FA code after they log in with their password.
   def verify_totp
     totp = params.expect(totp: [:user_id, :code, :url])
-    @user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
+    user = User.find_signed!(totp[:user_id].to_s, purpose: "verify_totp/#{session[:session_id]}")
     @url = local_path(totp[:url]) || root_path
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(user: user, request: request)
 
-    if @session.verify_totp!(@user, totp[:code])
+    case @session.login_with_totp(totp[:code])
+    when :logged_in
       redirect_to @url
-    elsif @user.totp.blank? # 2FA was disabled after the user entered their password
+    when :totp_disabled
       redirect_to login_path(url: @url), notice: "Two-factor authentication was disabled. Please login again"
     else
-      @user.totp.errors.add(:code, @user.totp_code_error(totp[:code]))
+      user.totp.errors.add(:code, user.totp_code_error(totp[:code]))
       render :confirm_totp
     end
   end
 
   def destroy
-    @session = authorize SessionLoader.new(request)
-    @session.logout(current_user)
+    @session = authorize UserLogin.new(user: current_user, request: request)
+    @session.logout
     response.headers["Clear-Site-Data"] = '"cache"'
     redirect_to root_path, notice: "You are now logged out", status: 303
   end
 
   def logout
-    @session = authorize SessionLoader.new(request)
+    @session = authorize UserLogin.new(user: current_user, request: request)
     render layout: "blank"
+  end
+
+  private
+
+  # The page to go to after logging in or confirming a password. Ignores URLs to other sites.
+  def return_url #: String
+    local_path(params.dig(:session, :url).presence || params[:url]) || root_path
   end
 end

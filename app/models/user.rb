@@ -404,15 +404,6 @@ class User < ApplicationRecord
 
   concerning :AuthenticationMethods do
     class_methods do
-      # Check a password against a dummy hash so failed logins for nonexistent accounts take the same time as real ones.
-      #
-      # @rbs password: String -- The password to check.
-      # @rbs return: bool -- Always false.
-      def verify_dummy_password?(password)
-        @dummy_password_hash = BCrypt::Password.create("") if @dummy_password_hash&.cost != BCrypt::Engine.cost
-        (@dummy_password_hash == hash_password(password)) && false
-      end
-
       # @rbs password: String -- The password to hash.
       # @rbs return: String -- The pre-bcrypt SHA1 digest of the password.
       def hash_password(password)
@@ -432,10 +423,16 @@ class User < ApplicationRecord
       api_key.present? && ActiveSupport::SecurityUtils.secure_compare(api_key.key, key) && [self, api_key]
     end
 
-    # @rbs return: User | bool -- Return the user if the password is correct, or false if it isn't.
+    # @rbs return: bool -- True if the password is correct and the user is allowed to log in with it.
     def authenticate_password(password)
-      password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
-      !is_deleted? && !is_system? && password_correct && self
+      if is_anonymous?
+        # Hash the password anyway, so failed logins for nonexistent accounts take the same time as real ones.
+        BCrypt::Password.create(hash_password(password))
+        false
+      else
+        password_correct = BCrypt::Password.new(bcrypt_password_hash) == hash_password(password)
+        password_correct && !is_deleted? && !is_system?
+      end
     end
   end
 
@@ -514,6 +511,21 @@ class User < ApplicationRecord
       end
     end
 
+    # Check whether the given 2FA code or backup code is correct, and use it up if it is. Limits the number of attempts.
+    #
+    # @rbs code: String? -- The 6-digit 2FA code, or an 8-digit backup code.
+    # @rbs return: (:totp | :backup_code)? -- The kind of code it was, or nil if it was incorrect.
+    # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
+    def verify_2fa!(code)
+      limit_2fa_attempts!
+
+      if verify_totp!(code)
+        :totp
+      elsif verify_backup_code!(code)
+        :backup_code
+      end
+    end
+
     # Check whether the given 2FA code is correct. Each code can only be used once, and codes older than the last used
     # code are rejected. The check is done inside a lock so the same code can't be used by two requests at once.
     #
@@ -544,13 +556,6 @@ class User < ApplicationRecord
       end
     end
 
-    # Limit 2FA code attempts per account, so codes can't be brute forced by spreading guesses across many IPs.
-    #
-    # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
-    def limit_2fa_attempts!
-      RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 10.minutes, burst: 10).limit!
-    end
-
     # True if the user can't use the site without enabling 2FA.
     def requires_2fa? #: bool
       is_approver? && Danbooru.config.require_2fa_for_approvers?.to_s.truthy?
@@ -566,6 +571,15 @@ class User < ApplicationRecord
     # True if the user has 2FA enabled.
     def has_2fa? #: bool
       totp_secret.present?
+    end
+
+    private
+
+    # Limit 2FA code attempts per account, so codes can't be brute forced by spreading guesses across many IPs.
+    #
+    # @raise [RateLimiter::RateLimitError] If the account has made too many attempts.
+    def limit_2fa_attempts!
+      RateLimiter.build(action: "users:verify_2fa", user: self, rate: 1.0 / 10.minutes, burst: 10).limit!
     end
   end
 
@@ -998,7 +1012,7 @@ class User < ApplicationRecord
 
     def login_new_user
       if request.present?
-        SessionLoader.new(request).login_user(self, :user_creation)
+        UserLogin.new(user: self, request: request).create_login_session!(:user_creation)
       end
     end
   end

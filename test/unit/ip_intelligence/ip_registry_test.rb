@@ -109,5 +109,12 @@ class IpIntelligence::IpRegistryTest < ActiveSupport::TestCase
       assert_equal({}, ip.response)
       assert_nil(ip.ip_type)
     end
+
+    should "not send the request again right after it times out" do
+      stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_timeout.then.to_return_json(body: { connection: { type: "isp" }})
+
+      assert_equal({}, IpIntelligence.for("45.83.91.1", provider: "ipregistry://ipregistry-key").response)
+      assert_equal({}, IpIntelligence.for("45.83.91.1", provider: "ipregistry://ipregistry-key").response)
+    end
   end
 end

@@ -8,7 +8,10 @@
 class IpIntelligence::IpApi < IpIntelligence
   # The key goes in a POST body instead of a GET param to keep it out of URLs and logs.
   memoize def response
-    http_response = Danbooru::Http.post("https://api.ipapi.is", json: { q: ip_addr.to_s, key: api_key })
+    # Cache failures, including 429s, because logging in can look up the IP more than once. Otherwise failed logins would
+    # take longer for accounts that exist.
+    http = Danbooru::Http.timeout(3).cache(1.minute, if: ->(response) { !response.status.success? })
+    http_response = http.post("https://api.ipapi.is", json: { q: ip_addr.to_s, key: api_key })
     json = http_response.to_s.parse_json if http_response.status == 200
     json.is_a?(Hash) ? json.with_indifferent_access : {}
   end

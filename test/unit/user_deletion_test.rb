@@ -261,7 +261,7 @@ class UserDeletionTest < ActiveSupport::TestCase
       @deletion.delete!
       assert_equal("user_#{@user.id}", @user.reload.name)
       assert_equal(true, @user.is_deleted)
-      assert_equal(false, @user.authenticate_password("hunter22").present?)
+      assert_equal(false, @user.authenticate_password("hunter22"))
       assert_equal("deleted user ##{@user.id}", ModAction.last.description)
       assert_equal("user_delete", ModAction.last.category)
       assert_equal(@deletion.deleter, ModAction.last.creator)
@@ -270,7 +270,7 @@ class UserDeletionTest < ActiveSupport::TestCase
       @deletion.undelete!
       assert_equal("fumimi", @user.reload.name)
       assert_equal(false, @user.is_deleted)
-      assert_equal(true, @user.authenticate_password("hunter22").present?)
+      assert_equal(true, @user.authenticate_password("hunter22"))
       assert_equal("undeleted user ##{@user.id}", ModAction.last.description)
       assert_equal("user_undelete", ModAction.last.category)
       assert_equal(@deletion.deleter, ModAction.last.creator)

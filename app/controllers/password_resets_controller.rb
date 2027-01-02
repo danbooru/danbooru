@@ -29,6 +29,8 @@ class PasswordResetsController < ApplicationController
     name_or_email = user_params[:name]
     @user = authorize User.find_by_name_or_email(name_or_email), policy_class: PasswordResetPolicy
 
+    # Look up the IP even if the account doesn't exist, so the time it takes doesn't reveal whether it does.
+    IpGeolocation.find_or_lookup!(request.remote_ip)
     @user&.request_password_reset!(request)
 
     if Danbooru::EmailAddress.is_valid?(name_or_email)
@@ -52,7 +54,7 @@ class PasswordResetsController < ApplicationController
     )
 
     if success
-      SessionLoader.new(request).login_user(@user, :login)
+      UserLogin.new(user: @user, request: request).create_login_session!(:login)
       notice = "Password updated"
     end
 

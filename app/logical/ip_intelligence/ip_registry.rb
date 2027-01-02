@@ -5,8 +5,12 @@
 # @see https://ipregistry.co/docs
 class IpIntelligence::IpRegistry < IpIntelligence
   memoize def response
+    # Cache failures, including 429s, because logging in can look up the IP more than once. Otherwise failed logins would
+    # take longer for accounts that exist.
+    http = Danbooru::Http.timeout(3).cache(1.minute, if: ->(response) { !response.status.success? })
+
     # https://ipregistry.co/docs/authentication
-    http_response = Danbooru::Http.headers(Authorization: "ApiKey #{api_key}").get("https://api.ipregistry.co/#{ip_addr}")
+    http_response = http.headers(Authorization: "ApiKey #{api_key}").get("https://api.ipregistry.co/#{ip_addr}")
     json = http_response.to_s.parse_json if http_response.status == 200
     json.is_a?(Hash) ? json.with_indifferent_access : {}
   end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class SessionLoaderPolicy < ApplicationPolicy
+class UserLoginPolicy < ApplicationPolicy
   # Login action
   def create?
     user.is_anonymous?
@@ -8,12 +8,12 @@ class SessionLoaderPolicy < ApplicationPolicy
 
   # Logout action. Only for login sessions, since API keys don't have a session to end.
   def destroy?
-    !record.has_api_authentication?
+    !SessionLoader.new(record.request).has_api_authentication?
   end
 
   # Enter password before sensitive actions. Only for login sessions, since API keys can't be used for these actions.
   def reauthenticate?
-    !user.is_anonymous? && !record.has_api_authentication?
+    !user.is_anonymous? && !SessionLoader.new(record.request).has_api_authentication?
   end
 
   def rate_limit_for_create(**_options)

@@ -66,7 +66,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response :success
         assert_match(/Password has appeared in a data breach/, response.body)
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
       end
 
       should "update the password when given a valid old password" do
@@ -74,7 +74,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
         assert_redirected_to @user
         assert_equal(false, @user.reload.authenticate_password("12345678"))
-        assert_equal(@user, @user.authenticate_password("abcdefgh"))
+        assert_equal(true, @user.authenticate_password("abcdefgh"))
         assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
       end
 
@@ -159,7 +159,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @superadmin, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_response 403
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.authenticate_password("abcdefgh"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
@@ -168,7 +168,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "3qoirjqe", password: "abcdefgh", password_confirmation: "abcdefgh" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.authenticate_password("abcdefgh"))
         assert_equal(false, @user.user_events.password_change.exists?)
         assert_equal(true, @user.user_events.failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
@@ -178,7 +178,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "qerogijqe" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.authenticate_password("abcdefgh"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
@@ -187,7 +187,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "", password_confirmation: "" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
@@ -195,7 +195,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
@@ -203,7 +203,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: ["a"] * 8, password_confirmation: ["a"] * 8 }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
@@ -211,7 +211,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
         put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh" }}
 
         assert_response :success
-        assert_equal(@user, @user.reload.authenticate_password("12345678"))
+        assert_equal(true, @user.reload.authenticate_password("12345678"))
         assert_equal(false, @user.user_events.password_change.exists?)
       end
 
@@ -224,7 +224,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: @user.totp.code }}
 
           assert_redirected_to @user
-          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh"))
           assert_equal(true, @user.user_events.password_change.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
 
@@ -239,7 +239,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
 
           assert_response :success
           assert_match(/has already been used/, response.body)
-          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh"))
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?)
         end
 
@@ -253,7 +253,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: code }}
 
           assert_redirected_to @user
-          assert_equal(true, @user.reload.authenticate_password("abcdefgh").present?)
+          assert_equal(true, @user.reload.authenticate_password("abcdefgh"))
         end
 
         should "not change the user's password when given a backup code" do
@@ -261,7 +261,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: backup_code }}
 
           assert_response :success
-          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
+          assert_equal(true, @user.reload.authenticate_password("12345678"))
           assert_equal(false, @user.user_events.password_change.exists?)
           assert_equal(true, @user.backup_codes.include?(backup_code))
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
@@ -271,7 +271,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           put_auth user_password_path(@user), @user, params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: "wrong" }}
 
           assert_response :success
-          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
+          assert_equal(true, @user.reload.authenticate_password("12345678"))
           assert_equal(false, @user.user_events.password_change.exists?)
           assert_equal(true, @user.user_events.totp_failed_reauthenticate.exists?(login_session_id: @user.login_sessions.last.login_id))
         end
@@ -282,7 +282,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
           put user_password_path(@user), params: { user: { current_password: "12345678", password: "abcdefgh", password_confirmation: "abcdefgh", verification_code: @user.totp.code }}
 
           assert_response 429
-          assert_equal(true, @user.reload.authenticate_password("12345678").present?)
+          assert_equal(true, @user.reload.authenticate_password("12345678"))
           assert_equal(false, @user.user_events.password_change.exists?)
         end
 

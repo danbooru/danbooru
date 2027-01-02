@@ -73,7 +73,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, success)
         assert_match(/Created user alice/, stdout)
         assert_equal(User::Levels::MEMBER, user.level)
-        assert_equal(user, user.authenticate_password("password123"))
+        assert_equal(true, user.authenticate_password("password123"))
       end
 
       should "create a user with the given level" do
@@ -338,7 +338,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
         assert_equal(true, success)
         assert_match(/Changed alice's password/, stdout)
         assert_match(/Logged alice out of 1 session/, stdout)
-        assert_equal(@user, @user.reload.authenticate_password("newpassword123"))
+        assert_equal(true, @user.reload.authenticate_password("newpassword123"))
         assert_equal(true, @session.reload.revoked?)
         assert_equal("user_password_change", ModAction.last.category)
         assert_equal(User.system, ModAction.last.creator)
@@ -377,7 +377,7 @@ class DanbooruCLITest < ActiveSupport::TestCase
 
         assert_equal(false, success)
         assert_match(/Password is too short/, stderr)
-        assert_equal(@user, @user.reload.authenticate_password("password123"))
+        assert_equal(true, @user.reload.authenticate_password("password123"))
       end
 
       should "fail for a password that was in a data breach" do

@@ -75,7 +75,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "not keep a password confirmation from before the login" do
-        SessionLoaderPolicy.any_instance.stubs(:reauthenticate?).returns(true)
+        UserLoginPolicy.any_instance.stubs(:reauthenticate?).returns(true)
         post reauthenticate_session_path(format: :json), params: { session: { password: "password" }}, headers: api_key_headers(@user)
         assert_not_nil(session[:last_authenticated_at])
 
@@ -151,8 +151,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_equal(true, @user.user_events.failed_login.exists?(login_session_id: nil))
       end
 
-      should "check a dummy password hash when given an unregistered email" do
-        BCrypt::Password.any_instance.expects(:==).once.returns(false)
+      should "hash the password even when given an unregistered email" do
+        BCrypt::Password.expects(:create).once
         post session_path, params: { session: { name: "foo@gmail.com", password: "" }}
 
         assert_response 401
@@ -161,14 +161,24 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         assert_nil(session[:last_authenticated_at])
       end
 
-      should "check a dummy password hash when given a nonexistent username" do
-        BCrypt::Password.any_instance.expects(:==).once.returns(false)
+      should "hash the password even when given a nonexistent username" do
+        BCrypt::Password.expects(:create).once
         post session_path, params: { session: { name: "dne", password: "" }}
 
         assert_response 401
         assert_nil(session[:user_id])
         assert_nil(session[:login_id])
         assert_nil(session[:last_authenticated_at])
+      end
+
+      should "look up the IP even when given an unregistered email" do
+        Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { type: "isp" }, security: { is_vpn: false }})
+
+        post session_path, params: { session: { name: "foo@gmail.com", password: "password" }}, headers: { REMOTE_ADDR: "45.83.91.1" }
+
+        assert_response 401
+        assert_equal(true, IpGeolocation.exists?(ip_addr: "45.83.91.1"))
       end
 
       should "not log the user in when given an incorrect email" do
@@ -724,7 +734,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
           login(@user.name, "password", "1.2.3.4")
 
           assert_response 401
-          assert_match(/Check your email to verify this login/, response.body)
+          assert_select ".notice-error", text: "Check your email to verify this login, then come back here and log in again"
           assert_nil(session[:user_id])
           assert_equal(false, @user.login_sessions.exists?)
           assert_equal(true, @user.user_events.login_pending_verification.exists?)
@@ -1704,6 +1714,21 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": old_token }
         assert_response 403
         assert_nil(session[:user_id])
+      end
+
+      should "not change when the user's login session was ended from another session" do
+        get login_path
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": csrf_token }
+        get confirm_password_session_path
+        old_token = csrf_token
+
+        @user.login_sessions.active.each(&:revoke!)
+        get login_path
+        assert_nil(session[:user_id])
+
+        post session_path, params: { session: { name: @user.name, password: "password" }}, headers: { "X-CSRF-Token": old_token }
+        assert_redirected_to root_path
+        assert_equal(@user.id, session[:user_id])
       end
     end
 
