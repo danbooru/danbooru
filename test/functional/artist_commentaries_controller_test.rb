@@ -144,6 +144,16 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         assert_response 403
       end
 
+      should "select the post's current commentary tag" do
+        get_auth edit_post_artist_commentary_path(create(:post, tag_string: "commentary untranslatable_commentary")), @user
+        assert_response :success
+        assert_select "#artist_commentary_commentary_tag_untranslatable_commentary[checked]"
+
+        get_auth edit_post_artist_commentary_path(create(:post)), @user
+        assert_response :success
+        assert_select "#artist_commentary_commentary_tag_none[checked]"
+      end
+
       should "return 404 for a nonexistent post and 406 for json" do
         get_auth edit_post_artist_commentary_path(0), @user
         assert_response 404
@@ -216,14 +226,14 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
       end
 
       should "show the form with the errors and the submitted values when the commentary is invalid" do
-        put_auth create_or_update_post_artist_commentary_path(@commentary.post), @user, params: { artist_commentary: { original_title: "x" * 601, translated_description: "new description", commentary_tags: "check_commentary" }}
+        put_auth create_or_update_post_artist_commentary_path(@commentary.post), @user, params: { artist_commentary: { original_title: "x" * 601, translated_description: "new description", commentary_tag: "check_commentary" }}
 
         assert_response :success
         assert_select "h1", text: "Edit Artist Commentary for Post ##{@commentary.post_id}"
         assert_select "#edit-commentary .notice-error", text: /Original title is too long/
         assert_select "#artist_commentary_original_title[value=?]", "x" * 601
         assert_select "#artist_commentary_translated_description", text: "new description"
-        assert_select "#artist_commentary_commentary_tags_check_commentary[checked]"
+        assert_select "#artist_commentary_commentary_tag_check_commentary[checked]"
         assert_equal("ot1", @commentary.reload.original_title)
       end
 
@@ -233,7 +243,7 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         Post.stubs(:find).with(post.id.to_s).returns(stale_post)
         as(create(:user)) { post.update!(tag_string: "aaaa zzzz") }
 
-        put_auth create_or_update_artist_commentaries_path(format: :json), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+        put_auth create_or_update_artist_commentaries_path(format: :json), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tag: "commentary" }}
 
         assert_response :success
         assert_equal("aaaa commentary zzzz", post.reload.tag_string)
@@ -253,7 +263,7 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
 
         stub_const(Post, :MAX_TAG_COUNT, 1) do
           assert_no_difference(["ArtistCommentary.count", "ArtistCommentaryVersion.count"]) do
-            put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+            put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tag: "commentary" }}
           end
         end
 
@@ -266,12 +276,47 @@ class ArtistCommentariesControllerTest < ActionDispatch::IntegrationTest
         post = create(:post, tag_string: "aaaa commentary")
 
         stub_const(Post, :MAX_TAG_COUNT, 1) do
-          put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tags: "commentary" }}
+          put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tag: "commentary" }}
         end
 
         assert_response :success
         assert_equal("location.reload();", response.body.strip)
         assert_equal("foo", post.reload.artist_commentary.original_title)
+      end
+
+      should "save the commentary if the post can't be saved and the preselected tag wasn't changed on a post with two commentary tags" do
+        post = create(:post, tag_string: "aaaa commentary untranslatable_commentary")
+
+        stub_const(Post, :MAX_TAG_COUNT, 1) do
+          put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tag: "untranslatable_commentary" }}
+        end
+
+        assert_response :success
+        assert_equal("location.reload();", response.body.strip)
+        assert_equal("foo", post.reload.artist_commentary.original_title)
+        assert_equal(%w[aaaa commentary untranslatable_commentary], post.tag_array.sort)
+      end
+
+      should "save the commentary if the post can't be saved and the preselected tag wasn't changed on a post with conflicting commentary tags" do
+        post = create(:post, tag_string: "aaaa commentary commentary_request")
+
+        stub_const(Post, :MAX_TAG_COUNT, 1) do
+          put_auth create_or_update_artist_commentaries_path(format: "js"), @user, params: { artist_commentary: { post_id: post.id, original_title: "foo", commentary_tag: "commentary" }}
+        end
+
+        assert_response :success
+        assert_equal("location.reload();", response.body.strip)
+        assert_equal("foo", post.reload.artist_commentary.original_title)
+        assert_equal("aaaa commentary commentary_request", post.tag_string)
+      end
+
+      should "return an error and save nothing for an unknown commentary tag" do
+        put_auth create_or_update_post_artist_commentary_path(@commentary.post, format: :json), @user, params: { artist_commentary: { original_title: "new", commentary_tag: "foo" }}
+
+        assert_response 422
+        assert_match(/must be commentary, /, response.parsed_body.dig("errors", "commentary_tag", 0))
+        assert_equal("ot1", @commentary.reload.original_title)
+        assert_equal(false, @commentary.post.has_tag?("foo"))
       end
 
       should "show an error if the commentary is invalid" do

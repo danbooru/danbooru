@@ -13,6 +13,9 @@ class ArtistCommentary < ApplicationRecord
   attribute :id, :id
   attribute :post_id, :id
 
+  # The tag to set on the post when the commentary is saved, "none" to remove it, or nil to leave it alone.
+  attr_accessor :commentary_tag
+
   dtext_attribute :original_title, disable_mentions: true, inline: true
   dtext_attribute :translated_title, disable_mentions: true, inline: true
   dtext_attribute :original_description, disable_mentions: true
@@ -23,9 +26,11 @@ class ArtistCommentary < ApplicationRecord
   validates :translated_title, length: { maximum: 300 }, if: :translated_title_changed?
   validates :original_description, length: { maximum: 55_000 }, if: :original_description_changed?
   validates :translated_description, length: { maximum: 55_000 }, if: :translated_description_changed?
+  validates :commentary_tag, inclusion: { in: [*COMMENTARY_TAGS, "none"], message: "must be #{COMMENTARY_TAGS.join(", ")}, or none" }, allow_nil: true
   belongs_to :post
   has_many :versions, -> { order("artist_commentary_versions.id ASC") }, class_name: "ArtistCommentaryVersion", dependent: :destroy, foreign_key: :post_id, primary_key: :post_id
   has_one :previous_version, -> { order(id: :desc) }, class_name: "ArtistCommentaryVersion", foreign_key: :post_id, primary_key: :post_id
+  before_save :lock_post, if: :commentary_tag
   after_save :create_version
   after_save :tag_post
 
@@ -152,37 +157,33 @@ class ArtistCommentary < ApplicationRecord
   extend SearchMethods
   include VersionMethods
 
-  def commentary_tags
-    if @commentary_tag.present?
-      @commentary_tag # Keep the selected tag when the form is shown again after an error.
-    elsif post.has_tag?("untranslatable_commentary")
-      # XXX This is at the end of the list, but it needs to be
-      # selected instead of `commentary` as they are used together.
-      "untranslatable_commentary"
-    else
-      (COMMENTARY_TAGS & post.tag_array).first || "none"
-    end
+  def current_commentary_tag #: String
+    # Check `untranslatable_commentary` before `commentary`, because it implies it.
+    ["untranslatable_commentary", *COMMENTARY_TAGS].find { |tag| post.has_tag?(tag) } || "none"
   end
 
-  def commentary_tags=(value)
-    @commentary_tag = value if value.in?(COMMENTARY_TAGS) || value == "none"
+  # Lock the post before the commentary is written, in the same order as `Post#expunge!`, to prevent deadlocks.
+  def lock_post
+    post.lock!
   end
 
   def tag_post
-    return unless @commentary_tag.present?
-    # Skip saving the post if its commentary tag hasn't changed, so that the commentary can be saved even if the post can't.
-    return if (COMMENTARY_TAGS & post.tag_array) == [@commentary_tag] - ["none"]
+    return if commentary_tag.nil?
 
-    saved = post.with_lock do
-      post.remove_tag(*COMMENTARY_TAGS)
-      post.add_tag(@commentary_tag) unless @commentary_tag == "none"
-      post.save
-    end
+    # Skip saving the post if its commentary tags won't change.
+    current_tags = COMMENTARY_TAGS & post.tag_array
+    current_tags -= ["commentary"] if commentary_tag == "untranslatable_commentary" # `untranslatable_commentary` implies `commentary`
+    return if current_tags == [commentary_tag].without("none")
 
-    unless saved
-      errors.add(:base, post.errors.full_messages.join("; "))
-      raise ActiveRecord::Rollback
-    end
+    preselected = commentary_tag == current_commentary_tag
+    post.remove_tag(*COMMENTARY_TAGS)
+    post.add_tag(commentary_tag) unless commentary_tag == "none"
+
+    # Keep the commentary if the user left the form's preselected tag alone, even if the post can't be saved.
+    return if post.save || preselected
+
+    errors.add(:base, post.errors.full_messages.join("; "))
+    raise ActiveRecord::Rollback
   end
 
   def self.available_includes

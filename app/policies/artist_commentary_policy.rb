@@ -27,7 +27,7 @@ class ArtistCommentaryPolicy < ApplicationPolicy
     %i[
       original_description original_title
       translated_description translated_title
-      commentary_tags
+      commentary_tag
     ]
   end
 

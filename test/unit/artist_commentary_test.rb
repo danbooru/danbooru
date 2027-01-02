@@ -52,29 +52,27 @@ class ArtistCommentaryTest < ActiveSupport::TestCase
       end
     end
 
-    context "#commentary_tags" do
+    context "#current_commentary_tag" do
       should "return the commentary tag on the post" do
         post = create(:post, tag_string: "commentary_request touhou")
 
-        assert_equal("commentary_request", build(:artist_commentary, post: post).commentary_tags)
+        assert_equal("commentary_request", build(:artist_commentary, post: post).current_commentary_tag)
       end
 
       should "prefer untranslatable_commentary when the post is also tagged commentary" do
         post = create(:post, tag_string: "commentary untranslatable_commentary")
 
-        assert_equal("untranslatable_commentary", build(:artist_commentary, post: post).commentary_tags)
+        assert_equal("untranslatable_commentary", build(:artist_commentary, post: post).current_commentary_tag)
       end
 
       should "return none when the post doesn't have a commentary tag" do
-        assert_equal("none", build(:artist_commentary, post: create(:post, tag_string: "touhou")).commentary_tags)
+        assert_equal("none", build(:artist_commentary, post: create(:post, tag_string: "touhou")).current_commentary_tag)
       end
+    end
 
-      should "keep the selected tag when the commentary is invalid" do
-        commentary = build(:artist_commentary, original_title: "x" * 601, commentary_tags: "partial_commentary")
-
-        assert_equal(false, commentary.valid?)
-        assert_equal("partial_commentary", commentary.commentary_tags)
-      end
+    context "during validation" do
+      should allow_values(nil, "none", *ArtistCommentary::COMMENTARY_TAGS).for(:commentary_tag)
+      should_not allow_values("", "foo", false).for(:commentary_tag).with_message("must be commentary, check_commentary, partial_commentary, commentary_request, untranslatable_commentary, or none")
     end
 
     context "when created" do
@@ -93,25 +91,28 @@ class ArtistCommentaryTest < ActiveSupport::TestCase
       end
 
       should "add tags if requested" do
-        as(@user) { @artcomm.update(translated_title: "bar", commentary_tags: "commentary") }
+        as(@user) { @artcomm.update(translated_title: "bar", commentary_tag: "commentary") }
         assert_equal(true, @artcomm.post.reload.has_tag?("commentary"))
 
-        as(@user) { @artcomm.update(commentary_tags: "partial_commentary") }
+        as(@user) { @artcomm.update(commentary_tag: "partial_commentary") }
         assert_equal(false, @artcomm.post.reload.has_tag?("commentary"))
         assert_equal(true, @artcomm.post.has_tag?("partial_commentary"))
       end
 
       should "remove tags if requested" do
         @artcomm.post.update!(tag_string: "partial_commentary commentary")
-        as(@user) { @artcomm.update!(commentary_tags: "none") }
+        as(@user) { @artcomm.update!(commentary_tag: "none") }
 
         assert_not(@artcomm.post.reload.has_tag?("commentary"))
         assert_not(@artcomm.post.has_tag?("partial_commentary"))
       end
 
-      should "not add unrelated tags" do
-        as(@user) { @artcomm.update(commentary_tags: "foo") }
-        assert_not(@artcomm.post.reload.has_tag?("foo"))
+      should "remove the other commentary tags when the selected tag is already on the post" do
+        @artcomm.post.update!(tag_string: "check_commentary commentary")
+        as(@user) { @artcomm.update!(commentary_tag: "commentary") }
+
+        assert_equal(true, @artcomm.post.reload.has_tag?("commentary"))
+        assert_equal(false, @artcomm.post.has_tag?("check_commentary"))
       end
 
       should "not create new version if nothing changed" do
