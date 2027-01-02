@@ -18,6 +18,38 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
       assert_select "#c-static a[href='#{user_actions_path}']"
       assert_select "#c-static a[href='#{ip_bans_path}']"
     end
+
+    should "only link to pages that members can view" do
+      user = create(:user)
+      get_auth site_map_path, user
+      assert_response :success
+
+      links = css_select("#c-static a[href^='/']").pluck("href").grep_v(%r{\A/wiki_pages/help:}).uniq
+      assert_includes(links, posts_path)
+
+      failed = links.reject do |link|
+        get_auth link, user
+        response.successful?
+      end
+
+      assert_equal([], failed)
+    end
+
+    should "only link to pages that moderators can view" do
+      user = create(:moderator_user)
+      get_auth site_map_path, user, reauthenticate: true
+      assert_response :success
+
+      links = css_select("#c-static a[href^='/']").pluck("href").grep_v(%r{\A/wiki_pages/help:}).uniq
+      assert_includes(links, ip_bans_path)
+
+      failed = links.reject do |link|
+        get_auth link, user
+        response.successful?
+      end
+
+      assert_equal([], failed)
+    end
   end
 
   context "sitemap action" do
@@ -118,6 +150,12 @@ class StaticControllerTest < ActionDispatch::IntegrationTest
 
     should "return the 404 page for POST requests" do
       post "/qwoiqogieqg"
+      assert_response 404
+    end
+
+    should "return a 404 for HEAD requests" do
+      head "/qwoiqogieqg"
+
       assert_response 404
     end
 

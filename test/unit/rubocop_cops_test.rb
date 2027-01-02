@@ -77,6 +77,10 @@ class RubocopCopsTest < ActiveSupport::TestCase
       assert_equal([], offenses(@cop, "hash[:key]"))
       assert_equal([], offenses(@cop, "x + 1"))
     end
+
+    should "run with the repo's .rubocop.yml" do
+      assert_equal(1, rubocop_offenses("models/post.rb", "element&.[](:class)", cop: "Danbooru/SafeNavigationOperatorCall", dir: "app").size)
+    end
   end
 
   context "The Danbooru/RegexpSpace cop" do

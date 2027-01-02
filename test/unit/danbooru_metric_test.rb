@@ -24,6 +24,17 @@ class DanbooruMetricTest < ActiveSupport::TestCase
       assert_equal("# HELP threads Threads.\n# TYPE threads gauge\nthreads 3", metric.to_prom)
     end
 
+    should "escape quotes, backslashes, and newlines in labels" do
+      metric = Danbooru::Metric.new(:requests, type: :counter, help: "Requests.")
+      metric[path: %{a"b\\c\nd}].increment
+
+      assert_equal(<<~'PROM'.chomp, metric.to_prom)
+        # HELP requests Requests.
+        # TYPE requests counter
+        requests{path="a\"b\\c\nd"} 1
+      PROM
+    end
+
     context "a histogram" do
       setup do
         @metric = Danbooru::Metric.new(:request_duration_seconds, type: :histogram, buckets: [0.1, 1], help: "Request time.", labels: { worker: "1" })

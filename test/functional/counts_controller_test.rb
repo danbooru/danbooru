@@ -157,6 +157,47 @@ class CountsControllerTest < ActionDispatch::IntegrationTest
 
         assert_response 429
       end
+
+      should "not share the cached count of a disapproved:<user> search between approvers" do
+        disapprover = create(:approver)
+        post = create(:post, tag_string: "bkub", is_pending: true)
+        create(:post_disapproval, user: disapprover, post: post)
+        tags = "bkub disapproved:#{disapprover.name}"
+
+        get_auth posts_counts_path(format: :json, tags: tags), disapprover
+        assert_equal(1, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: tags), create(:approver)
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: tags), create(:user)
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+      end
+
+      should "not share the cached count of a search for private favorites with other users" do
+        owner = create(:private_favorite, post: create(:post, tag_string: "bkub")).user
+        tags = "bkub fav:#{owner.name}"
+
+        get_auth posts_counts_path(format: :json, tags: tags), owner
+        assert_equal(1, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: tags), create(:gold_user)
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+
+        get posts_counts_path(format: :json, tags: tags)
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+      end
+
+      should "not share the cached count of a date: search between users in different time zones" do
+        # 2026-11-21 05:00 in Tokyo, 2026-11-20 15:00 in New York.
+        create(:post, created_at: Time.utc(2026, 11, 20, 20, 0))
+
+        get_auth posts_counts_path(format: :json, tags: "date:2026-11-21"), create(:user, time_zone: "Asia/Tokyo")
+        assert_equal(1, response.parsed_body.dig("counts", "posts"))
+
+        get_auth posts_counts_path(format: :json, tags: "date:2026-11-21"), create(:user, time_zone: "Eastern Time (US & Canada)")
+        assert_equal(0, response.parsed_body.dig("counts", "posts"))
+      end
     end
   end
 end
