@@ -129,6 +129,19 @@ class ApproverPrunerTest < ActiveSupport::TestCase
       assert_equal(2, @approver.dmails.received.count)
     end
 
+    should "only notify demoted approvers once if the job runs twice" do
+      travel_to(Time.zone.parse("2020-01-20")) { ApproverPruner.dmail_inactive_approvers! }
+
+      travel_to(Time.zone.parse("2020-02-01")) do
+        PruneApproversJob.perform_now
+        PruneApproversJob.perform_now
+      end
+
+      assert_equal(User::Levels::CONTRIBUTOR, @approver.reload.level)
+      assert_equal(["Lost approval privileges"], @approver.feedback.pluck(:body))
+      assert_equal(1, @approver.dmails.received.where(title: "Approver inactivity").count)
+    end
+
     should "dmail inactive approvers even if another user sent them a dmail with the same title" do
       travel_to(Time.zone.parse("2020-01-19 00:00")) do
         create(:dmail, from: create(:user), to: @approver, owner: @approver, title: ApproverPruner::WARNING_TITLE)

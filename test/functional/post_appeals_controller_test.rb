@@ -21,6 +21,15 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         assert_response :success
         assert_select "input[name='post_appeal[reason]']"
       end
+
+      should "say how many appeals are left when the user has a pending appeal" do
+        user = create(:user)
+        create(:post_appeal, creator: user)
+
+        get_auth new_post_appeal_path(post_appeal: { post_id: create(:deleted_post).id }), user
+        assert_response :success
+        assert_select "p", text: /Remaining appeals: 0/
+      end
     end
 
     context "show action" do
@@ -179,6 +188,19 @@ class PostAppealsControllerTest < ActionDispatch::IntegrationTest
         end
 
         assert_response 403
+      end
+
+      should "show an appealed post again to an approver who rejected it before it was deleted" do
+        disapproval = create(:post_disapproval, post: create(:deleted_post))
+
+        get_auth modqueue_index_path, disapproval.user, as: :json
+        assert_equal([], response.parsed_body.pluck("id"))
+
+        post_auth post_appeals_path, create(:user), params: { post_appeal: { post_id: disapproval.post_id, reason: "good art" }}, as: :json
+        assert_response 201
+
+        get_auth modqueue_index_path, disapproval.user, as: :json
+        assert_equal([disapproval.post_id], response.parsed_body.pluck("id"))
       end
     end
 
