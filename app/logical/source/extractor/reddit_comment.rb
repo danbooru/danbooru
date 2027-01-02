@@ -3,9 +3,17 @@
 # @see Source::Extractor::Reddit
 class Source::Extractor::RedditComment < Source::Extractor::Reddit
   def image_urls
-    comment["media_metadata"].to_h.map do |_, media|
-      Source::URL.parse(media.dig("s", "u")).full_image_url
+    return super if parsed_url.image_url?
+
+    # { "fydw0gk5ovai1": { "e": "AnimatedImage", "s": { "gif": "https://i.redd.it/fydw0gk5ovai1.gif", "mp4": "..." } } }
+    # XXX Giphy GIFs and custom emotes aren't supported. They're not uploaded to Reddit, so they don't have a full image URL.
+    comment["media_metadata"].to_h.filter_map do |_, media|
+      Source::URL.parse(media.dig("s", "u") || media.dig("s", "gif")).try(:full_image_url)
     end
+  end
+
+  def page_url
+    parsed_url.page_url || parsed_referer&.page_url
   end
 
   def tags
@@ -39,11 +47,16 @@ class Source::Extractor::RedditComment < Source::Extractor::Reddit
   end
 
   def username
-    comment["author"]
+    comment["author"] unless comment["author"] == "[deleted]"
   end
 
   def comment_id #: String?
     parsed_url.comment_id || parsed_referer&.comment_id
+  end
+
+  # Request the comment itself, because large threads don't include every comment.
+  def api_url #: String?
+    "https://www.reddit.com/comments/#{work_id}.json?comment=#{comment_id}" if work_id.present? && comment_id.present?
   end
 
   memoize def comment

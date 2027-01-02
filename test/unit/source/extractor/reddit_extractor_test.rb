@@ -354,6 +354,25 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit image URL with a post from a banned subreddit as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/p5utgk06ryq81.png",
+        referer: "https://www.reddit.com/r/ArknightsHQ/comments/qoy11i/utages_beauty/",
+        image_urls: %w[https://i.redd.it/p5utgk06ryq81.png],
+        media_files: [{ file_size: 608_908 }],
+        page_url: "https://www.reddit.com/r/ArknightsHQ/comments/qoy11i/utages_beauty",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A reddit image" do
       strategy_should_work(
         "https://i.redd.it/oc5y8k06ryq81.png",
@@ -487,6 +506,116 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit comment hidden in a large thread" do
+      strategy_should_work(
+        "https://www.reddit.com/r/anime/comments/1yvunbb/comment/19utic4vb3b42/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/anime/comments/1yvunbb/comment/19utic4vb3b42",
+        profile_url: "https://www.reddit.com/user/tiniestjazzhands",
+        profile_urls: %w[https://www.reddit.com/user/tiniestjazzhands],
+        display_name: "tiniestjazzhands",
+        username: "tiniestjazzhands",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Good",
+      )
+    end
+
+    context "A reddit mobile app share url for a comment" do
+      strategy_should_work(
+        "https://www.reddit.com/r/Gundam/s/8M6KpqaJz2",
+        image_urls: %w[https://i.redd.it/78zbecxn6oyh1.jpeg],
+        media_files: [{ file_size: 100_093 }],
+        page_url: "https://www.reddit.com/r/Gundam/comments/1xjpj6i/comment/19rwc5anzrt0g",
+        profile_url: "https://www.reddit.com/user/acvcani",
+        profile_urls: %w[https://www.reddit.com/user/acvcani],
+        display_name: "acvcani",
+        username: "acvcani",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Found it.",
+      )
+    end
+
+    context "A reddit image URL with a share url for a comment as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/78zbecxn6oyh1.jpeg",
+        referer: "https://www.reddit.com/r/Gundam/s/8M6KpqaJz2",
+        image_urls: %w[https://i.redd.it/78zbecxn6oyh1.jpeg],
+        media_files: [{ file_size: 100_093 }],
+        page_url: "https://www.reddit.com/r/Gundam/comments/1xjpj6i/comment/19rwc5anzrt0g",
+        profile_url: "https://www.reddit.com/user/acvcani",
+        profile_urls: %w[https://www.reddit.com/user/acvcani],
+        display_name: "acvcani",
+        username: "acvcani",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Found it.",
+      )
+    end
+
+    context "A reddit image URL with a share url as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/ds05uzmtd6d61.jpg",
+        referer: "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        image_urls: %w[https://i.redd.it/ds05uzmtd6d61.jpg],
+        media_files: [{ file_size: 248_183 }],
+        page_url: "https://www.reddit.com/r/tales/comments/l3oi00/drew_sheena_for_someone_after_a_long_art_block/",
+        profile_url: "https://www.reddit.com/user/aelgis",
+        profile_urls: %w[https://www.reddit.com/user/aelgis],
+        display_name: "aelgis",
+        username: "aelgis",
+        published_at: nil,
+        updated_at: nil,
+        tags: [
+          ["Fan Art", "https://www.reddit.com/r/tales/?f=flair_name:\"Fan%20Art\""],
+        ],
+        dtext_artist_commentary_title: "Drew Sheena for someone after a long art block :')",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A reddit mobile app share url for a post on a profile" do
+      strategy_should_work(
+        "https://www.reddit.com/u/Tailhook91/s/w4yAMbtOYm",
+        image_urls: %w[https://i.redd.it/vivrminbab6a1.jpg],
+        media_files: [{ file_size: 163_146 }],
+        page_url: "https://www.reddit.com/user/Tailhook91/comments/znfxbr/prove_it/",
+        profile_url: "https://www.reddit.com/user/Tailhook91",
+        profile_urls: %w[https://www.reddit.com/user/Tailhook91],
+        display_name: "Tailhook91",
+        username: "Tailhook91",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "“Prove it”",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    context "A reddit mobile app share url for a profile" do
+      strategy_should_work(
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
+        image_urls: [],
+        page_url: nil,
+        profile_url: "https://www.reddit.com/user/Ichxgofuri",
+        profile_urls: %w[https://www.reddit.com/user/Ichxgofuri],
+        display_name: "Ichxgofuri",
+        username: "Ichxgofuri",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
     context "A www.redditmedia.com/mediaembed/ URL" do
       strategy_should_work(
         "https://www.redditmedia.com/mediaembed/wi4nfq",
@@ -514,7 +643,7 @@ module Source::Tests::Extractor
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
         image_urls: %w[https://i.redd.it/tvapvd0fph0d1.png],
         media_files: [{ file_size: 1_763_231 }],
-        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/thank_you_for_the_great_responses_to_my_seika/",
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q",
         profile_url: "https://www.reddit.com/user/-Thu-",
         profile_urls: %w[https://www.reddit.com/user/-Thu-],
         display_name: "-Thu-",
@@ -532,11 +661,109 @@ module Source::Tests::Extractor
       )
     end
 
+    context "A reddit image URL with a comment as the referer" do
+      strategy_should_work(
+        "https://i.redd.it/tvapvd0fph0d1.png",
+        referer: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/",
+        image_urls: %w[https://i.redd.it/tvapvd0fph0d1.png],
+        media_files: [{ file_size: 1_763_231 }],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q",
+        profile_url: "https://www.reddit.com/user/-Thu-",
+        profile_urls: %w[https://www.reddit.com/user/-Thu-],
+        display_name: "-Thu-",
+        username: "-Thu-",
+        artist_name: "-Thu-",
+        published_at: nil,
+        updated_at: nil,
+        tag_name: "thu",
+        other_names: ["-Thu-"],
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          How about some education from her instead?
+        EOS
+      )
+    end
+
+    context "A reddit comment with an uploaded GIF" do
+      strategy_should_work(
+        "https://www.reddit.com/r/BocchiTheRock/comments/1yxw3mx/kita_and_bocchi_sharing_a_moment_asado0000/19uy7iotlfwat/",
+        image_urls: %w[https://i.redd.it/fydw0gk5ovai1.gif],
+        media_files: [{ file_size: 215_364 }],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1yxw3mx/comment/19uy7iotlfwat",
+        profile_url: "https://www.reddit.com/user/bokita_",
+        profile_urls: %w[https://www.reddit.com/user/bokita_],
+        display_name: "bokita_",
+        username: "bokita_",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "",
+      )
+    end
+
+    # XXX Giphy GIFs aren't supported yet.
+    context "A reddit comment with a Giphy GIF" do
+      strategy_should_work(
+        "https://www.reddit.com/r/BocchiTheRock/comments/1yu3x5f/drunk_bocchi_suwaneko10/19upo2ekqci0x/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1yu3x5f/comment/19upo2ekqci0x",
+        profile_url: "https://www.reddit.com/user/Visible_Tension_3171",
+        profile_urls: %w[https://www.reddit.com/user/Visible_Tension_3171],
+        display_name: "Visible_Tension_3171",
+        username: "Visible_Tension_3171",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: <<~EOS.chomp,
+          Source : <https://x.com/suwaneko10/status/2136790717246607396?9W=TWfbBk6mJRXPShLVOH0&s=20>
+
+          <https://giphy.com/gifs/HEPHaGZxj4SuMSK0QL>
+        EOS
+      )
+    end
+
+    context "A reddit comment on a profile post" do
+      strategy_should_work(
+        "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/comment/g9ce8si",
+        profile_url: "https://www.reddit.com/user/KibSquib47",
+        profile_urls: %w[https://www.reddit.com/user/KibSquib47],
+        display_name: "KibSquib47",
+        username: "KibSquib47",
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "Can you add support for smart battery cases? And have an option to either add it up to 200%, show the average percent like Quanta does, or show them separately (ex: \"90+50% Charged\")?",
+      )
+    end
+
+    context "A reddit comment by a deleted user" do
+      strategy_should_work(
+        "https://www.reddit.com/r/tales/comments/l3oi00/drew_sheena_for_someone_after_a_long_art_block/gkrryf2/",
+        image_urls: [],
+        page_url: "https://www.reddit.com/r/tales/comments/l3oi00/comment/gkrryf2",
+        profile_url: nil,
+        profile_urls: [],
+        display_name: nil,
+        username: nil,
+        published_at: nil,
+        updated_at: nil,
+        tags: [],
+        dtext_artist_commentary_title: "",
+        dtext_artist_commentary_desc: "This is lovely! I like the soft colors. The world always needs more Sheena love, thank you for sharing.",
+      )
+    end
+
     context "A nonexistent reddit comment" do
       strategy_should_work(
         "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/zzzzzzz/",
         image_urls: [],
-        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/thank_you_for_the_great_responses_to_my_seika/",
+        page_url: "https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/zzzzzzz",
         profile_url: nil,
         profile_urls: [],
         display_name: nil,

@@ -40,7 +40,15 @@ module Source::Tests::URL
         "https://old.reddit.com/user/etm18boi/submitted",
       )
 
+      should be_bad_source(
+        "https://www.reddit.com/r/tales/s/RtMDlrF5yo",
+        "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND",
+      )
+
       should parse_url("https://i.redd.it/p5utgk06ryq81.png").into(site_name: "Reddit")
+
+      should parse_url("https://www.reddit.com/r/tales/s/RtMDlrF5yo").into(extractor_class: Source::Extractor::URLShortener)
+      should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(extractor_class: Source::Extractor::URLShortener)
 
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/comment/l43980q/").into(extractor_class: Source::Extractor::RedditComment)
       should parse_url("https://www.reddit.com/r/BocchiTheRock/comments/1cruel0/").into(extractor_class: Source::Extractor::Reddit)
@@ -52,6 +60,15 @@ module Source::Tests::URL
     should parse_url("https://preview.redd.it/p5utgk06ryq81").into(full_image_url: nil)
     should parse_url("https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND").into(page_url: "https://www.reddit.com/u/Ichxgofuri/s/9LfNfEg6ND")
     should parse_url("https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn/").into(page_url: "https://www.reddit.com/user/bot-sleuth-bot/comments/1maop2p/comment/n5hefvn")
+    should parse_url("https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/magsafe_controller/g9ce8si/").into(page_url: "https://www.reddit.com/user/TomaszPoliszuk/comments/je4h4x/comment/g9ce8si")
+    should parse_url("https://old.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/monolith_soft_2023_brochure_art/jahip48/").into(page_url: "https://www.reddit.com/r/Xenoblade_Chronicles/comments/11etwdd/comment/jahip48")
+    should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/title/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp/title")
+    should parse_url("https://www.reddit.com/r/arknights/comments/ttyccp/comment/foo%20bar").into(comment_id: nil, page_url: "https://www.reddit.com/r/arknights/comments/ttyccp")
+    should parse_url("https://www.reddit.com/r/arknights/comments/foo%20bar").into(work_id: nil, page_url: nil, bad_source?: true)
+    should parse_url("https://www.reddit.com/r/foo%20bar/comments/ttyccp").into(subreddit: nil, page_url: "https://www.reddit.com/comments/ttyccp")
+    should parse_url("https://www.reddit.com/r/reddit.com/comments/6ewgt").into(page_url: "https://www.reddit.com/r/reddit.com/comments/6ewgt")
+    should parse_url("https://www.reddit.com/r/tales/s/foo%20bar").into(share_id: nil, page_url: nil, bad_source?: true)
+    should parse_url("https://www.reddit.com/user/foo%20bar").into(username: nil, profile_url: nil)
     should parse_url("https://www.reddit.com/login").into(page_url: nil)
     should parse_url("https://www.reddit.com/settings").into(page_url: nil)
 
