@@ -34,9 +34,18 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
     [affected_pool].compact
   end
 
-  def process!(**)
+  def process!(approved_at:, **)
     if pool_name.present?
-      affected_pool&.update(is_deleted: true, post_ids: [])
+      pool = affected_pool
+      raise BulkUpdateRequest::Processor::Error, "Can't nuke {{#{@tag_or_pool}}} (pool doesn't exist)" if pool.nil?
+
+      pool.with_lock do
+        # Interrupted requests are rerun from the start, so the pool may have already been nuked by this request.
+        next if pool.is_deleted? && pool.post_ids.empty?
+        raise BulkUpdateRequest::Processor::Error, "{{#{@tag_or_pool}}} was modified after approval" if pool.updated_at > approved_at
+
+        pool.update(is_deleted: true, post_ids: [])
+      end
     elsif tag_name.present?
       TagImplication.active.where(consequent_name: tag_name).find_each(&:reject!)
       TagImplication.active.where(antecedent_name: tag_name).find_each(&:reject!)
