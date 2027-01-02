@@ -7,14 +7,21 @@
 class PostEdit
   extend Memoist
 
-  Tag = Struct.new(:name, :negated, keyword_init: true)
+  Tag = Struct.new(:name, :negated, keyword_init: true) do
+    def to_s
+      negated ? "-#{name}" : name
+    end
+  end
+
   Metatag = Struct.new(:name, :value, keyword_init: true) do
     def category
       TagCategory.mapping[name]
     end
 
+    # The metatag as it would be written in a tag edit. The value is quoted if it wouldn't be parsed the same without quotes.
     def to_s
-      "#{name}:#{value}"
+      quoted = value.match?(/[[:space:]]|\A["']|\\\z/)
+      quoted ? %{#{name}:"#{value.gsub(/["\\]/) { |char| "\\#{char}" }}"} : "#{name}:#{value}"
     end
   end
 
@@ -55,6 +62,20 @@ class PostEdit
       tag_names += ::Tag.automatic_tags_for(tag_names)
       tag_names += TagImplication.tags_implied_by(tag_names).map(&:name)
       tag_names.uniq.sort
+    end
+
+    # The edited tag string with pool names replaced by pool IDs, like `foo newpool:bar` => `foo newpool:123`. Pools that
+    # don't exist are left as they are.
+    def normalized_tag_string #: String
+      terms.map do |term|
+        case term
+        in Metatag[name: "pool" | "-pool" | "newpool" => name, value:]
+          pool = Pool.find_by_name(value)
+          pool.present? ? Metatag.new(name: name, value: pool.id.to_s) : term
+        else
+          term
+        end
+      end.join(" ")
     end
 
     # The list of tags in the edited tag string, including regular tags and tags with a category prefix (e.g. `artist:bkub`)

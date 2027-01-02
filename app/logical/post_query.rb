@@ -225,6 +225,22 @@ class PostQuery
     build(ast.replace_tags(aliases))
   end
 
+  # Return a new PostQuery with pool names replaced by pool IDs, like `pool:foo` => `pool:123`. Wildcards, special
+  # values like `pool:any`, and pools that don't exist are left as they are.
+  def replace_pools #: PostQuery
+    new_ast = ast.rewrite do |node|
+      case node
+      in [:metatag, "pool" | "ordpool" => name, value, _quoted]
+        pool = Pool.find_by_name(value)
+        pool.present? ? AST.metatag(name, pool.id.to_s) : node
+      else
+        node
+      end
+    end
+
+    build(new_ast)
+  end
+
   # Return a new PostQuery with implicit metatags (rating:safe and -status:deleted) added.
   def with_implicit_metatags
     return self if implicit_metatags.empty?
