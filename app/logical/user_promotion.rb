@@ -63,7 +63,7 @@ class UserPromotion
 
   # Build the dmail and user feedback message.
   def build_message
-    level_string = (user.level == User::Levels::APPROVER) ? "an Approver" : "a #{user.level_string}"
+    level_string = user.level.in?([User::Levels::APPROVER, User::Levels::ADMIN]) ? "an #{user.level_string}" : "a #{user.level_string}"
     if user.level > user.level_was
       "You have been promoted to #{level_string} level account from #{user.level_string_was}."
     elsif user.level < user.level_was

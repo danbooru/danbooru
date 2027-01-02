@@ -133,6 +133,14 @@ class UserTest < ActiveSupport::TestCase
         assert_equal("You have been promoted to a Gold level account from Member.", @user.feedback.last.body)
       end
 
+      should "use 'an' before approver and admin in the feedback message" do
+        @user.promote_to!(User::Levels::APPROVER, @superadmin)
+        assert_equal("You have been promoted to an Approver level account from Member.", @user.feedback.last.body)
+
+        @user.promote_to!(User::Levels::ADMIN, @superadmin)
+        assert_equal("You have been promoted to an Admin level account from Approver.", @user.feedback.last.body)
+      end
+
       should "send an automated dmail to the user" do
         bot = create(:user)
         User.stubs(:system).returns(bot)
