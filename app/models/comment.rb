@@ -105,11 +105,12 @@ class Comment < ApplicationRecord
     # Lock the post so that concurrent deletions see each other's changes.
     post.lock!
 
-    # Filtered in Ruby, because `MAX(created_at)` can make Postgres scan the whole table.
-    comments = Comment.where(post_id: post_id, is_deleted: false).select(:created_at, :do_not_bump_post).to_a
-    last_commented_at = comments.map(&:created_at).max
-    last_comment_bumped_at = comments.reject(&:do_not_bump_post?).map(&:created_at).max
-    Post.where(id: post_id).update_all(last_commented_at: last_commented_at, last_comment_bumped_at: last_comment_bumped_at) # rubocop:disable Rails/SkipsModelValidations
+    # Keep both in one query. `MAX(created_at)` alone can make Postgres scan the whole created_at index.
+    last_commented_at, last_comment_bumped_at = post.comments.undeleted.pick(
+      Arel.sql("MAX(comments.created_at)"),
+      Arel.sql("MAX(comments.created_at) FILTER (WHERE NOT comments.do_not_bump_post)"),
+    )
+    post.update_columns(last_commented_at:, last_comment_bumped_at:) # rubocop:disable Rails/SkipsModelValidations
   end
 
   def handle_reports_on_deletion
