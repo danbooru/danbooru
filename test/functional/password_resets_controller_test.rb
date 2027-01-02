@@ -66,6 +66,16 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
         assert_no_enqueued_emails
       end
 
+      should "look up the IP even when the account does not exist" do
+        Danbooru.config.stubs(:ip_intelligence_provider).returns("ipregistry://ipregistry-key")
+        stub_request(:get, "https://api.ipregistry.co/45.83.91.1").to_return_json(body: { connection: { type: "isp" }, security: { is_vpn: false }})
+
+        post password_reset_path, params: { user: { name: "foobar@gmail.com" }}, headers: { REMOTE_ADDR: "45.83.91.1" }
+
+        assert_redirected_to password_reset_path
+        assert_equal(true, IpGeolocation.exists?(ip_addr: "45.83.91.1"))
+      end
+
       context "for an account identified by an email address" do
         should "send a password reset email if the account exists and has a verified email address" do
           @user = create(:user, email_address: create(:email_address, address: "Foo.Bar+nospam@Googlemail.com", is_verified: true))
