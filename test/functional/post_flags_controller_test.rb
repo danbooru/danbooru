@@ -219,7 +219,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
-        assert_match(/Danbooru\.Utility\.error/, response.body)
+        assert_js_notice(:error, "Post is already flagged")
         assert_equal(true, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end
@@ -229,7 +229,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
-        assert_match(/Danbooru\.Utility\.error/, response.body)
+        assert_js_notice(:error, "Post is deleted and cannot be flagged")
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(true, @post.reload.is_deleted?)
         assert_equal(0, @post.flags.count)
@@ -240,7 +240,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         post_auth post_flags_path, @flagger, params: { post_flag: { post_id: @post.id, reason: "xxx" }}, xhr: true
 
         assert_response :success
-        assert_match(/Danbooru\.Utility\.error/, response.body)
+        assert_js_notice(:error, "Post cannot be flagged")
         assert_equal(false, @post.reload.is_flagged?)
         assert_equal(0, @post.flags.count)
       end
@@ -312,7 +312,7 @@ class PostFlagsControllerTest < ActionDispatch::IntegrationTest
         put_auth post_flag_path(@post_flag), @flagger, params: { post_flag: { reason: "x" * 1000 }}, xhr: true
 
         assert_response :success
-        assert_match(/Danbooru\.Utility\.error\(.*Reason is too long/, response.body)
+        assert_js_notice(:error, "Reason is too long (maximum is 140 characters)")
         assert_equal("xxx", @post_flag.reload.reason)
       end
 
