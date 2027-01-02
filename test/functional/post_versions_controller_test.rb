@@ -214,6 +214,13 @@ class PostVersionsControllerTest < ActionDispatch::IntegrationTest
         assert_select "a.paginator-next"
       end
 
+      should "show the paginator on an empty page of results" do
+        get post_versions_path(search: { changed_tags: "1" }, page: 4)
+
+        assert_response :success
+        assert_select "a.paginator-prev[href=?]", post_versions_path(search: { changed_tags: "1" }, page: 3)
+      end
+
       should "list all versions" do
         get_auth post_versions_path, @user
         assert_response :success

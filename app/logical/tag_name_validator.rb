@@ -58,6 +58,8 @@ class TagNameValidator < ActiveModel::EachValidator
         record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is deprecated")
       elsif char_tag.present? && !char_tag.empty? && !char_tag.character?
         record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is not a character tag")
+      elsif Tag.new(name: tag_name).invalid?(:name)
+        record.errors.add(attribute, "'#{value}' is not allowed because '#{tag_name}' is not a valid tag name")
       end
     end
   end

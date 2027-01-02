@@ -22,6 +22,16 @@ class PostPrunerTest < ActiveSupport::TestCase
         assert_equal(false, @post.is_pending?)
         assert_equal(["Unapproved in three days"], @post.flags.pluck(:reason))
       end
+
+      should "not delete a post approved after it was loaded" do
+        @post = create(:pending_post, created_at: 5.days.ago)
+        @stale_post = Post.find(@post.id)
+        create(:post_approval, post: @post)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days")
+
+        assert_equal("active", @post.reload.status)
+        assert_equal(0, @post.flags.size)
+      end
     end
 
     context "for a flagged post" do
@@ -37,6 +47,17 @@ class PostPrunerTest < ActiveSupport::TestCase
 
         assert_equal(2, @post.flags.size)
         assert_equal("Unapproved in three days after returning to moderation queue", @post.flags.last.reason)
+      end
+
+      should "not delete a post approved after it was loaded" do
+        @post = create(:post, created_at: 4.weeks.ago)
+        create(:post_flag, post: @post, created_at: 5.days.ago)
+        @stale_post = Post.find(@post.id)
+        create(:post_approval, post: @post)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days after returning to moderation queue")
+
+        assert_equal("active", @post.reload.status)
+        assert_equal(1, @post.flags.size)
       end
 
       should "not prune unexpired flags" do
@@ -84,6 +105,17 @@ class PostPrunerTest < ActiveSupport::TestCase
 
         assert_equal(1, @post.flags.size)
         assert_equal("Unapproved in three days after returning to moderation queue", @post.flags.last.reason)
+      end
+
+      should "not delete an appealed post approved after it was loaded" do
+        @post = create(:deleted_post, created_at: 4.weeks.ago)
+        create(:post_appeal, post: @post, created_at: 5.days.ago)
+        @stale_post = Post.find(@post.id)
+        create(:post_approval, post: @post)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days after returning to moderation queue")
+
+        assert_equal("active", @post.reload.status)
+        assert_equal(0, @post.flags.size)
       end
 
       should "not prune unexpired appeals" do

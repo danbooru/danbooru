@@ -197,6 +197,14 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(true, post.is_deleted?)
       end
 
+      should "delete an active post when the deleter is the system user" do
+        post = create(:post)
+        post.delete!("test", user: User.system)
+
+        assert_equal("deleted", post.reload.status)
+        assert_equal(["test"], post.flags.pluck(:reason))
+      end
+
       should "not delete the post again from an old copy of it" do
         post = create(:post)
         stale_post = Post.find(post.id)
@@ -2369,6 +2377,13 @@ class PostTest < ActiveSupport::TestCase
 
           assert_equal("cosplay hatsune_miku hatsune_miku_(cosplay)", @post.reload.tag_string)
           assert_equal(true, @tag.reload.character?)
+        end
+
+        should "not be added if the character's name isn't a valid tag name" do
+          @post = create(:post, tag_string: "aaa or_(cosplay) foo.json_(cosplay)")
+
+          assert_equal("aaa", @post.reload.tag_string)
+          assert_match(/'or_\(cosplay\)' is not allowed because 'or' is not a valid tag name/, @post.warnings.full_messages.join)
         end
       end
 

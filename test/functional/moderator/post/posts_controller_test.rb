@@ -24,6 +24,13 @@ module Moderator
             assert_equal(true, ::Post.exists?(@post.id))
           end
 
+          should "respond successfully to API requests" do
+            post_auth expunge_moderator_post_post_path(@post), @admin, params: { format: "json" }
+
+            assert_response :success
+            assert_enqueued_jobs(1, only: ExpungePostJob)
+          end
+
           should "expunge the post once the job runs" do
             post_auth expunge_moderator_post_post_path(@post), @admin, params: { format: "js" }
             perform_enqueued_jobs

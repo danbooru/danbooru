@@ -39,8 +39,9 @@
       <%= render "post_sets/blank" %>
     <% else %>
       <%= render "listing" %>
-      <%= numbered_paginator(@post_versions) %>
     <% end %>
+
+    <%= numbered_paginator(@post_versions) %>
   </div>
 </div>
 
