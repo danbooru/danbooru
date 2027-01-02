@@ -2030,6 +2030,13 @@ class DTextParserTest < Minitest::Test
     assert_parse("<p>[expandhello]blah blah[/expand]</p>", "[expandhello]blah blah[/expand]")
     assert_parse("<p>[expand <br>title]blah blah[/expand]</p>", "[expand \ntitle]blah blah[/expand]")
 
+    assert_parse("<details><summary>a &lt; b -&gt; c</summary><div><p>d</p></div></details>", "[expand a < b -> c]d[/expand]")
+    assert_parse("<details><summary>[a]</summary><div><p>b</p></div></details>", "<expand [a]>b</expand>")
+    assert_parse("<p>[expand a [x]c[/expand]</p>", "[expand a [x]c[/expand]")
+    assert_parse("<p>[expand=a [x]c[/expand]</p>", "[expand=a [x]c[/expand]")
+    assert_parse("<p>&lt;expand a &lt; b&gt;c&lt;/expand&gt;</p>", "<expand a < b>c</expand>")
+    assert_parse("<p>&lt;expand=a &lt; b&gt;c&lt;/expand&gt;</p>", "<expand=a < b>c</expand>")
+
     assert_parse("<p>inline [expand=hello]blah[/expand]</p>", "inline [expand=hello]blah[/expand]")
 
     assert_parse("<p>inline</p><details><summary>hello</summary><div><p>blah</p></div></details><p>blah</p>", "inline\n[expand=hello]blah[/expand]\nblah")
@@ -2442,6 +2449,17 @@ class DTextParserTest < Minitest::Test
     assert_fast_parse("a#{" \n" * 50_000}b")
     assert_fast_parse("a#{"\n\n\r\r\r" * 30_000}b")
     assert_fast_parse("[quote]a#{"\n\n\r\r\r" * 30_000}b")
+  end
+
+  def test_many_blocks_on_one_line
+    assert_fast_parse("[quote]* a[/quote]" * 30_000)
+    assert_fast_parse("[spoiler]* a[/spoiler]" * 30_000)
+    assert_fast_parse("[expand]* a[/expand]" * 30_000)
+    assert_fast_parse("[quote]!post #1: a[/quote]" * 30_000)
+    assert_fast_parse("[quote]* !post #1: a[/quote]" * 30_000)
+    assert_fast_parse("[quote]<expand a[/quote]" * 30_000)
+    assert_fast_parse("[quote]<expand=a[/quote]" * 30_000)
+    assert_fast_parse("<quote>[expand a</quote>" * 30_000)
   end
 
   def test_many_unclosed_bbcode_links
