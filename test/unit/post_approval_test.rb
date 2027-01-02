@@ -95,7 +95,7 @@ class PostApprovalTest < ActiveSupport::TestCase
     context "a deleted post" do
       setup do
         create(:post_approval, post: @post, user: @approver)
-        @post.delete!("Unapproved in three days", user: @approver)
+        @post.delete!("Unapproved in three days", user: User.system)
       end
 
       context "that is undeleted by a different approver" do

@@ -27,7 +27,7 @@ class PostPrunerTest < ActiveSupport::TestCase
         @post = create(:pending_post, created_at: 5.days.ago)
         @stale_post = Post.find(@post.id)
         create(:post_approval, post: @post)
-        @stale_post.delete!("Unapproved in three days", user: User.system)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days")
 
         assert_equal("active", @post.reload.status)
         assert_equal(0, @post.flags.size)
@@ -54,7 +54,7 @@ class PostPrunerTest < ActiveSupport::TestCase
         create(:post_flag, post: @post, created_at: 5.days.ago)
         @stale_post = Post.find(@post.id)
         create(:post_approval, post: @post)
-        @stale_post.delete!("Unapproved in three days after returning to moderation queue", user: User.system)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days after returning to moderation queue")
 
         assert_equal("active", @post.reload.status)
         assert_equal(1, @post.flags.size)
@@ -112,7 +112,7 @@ class PostPrunerTest < ActiveSupport::TestCase
         create(:post_appeal, post: @post, created_at: 5.days.ago)
         @stale_post = Post.find(@post.id)
         create(:post_approval, post: @post)
-        @stale_post.delete!("Unapproved in three days after returning to moderation queue", user: User.system)
+        PostPruner.prune_post!(@stale_post, "Unapproved in three days after returning to moderation queue")
 
         assert_equal("active", @post.reload.status)
         assert_equal(0, @post.flags.size)

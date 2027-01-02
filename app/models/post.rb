@@ -945,7 +945,6 @@ class Post < ApplicationRecord
     def delete!(reason, user: CurrentUser.user)
       with_lock do
         automated = (user == User.system)
-        next if automated && !in_modqueue?
 
         flags.pending.update!(status: :succeeded)
         appeals.pending.update!(status: :rejected)

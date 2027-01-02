@@ -197,6 +197,14 @@ class PostTest < ActiveSupport::TestCase
         assert_equal(true, post.is_deleted?)
       end
 
+      should "delete an active post when the deleter is the system user" do
+        post = create(:post)
+        post.delete!("test", user: User.system)
+
+        assert_equal("deleted", post.reload.status)
+        assert_equal(["test"], post.flags.pluck(:reason))
+      end
+
       should "not delete the post again from an old copy of it" do
         post = create(:post)
         stale_post = Post.find(post.id)
