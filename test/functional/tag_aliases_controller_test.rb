@@ -131,6 +131,16 @@ class TagAliasesControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@tag_alias.id, @unrelated_alias.id, @other_alias.id], response.parsed_body.pluck("id"))
       end
 
+      should "use the default order when the order is an array or hash" do
+        get tag_aliases_path(format: :json, search: { order: ["name"] })
+        assert_response :success
+        assert_equal([@unrelated_alias.id, @other_alias.id, @tag_alias.id], response.parsed_body.pluck("id"))
+
+        get tag_aliases_path(format: :json, search: { order: { x: "name" }})
+        assert_response :success
+        assert_equal([@unrelated_alias.id, @other_alias.id, @tag_alias.id], response.parsed_body.pluck("id"))
+      end
+
       should "order aliases by tag count" do
         @tag_alias.antecedent_tag.update!(post_count: 1)
         @tag_alias.consequent_tag.update!(post_count: 2000)

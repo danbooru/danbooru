@@ -1193,6 +1193,46 @@ class BulkUpdateRequestsControllerTest < ActionDispatch::IntegrationTest
           assert_includes(post.reload.tag_array, "foo")
           assert_not_includes(other_post.reload.tag_array, "foo")
         end
+
+        should "keep a converted pool's description in the wiki when a request that failed on a later line is approved again" do
+          post = create(:post, tag_string: "aaa")
+          favgroup = create(:favorite_group, creator: create(:gold_user), post_ids: [create(:post, tag_string: "zzz").id])
+          as(@admin) { create(:pool, name: "cute_pool", description: "hello", post_ids: [post.id]) }
+          bur = create(:bulk_update_request, script: "convert pool:cute_pool -> cute\nconvert favgroup:#{favgroup.id} -> ddd")
+
+          # The last line fails the first time, because the favorite group is made private after the approval.
+          post_auth approve_bulk_update_request_path(bur), @admin
+          favgroup.update!(is_public: false)
+          assert_raises(BulkUpdateRequest::Processor::Error) { perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob) }
+          assert_equal("failed", bur.reload.status)
+
+          favgroup.update!(is_public: true)
+          post_auth approve_bulk_update_request_path(bur), @admin
+          perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
+          assert_equal("approved", bur.reload.status)
+          assert_equal("hello", WikiPage.find_by_title("cute").body)
+          assert_equal("aaa cute", post.reload.tag_string)
+        end
+
+        should "change nothing when a request that was already processed is processed again" do
+          post = create(:post, tag_string: "aaa")
+          create(:wiki_page, title: "aaa", body: "hello")
+          create(:tag_implication, antecedent_name: "aaa", consequent_name: "ccc")
+          bur = create(:bulk_update_request, script: "alias aaa -> bbb\nimply bbb -> ddd\ncategory eee -> meta")
+
+          post_auth approve_bulk_update_request_path(bur), @admin
+          perform_enqueued_jobs(only: ProcessBulkUpdateRequestJob)
+          assert_equal("approved", bur.reload.status)
+          assert_equal("bbb ccc ddd", post.reload.tag_string)
+
+          ProcessBulkUpdateRequestJob.perform_now(BulkUpdateRequest.find(bur.id))
+          assert_equal("approved", bur.reload.status)
+          assert_equal("bbb ccc ddd", post.reload.tag_string)
+          assert_equal([%w[aaa bbb]], TagAlias.active.pluck(:antecedent_name, :consequent_name))
+          assert_equal([%w[bbb ccc], %w[bbb ddd]], TagImplication.active.pluck(:antecedent_name, :consequent_name).sort)
+          assert_equal([%w[bbb hello]], WikiPage.pluck(:title, :body))
+          assert_equal("Meta", Tag.find_by_name("eee").category_name)
+        end
       end
     end
   end

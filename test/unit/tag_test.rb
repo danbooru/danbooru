@@ -293,6 +293,21 @@ class TagTest < ActiveSupport::TestCase
       assert_equal(1, post.tag_count_character)
     end
 
+    should "update the tag counts of deleted posts without adding a post version" do
+      post = create(:post, tag_string: "test", is_deleted: true)
+      assert_equal(1, post.tag_count_general)
+      assert_equal(1, post.versions.count)
+
+      Tag.find_or_create_by_name("test", category: "char", current_user: create(:builder_user))
+      perform_enqueued_jobs(only: UpdateTagCategoryPostCountsJob)
+      post.reload
+
+      assert_equal(0, post.tag_count_general)
+      assert_equal(1, post.tag_count_character)
+      assert_equal(true, post.is_deleted?)
+      assert_equal(1, post.versions.count)
+    end
+
     should "update aliased tags when the tag's category is changed" do
       t1 = create(:tag, name: "ff7", category: Tag.categories.general)
       t2 = create(:tag, name: "final_fantasy_vii", category: Tag.categories.general)

@@ -446,6 +446,27 @@ class BulkUpdateRequestTest < ActiveSupport::TestCase
         assert_equal("alias one -> two", @bur.script)
         assert_equal(@admin, @bur.approver)
       end
+
+      should "only change the posts with the tag when the tag is an emoticon" do
+        as(@admin) { create(:wiki_page, title: ";)") }
+        as(@admin) { create(:wiki_page, title: "one_eye_closed") }
+        sad_post = create(:post, tag_string: "1girl :(")
+        wink_post = create(:post, tag_string: "1girl ;)")
+        other_post = create(:post, tag_string: "1girl")
+
+        create_bur!("imply ;) -> one_eye_closed", @admin)
+        assert_equal("1girl ;) one_eye_closed", wink_post.reload.tag_string)
+
+        create_bur!("mass update :( -> frown", @admin)
+        assert_equal("1girl :( frown", sad_post.reload.tag_string)
+
+        create_bur!("alias :( -> sad_face", @admin)
+        assert_equal("1girl frown sad_face", sad_post.reload.tag_string)
+
+        create_bur!("nuke ;)", @admin)
+        assert_equal("1girl one_eye_closed", wink_post.reload.tag_string)
+        assert_equal("1girl", other_post.reload.tag_string)
+      end
     end
 
     context "when a bulk update request fails" do

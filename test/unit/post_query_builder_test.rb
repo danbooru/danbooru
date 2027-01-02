@@ -457,6 +457,22 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
       end
     end
 
+    should "not reveal private favorites for fav: in OR searches and negated searches" do
+      post1 = create(:post, tag_string: "aaa")
+      post2 = create(:post, tag_string: "bbb")
+      owner = create(:private_favorite, post: post2).user
+      user = create(:gold_user)
+
+      assert_tag_match([post2, post1], "aaa or fav:#{owner.name}", current_user: owner)
+      assert_tag_match([post1], "-fav:#{owner.name}", current_user: owner)
+      assert_tag_match([post1], "aaa or fav:#{owner.name}", current_user: user)
+      assert_tag_match([post2, post1], "-fav:#{owner.name}", current_user: user)
+      assert_tag_match([post2], "bbb -fav:#{owner.name}", current_user: user)
+      assert_fast_count(1, "aaa or fav:#{owner.name}", { current_user: user })
+      assert_fast_count(2, "-fav:#{owner.name}", { current_user: user })
+      assert_fast_count(1, "bbb -fav:#{owner.name}", { current_user: user })
+    end
+
     should "return posts for the ordfav:<name> metatag" do
       post1 = create(:post, tag_string: "fav:#{CurrentUser.user.name}")
       post2 = create(:post, tag_string: "fav:#{CurrentUser.user.name}")
@@ -1898,6 +1914,17 @@ class PostQueryBuilderTest < ActiveSupport::TestCase
           assert_tag_match([@downvote.post], "-upvote:#{@user.name}")
         end
       end
+    end
+
+    should "not reveal private upvotes for upvote:any and upvote:none" do
+      voter = create(:gold_user, enable_private_favorites: true)
+      post = create(:post)
+      create(:post_vote, post: post, user: voter, score: 1)
+
+      assert_tag_match([], "upvote:any", current_user: create(:user))
+      assert_tag_match([post], "upvote:none", current_user: create(:user))
+      assert_tag_match([post], "upvote:any", current_user: voter)
+      assert_tag_match([], "upvote:none", current_user: voter)
     end
 
     context "for the downvote:<user> metatag" do

@@ -52,6 +52,26 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         assert_equal([@unrelated_implication.id], response.parsed_body.pluck("id"))
       end
 
+      should "search for the implications above or below a tag typed with spaces and capitals" do
+        get tag_implications_path(search: { implied_from: "Cat Ears" }), as: :json
+        assert_response :success
+        assert_equal([@unrelated_implication.id], response.parsed_body.pluck("id"))
+
+        get tag_implications_path(search: { implied_to: "Animal Ears" }), as: :json
+        assert_response :success
+        assert_equal([@unrelated_implication.id], response.parsed_body.pluck("id"))
+      end
+
+      should "search for the implications above or below any of the tags in a list" do
+        get tag_implications_path(format: :json, search: { implied_from: %w[aaa cat_ears] })
+        assert_response :success
+        assert_equal([@unrelated_implication.id, @tag_implication.id], response.parsed_body.pluck("id"))
+
+        get tag_implications_path(format: :json, search: { implied_to: %w[bbb animal_ears] })
+        assert_response :success
+        assert_equal([@unrelated_implication.id, @tag_implication.id], response.parsed_body.pluck("id"))
+      end
+
       context "using includes" do
         should respond_to_search(antecedent_tag: { post_count: 10 }).with { @other_implication }
         should respond_to_search(consequent_tag: { category: Tag.categories.copyright }).with { @other_implication }
@@ -76,6 +96,24 @@ class TagImplicationsControllerTest < ActionDispatch::IntegrationTest
         get tag_implications_path, params: { search: { category: Tag.categories.general, order: "antecedent_tag_count" }}, as: :json
         assert_response :success
         assert_equal([cat_implication.id, dog_implication.id, @tag_implication.id, @unrelated_implication.id], response.parsed_body.pluck("id"))
+      end
+
+      should "sort by tag count when filtering by both tags' categories" do
+        create(:meta_tag, name: "ccc", post_count: 10)
+        create(:meta_tag, name: "ddd", post_count: 300)
+        create(:meta_tag, name: "eee", post_count: 20)
+        create(:meta_tag, name: "fff", post_count: 200)
+        create(:tag_implication, antecedent_name: "ccc", consequent_name: "ddd")
+        create(:tag_implication, antecedent_name: "eee", consequent_name: "fff")
+        categories = { antecedent_tag: { category: Tag.categories.meta }, consequent_tag: { category: Tag.categories.meta }}
+
+        get tag_implications_path(search: { order: "antecedent_tag_count", **categories })
+        assert_response :success
+        assert_equal(%w[eee ccc], css_select("td.from-column a[href^='/posts']").map(&:text))
+
+        get tag_implications_path(search: { order: "consequent_tag_count", **categories })
+        assert_response :success
+        assert_equal(%w[ccc eee], css_select("td.from-column a[href^='/posts']").map(&:text))
       end
     end
 

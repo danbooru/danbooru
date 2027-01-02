@@ -91,5 +91,15 @@ class BulkUpdateRequest::PrunerTest < ActiveSupport::TestCase
       assert_equal("approved", bur.reload.status)
       assert_equal(1, bur.forum_topic.forum_posts.count)
     end
+
+    should "only post in the topic once if the job runs twice" do
+      bur = create(:bulk_update_request, status: "pending", created_at: (BulkUpdateRequest::Pruner::EXPIRATION_PERIOD + 1.day).ago)
+
+      PruneBulkUpdateRequestsJob.perform_now
+      PruneBulkUpdateRequestsJob.perform_now
+
+      assert_equal("rejected", bur.reload.status)
+      assert_equal(1, bur.forum_topic.forum_posts.where_like(:body, "*rejected because it was not approved within*").count)
+    end
   end
 end
