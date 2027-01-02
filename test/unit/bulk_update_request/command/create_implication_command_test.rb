@@ -82,7 +82,7 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
         assert_invalid_bur(
           script: "imply hatsune_miku -> vocaloid",
-          errors: ["Can't create implication [[hatsune_miku]] -> [[vocaloid]] (Can't imply a character tag to a copyright tag)"],
+          errors: ["Can't create implication [[hatsune_miku]] -> [[vocaloid]] (Can't imply character tags to copyright tags)"],
         )
       end
 
@@ -103,7 +103,7 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
         assert_invalid_bur(
           script: "imply hatsune_miku -> crypton",
-          errors: ["Can't create implication [[hatsune_miku]] -> [[crypton]] (Can't imply a character tag to a artist tag)"],
+          errors: ["Can't create implication [[hatsune_miku]] -> [[crypton]] (Can't imply character tags to artist tags)"],
         )
       end
 
@@ -114,7 +114,7 @@ class CreateImplicationCommandTest < ActiveSupport::TestCase
 
         assert_invalid_bur(
           script: "category aaa -> general\nimply aaa -> crypton",
-          errors: ["Can't create implication [[aaa]] -> [[crypton]] (Can't imply a general tag to a artist tag)"],
+          errors: ["Can't create implication [[aaa]] -> [[crypton]] (Can't imply general tags to artist tags)"],
         )
       end
 

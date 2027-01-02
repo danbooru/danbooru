@@ -448,7 +448,15 @@ class CommentTest < ActiveSupport::TestCase
         post = create(:post, rating: "e")
         comment = build(:comment, post: build(:post, rating: "g"), body: "!post ##{post.id}").tap(&:validate)
 
-        assert_includes(comment.errors[:body], "can't include a explicit image on a general post")
+        assert_includes(comment.errors[:body], "can't include explicit images on general posts")
+      end
+
+      should "not allow media assets that look NSFW" do
+        asset = create(:media_asset)
+        create(:ai_tag, media_asset: asset, tag: build(:tag, name: "rating:e").tap { it.save!(validate: false) }, score: 90)
+        comment = build(:comment, post: build(:post, rating: "g"), body: "!asset ##{asset.id}").tap(&:validate)
+
+        assert_equal(["can't include explicit images on general posts"], comment.errors[:body])
       end
     end
 

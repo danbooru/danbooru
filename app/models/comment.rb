@@ -92,11 +92,11 @@ class Comment < ApplicationRecord
 
   def validate_body
     if (embedded_post = dtext_body.embedded_posts.find { |embedded_post| embedded_post.rating_id > post.rating_id })
-      errors.add(:body, "can't include a #{embedded_post.pretty_rating.downcase} image on a #{post.pretty_rating.downcase} post")
+      errors.add(:body, "can't include #{embedded_post.pretty_rating.downcase} images on #{post.pretty_rating.downcase} posts")
     end
 
     if (embedded_asset = dtext_body.embedded_media_assets.find { |embedded_asset| embedded_asset.ai_rating_id > post.rating_id && embedded_asset.is_ai_nsfw? })
-      errors.add(:body, "can't include a #{embedded_asset.pretty_ai_rating.downcase} image on a #{post.pretty_rating.downcase} post")
+      errors.add(:body, "can't include #{embedded_asset.pretty_ai_rating.downcase} images on #{post.pretty_rating.downcase} posts")
     end
   end
 

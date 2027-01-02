@@ -111,7 +111,7 @@ class TagImplication < TagRelationship
     def tag_categories_are_compatible
       return if antecedent_tag.empty? || (consequent_tag.empty? && consequent_tag.artist.blank?)
       if antecedent_tag.category != consequent_tag.category
-        errors.add(:base, "Can't imply a #{antecedent_tag.category_name.downcase} tag to a #{consequent_tag.category_name.downcase} tag")
+        errors.add(:base, "Can't imply #{antecedent_tag.category_name.downcase} tags to #{consequent_tag.category_name.downcase} tags")
       end
     end
 
