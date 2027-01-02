@@ -143,6 +143,65 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
         )
       end
 
+      should "not allow searches for users that don't exist or favorites and votes that are private" do
+        create(:user, name: "private_user", enable_private_favorites: true)
+
+        assert_invalid_bur(
+          script: "update bar -user:nobody -> foo",
+          errors: ["Can't mass update {{bar -user:nobody}} -> [[foo]] ({{user:nobody}} does not exist)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -fav:any -> foo",
+          errors: ["Can't mass update {{bar -fav:any}} -> [[foo]] ({{fav:any}} does not exist)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -fav:private_user -> foo",
+          errors: ["Can't mass update {{bar -fav:private_user}} -> [[foo]] ({{fav:private_user}} is private)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -upvote:private_user -> foo",
+          errors: ["Can't mass update {{bar -upvote:private_user}} -> [[foo]] ({{upvote:private_user}} is private)"],
+        )
+      end
+
+      should "not allow searches that only some users can see the results of" do
+        create(:user, name: "some_user")
+
+        assert_invalid_bur(
+          script: "update bar -downvote:some_user -> foo",
+          errors: ["Can't mass update {{bar -downvote:some_user}} -> [[foo]] ('downvote:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -downvote:any -> foo",
+          errors: ["Can't mass update {{bar -downvote:any}} -> [[foo]] ('downvote:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -search:all -> foo",
+          errors: ["Can't mass update {{bar -search:all}} -> [[foo]] ('search:' metatag is not allowed in the search)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -flagger:some_user -> foo",
+          errors: ["Can't mass update {{bar -flagger:some_user}} -> [[foo]] ({{flagger:some_user}} is private)"],
+        )
+        assert_invalid_bur(
+          script: "update bar -disapproved:some_user -> foo",
+          errors: ["Can't mass update {{bar -disapproved:some_user}} -> [[foo]] ({{disapproved:some_user}} is private)"],
+        )
+      end
+
+      should "allow flagger: and disapproved: searches that don't name a user" do
+        assert_equal(true, build(:bulk_update_request, script: "update bar -flagger:any -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update bar -disapproved:Poor_Quality -> foo").valid?)
+      end
+
+      should "allow searches for users that exist" do
+        create(:user, name: "Some_User")
+
+        assert_equal(true, build(:bulk_update_request, script: "update user:some_user -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update bar -fav:some_user -> foo").valid?)
+        assert_equal(true, build(:bulk_update_request, script: "update approver:none -commenter:any -upvote:any -> foo").valid?)
+      end
+
       should "not allow order, limit, or random metatags in mass update searches" do
         pool = create(:pool, name: "cute_pool")
 
@@ -361,7 +420,7 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
           end
 
           pool_error = assert_raises(BulkUpdateRequest::Processor::Error) { pool_bur.processor.process! }
-          assert_equal("{{pool:cute_pool}} was modified after approval", pool_error.message)
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", pool_error.message)
           assert_equal("failed", pool_bur.reload.status)
 
           favgroup_error = assert_raises(BulkUpdateRequest::Processor::Error) { favgroup_bur.processor.process! }
@@ -372,6 +431,142 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
           assert_equal("bar", @post2.reload.tag_string)
         end
 
+        should "fail if the pool being changed was modified after approval" do
+          post = create(:post, tag_string: "foo")
+          add_bur = assert_can_approve_bur("update foo -> pool:cute_pool", @admin)
+          travel(1.second) { @pool.update!(description: "changed") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { add_bur.processor.process! }
+          assert_equal("{{pool:cute_pool}} was modified after approval", error.message)
+          assert_equal("failed", add_bur.reload.status)
+
+          # Approved after the first change, so that only the second change makes it fail.
+          remove_bur = travel(2.seconds) { assert_can_approve_bur("update bar -> -pool:cute_pool", @admin) }
+          travel(3.seconds) { @pool.update!(description: "changed again") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { remove_bur.processor.process! }
+          assert_equal("{{-pool:cute_pool}} was modified after approval", error.message)
+          assert_equal("failed", remove_bur.reload.status)
+
+          assert_equal([@post1.id], @pool.reload.post_ids)
+          assert_equal("foo", post.reload.tag_string)
+        end
+
+        should "fail if the pool being changed was renamed after approval" do
+          create(:post, tag_string: "foo")
+          bur = assert_can_approve_bur("update foo -> pool:cute_pool", @admin)
+          travel(1.second) { @pool.update!(name: "other_pool") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{pool:cute_pool}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal([@post1.id], @pool.reload.post_ids)
+        end
+
+        should "fail if a pool used with newpool: was modified after approval" do
+          create(:post, tag_string: "foo")
+          bur = assert_can_approve_bur("update foo -> newpool:new_pool", @admin)
+          travel(1.second) { @pool.update!(name: "new_pool") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{newpool:new_pool}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal([@post1.id], @pool.reload.post_ids)
+        end
+
+        should "add several posts to a pool, or remove several posts from it" do
+          create_bur!("update bar -> pool:cute_pool", @admin)
+          assert_equal([@post1.id, @post2.id], @pool.reload.post_ids)
+
+          create_bur!("update bar -> -pool:cute_pool", @admin)
+          assert_equal([], @pool.reload.post_ids)
+        end
+
+        should "keep changing the same pool if it's renamed during the update" do
+          bur = assert_can_approve_bur("update bar -> pool:cute_pool source:\"some \\\"quoted\\\" source\" -baz", @admin)
+
+          # Simulate a user renaming the pool right after the first post is updated.
+          update_post = BulkUpdateRequest::Command::MassUpdate.method(:update_post)
+          BulkUpdateRequest::Command::MassUpdate.stubs(:update_post).with do |post, tags|
+            update_post.call(post, tags)
+            @pool.update!(name: "other_pool")
+          end.returns(true)
+          bur.processor.process!
+
+          assert_equal("approved", bur.reload.status)
+          assert_equal([@post1.id, @post2.id], @pool.reload.post_ids)
+          assert_equal("some \"quoted\" source", @post1.reload.source)
+        end
+
+        should "fail if a pool or favgroup in the search can't be found anymore" do
+          bur = assert_can_approve_bur("update pool:cute_pool -> foo", @admin)
+          @pool.update!(name: "other_pool")
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{pool:cute_pool}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          bur = assert_can_approve_bur("update bar -pool:other_pool -> foo", @admin)
+          @pool.update!(name: "another_pool")
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{pool:other_pool}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          favgroup = create(:favorite_group, post_ids: [@post1.id])
+          bur = assert_can_approve_bur("update bar -favgroup:#{favgroup.id} -> foo", @admin)
+          favgroup.destroy!
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{favgroup:#{favgroup.id}}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          assert_equal("bar", @post1.reload.tag_string)
+          assert_equal("bar", @post2.reload.tag_string)
+        end
+
+        should "fail if a user in the search was renamed or made their favorites and votes private after approval" do
+          user = create(:gold_user, name: "some_user")
+
+          bur = assert_can_approve_bur("update bar -user:some_user -> foo", @admin)
+          user.update!(name: "other_user")
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{user:some_user}} does not exist", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          bur = assert_can_approve_bur("update bar -fav:other_user -> foo", @admin)
+          user.update!(enable_private_favorites: true)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{fav:other_user}} is private", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          user.update!(enable_private_favorites: false)
+          bur = assert_can_approve_bur("update bar -upvote:other_user -> foo", @admin)
+          user.update!(enable_private_favorites: true)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{upvote:other_user}} is private", error.message)
+          assert_equal("failed", bur.reload.status)
+
+          assert_equal("bar", @post1.reload.tag_string)
+          assert_equal("bar", @post2.reload.tag_string)
+        end
+
+        should "fail if the pool being searched is renamed right after it's looked up" do
+          bur = assert_can_approve_bur("update pool:cute_pool -> foo", @admin)
+
+          Pool.stubs(:find_by_name).with { travel(1.second) { @pool.update!(name: "other_pool") } }.returns(@pool)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal("bar", @post1.reload.tag_string)
+        end
+
+        should "add posts to a pool created by an earlier line" do
+          foo_post = create(:post, tag_string: "foo")
+          baz_post = create(:post, tag_string: "baz")
+          create_bur!("update foo -> newpool:new_pool\nupdate baz -> newpool:new_pool", @admin)
+
+          assert_equal([foo_post.id, baz_post.id], Pool.find_by_name("new_pool").post_ids)
+        end
+
         should "compare against the approval time when processing a BUR that isn't marked as processing" do
           bur = assert_can_approve_bur("update pool:cute_pool -> foo", @admin)
           bur.update!(status: "failed")
@@ -379,17 +574,36 @@ class MassUpdateCommandTest < ActiveSupport::TestCase
 
           travel(2.seconds) do
             error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
-            assert_equal("{{pool:cute_pool}} was modified after approval", error.message)
+            assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
           end
           assert_equal("bar", @post1.reload.tag_string)
+        end
+
+        should "fail if the pool was modified while the query cache is enabled" do
+          bur = assert_can_approve_bur("update pool:#{@pool.id} -> foo", @admin)
+
+          # Simulate another process editing the pool after it's looked up. Uses raw SQL because saving it would clear the cache.
+          PostEdit.any_instance.stubs(:normalized_tag_string).with do
+            Pool.connection.raw_connection.exec("UPDATE pools SET post_ids = '{#{@post1.id},#{@post2.id}}', updated_at = updated_at + interval '1 hour' WHERE id = #{@pool.id}")
+          end.returns("foo")
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { Pool.cache { bur.processor.process! } }
+
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal("bar", @post1.reload.tag_string)
+          assert_equal("bar", @post2.reload.tag_string)
         end
 
         should "not update posts added to the pool after the pool was checked" do
           bur = assert_can_approve_bur("update pool:cute_pool -> foo", @admin)
 
-          # Simulate a user adding a post to the pool right after the pool is checked for modifications. update_columns
-          # is used so the edit is invisible to the updated_at check, as if it happened after the check.
-          Pool.stubs(:find_by_name).with { @pool.update_columns(post_ids: [@post1.id, @post2.id]) }.returns(@pool) # rubocop:disable Rails/SkipsModelValidations
+          # Simulate a user adding a post to the pool at the second check, which is after the posts have been found.
+          checks = 0
+          BulkUpdateRequest::Command::MassUpdate.stubs(:validate_unmodified!).with do
+            checks += 1
+            @pool.update!(post_ids: [@post1.id, @post2.id]) if checks == 2
+            true
+          end
           bur.processor.process!
 
           assert_equal("approved", bur.reload.status)

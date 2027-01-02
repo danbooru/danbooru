@@ -267,6 +267,19 @@ class ConvertCommandTest < ActiveSupport::TestCase
           assert_cannot_approve_bur("convert pool:cute_pool -> cute", create(:mod_user), "Can't approve convert {{pool:cute_pool}} -> [[cute]] (requires Admin)")
         end
 
+        should "not delete the pool without tagging its posts if it's renamed during the conversion" do
+          bur = assert_can_approve_bur("convert pool:cute_pool -> cute", @admin)
+
+          # Simulate a user renaming the pool right after it's looked up.
+          Pool.stubs(:find_by_name).with { travel(1.second) { @pool.update!(name: "other_pool") } }.returns(@pool)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal(false, @pool.reload.is_deleted?)
+          assert_equal([@post.id], @pool.post_ids)
+        end
+
         should "fail if the pool was modified after approval" do
           other_post = create(:post, tag_string: "bar")
           bur = assert_can_approve_bur("convert pool:cute_pool -> cute", @admin)
@@ -274,12 +287,67 @@ class ConvertCommandTest < ActiveSupport::TestCase
           travel(1.second) { @pool.update!(post_ids: [other_post.id]) }
 
           error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
-          assert_equal("{{pool:cute_pool}} was modified after approval", error.message)
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
           assert_equal("failed", bur.reload.status)
           assert_equal("The #{bur.bulk_update_request_link} (forum ##{bur.forum_post.id}) failed: #{error.message}.", bur.forum_topic.forum_posts.last.body)
           assert_equal(false, @pool.reload.is_deleted?)
           assert_equal("bar", @post.reload.tag_string)
           assert_equal("bar", other_post.reload.tag_string)
+        end
+
+        should "fail if the pool was emptied after approval" do
+          bur = assert_can_approve_bur("convert pool:cute_pool -> cute", @admin)
+
+          travel(1.second) { @pool.reload.update!(post_ids: [], description: "changed") }
+
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal(false, @pool.reload.is_deleted?)
+          assert_equal("changed", @pool.description)
+          assert_nil(WikiPage.find_by_title("cute"))
+        end
+
+        should "fail if a post is added to the pool while the last posts are being tagged" do
+          other_post = create(:post, tag_string: "foo")
+          bur = assert_can_approve_bur("convert pool:cute_pool -> cute", @admin)
+
+          # Simulate a user adding a post to the pool right after the pool's only post is tagged.
+          update_post = BulkUpdateRequest::Command::MassUpdate.method(:update_post)
+          BulkUpdateRequest::Command::MassUpdate.stubs(:update_post).with do |post, tags|
+            update_post.call(post, tags)
+            travel(1.second) { Pool.find(@pool.id).add!(other_post) }
+          end.returns(true)
+          error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+
+          assert_equal("{{pool:#{@pool.id}}} was modified after approval", error.message)
+          assert_equal("failed", bur.reload.status)
+          assert_equal(false, @pool.reload.is_deleted?)
+          assert_equal([@post.id, other_post.id], @pool.post_ids)
+          assert_equal("bar cute", @post.reload.tag_string)
+          assert_nil(WikiPage.find_by_title("cute"))
+        end
+
+        should "finish when the request is rerun after the pool was already converted" do
+          create(:tag, name: "cute")
+          bur = assert_can_approve_bur("convert pool:cute_pool -> cute\nrename cute -> pretty\nupdate foo -> baz", @admin)
+          post = create(:post, tag_string: "foo")
+
+          # The rename line changed the link in the pool's description.
+          travel(1.second) { @pool.reload.update!(is_deleted: true, description: "This pool has been moved to [[pretty]].", post_ids: []) }
+          bur.processor.process!
+
+          assert_equal("approved", bur.reload.status)
+          assert_equal(true, @pool.reload.is_deleted?)
+          assert_equal("baz foo", post.reload.tag_string)
+        end
+
+        should "copy the description of a pool that was already deleted and empty before approval" do
+          @pool.reload.update!(is_deleted: true, post_ids: [])
+          create_bur!("convert pool:cute_pool -> cute", @admin)
+
+          assert_equal(@description, WikiPage.find_by_title("cute").body)
+          assert_equal("This pool has been moved to [[cute]].", @pool.reload.description)
         end
 
         should "fail if the pool was renamed after approval" do

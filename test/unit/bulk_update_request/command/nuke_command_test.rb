@@ -155,6 +155,49 @@ class NukeCommandTest < ActiveSupport::TestCase
         assert_equal(User.system, @pool.versions.last.updater)
       end
 
+      should "fail if the pool was renamed after approval" do
+        pool = create(:pool, name: "cute_pool", post_ids: [create(:post).id])
+        bur = assert_can_approve_bur("nuke pool:cute_pool", @admin)
+
+        travel(1.second) { pool.update!(name: "other_pool") }
+
+        error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+        assert_equal("Can't nuke {{pool:cute_pool}} (pool doesn't exist)", error.message)
+        assert_equal("failed", bur.reload.status)
+        assert_equal(false, pool.reload.is_deleted?)
+      end
+
+      should "fail if another pool was given the pool's name after approval" do
+        pool = create(:pool, name: "cute_pool")
+        other_post = create(:post)
+        other_pool = create(:pool, name: "other_pool", post_ids: [other_post.id])
+        bur = assert_can_approve_bur("nuke pool:cute_pool", @admin)
+
+        travel(1.second) do
+          pool.update!(name: "old_pool")
+          other_pool.update!(name: "cute_pool")
+        end
+
+        error = assert_raises(BulkUpdateRequest::Processor::Error) { bur.processor.process! }
+        assert_equal("{{pool:cute_pool}} was modified after approval", error.message)
+        assert_equal("failed", bur.reload.status)
+        assert_equal(false, other_pool.reload.is_deleted?)
+        assert_equal([other_post.id], other_pool.post_ids)
+      end
+
+      should "finish when the request is rerun after the pool was already nuked" do
+        pool = create(:pool, name: "cute_pool", post_ids: [create(:post).id])
+        bur = assert_can_approve_bur("nuke pool:cute_pool\nupdate foo -> bar", @admin)
+        post = create(:post, tag_string: "foo")
+
+        travel(1.second) { pool.update!(is_deleted: true, post_ids: []) }
+        bur.processor.process!
+
+        assert_equal("approved", bur.reload.status)
+        assert_equal(true, pool.reload.is_deleted?)
+        assert_equal("bar foo", post.reload.tag_string)
+      end
+
       should "remove pools when the pool: prefix is in capital letters" do
         pool = create(:pool, name: "asd", post_ids: [create(:post).id])
         create_bur!("nuke Pool:asd", @admin)

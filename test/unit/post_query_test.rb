@@ -50,6 +50,24 @@ class PostQueryTest < ActiveSupport::TestCase
     end
   end
 
+  context "PostQuery#replace_pools" do
+    should "replace pool names with IDs" do
+      pool = as(create(:user)) { create(:pool, name: "Cute_Pool") }
+
+      assert_equal("pool:#{pool.id}", PostQuery.normalize("pool:cute_pool").replace_pools.to_s)
+      assert_equal("pool:#{pool.id}", PostQuery.normalize("pool:#{pool.id}").replace_pools.to_s)
+      assert_equal("foo (bar or -pool:#{pool.id}) ordpool:#{pool.id}", PostQuery.normalize("foo (bar or -pool:\"cute pool\") ordpool:cute_pool").replace_pools.to_s)
+    end
+
+    should "not change anything else" do
+      as(create(:user)) { create(:pool, name: "cute_pool") }
+
+      assert_equal("foo pool:any", PostQuery.normalize("foo pool:any").replace_pools.to_s)
+      assert_equal("pool:cute_*", PostQuery.normalize("pool:cute_*").replace_pools.to_s)
+      assert_equal("pool:doesnotexist", PostQuery.normalize("pool:doesnotexist").replace_pools.to_s)
+    end
+  end
+
   context "PostQuery#fast_count" do
     should "return 0 for a pool that doesn't exist" do
       assert_equal(0, PostQuery.normalize("pool:doesnotexist").fast_count)

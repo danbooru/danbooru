@@ -30,11 +30,8 @@ class AutocompleteService
 
   TAG_PREFIXES = TagCategory.mapping.keys.map { |prefix| "#{prefix}:" }
 
-  # Metatags that complete usernames. The results depend on the current user, because the current user is listed first.
-  USER_METATAGS = %i[user approver commenter comm noter noteupdater commentaryupdater artcomm fav ordfav ordvote appealer flagger upvote downvote]
-
   # Metatags whose completions are private to the current user.
-  PRIVATE_METATAGS = %i[favgroup ordfavgroup search]
+  PRIVATE_METATAGS = %w[favgroup ordfavgroup search]
 
   attr_reader :query, :type, :limit, :current_user, :enabled
   alias_method :enabled?, :enabled
@@ -261,7 +258,7 @@ class AutocompleteService
   # @rbs return: Array[Hash[untyped, untyped]] -- the autocomplete results
   def autocomplete_metatag(metatag, value)
     results = case metatag.to_sym
-    when *USER_METATAGS
+    when *PostQuery::USER_METATAGS.map(&:to_sym)
       autocomplete_user(value)
     when :pool, :ordpool
       autocomplete_pool(value)
@@ -412,7 +409,8 @@ class AutocompleteService
   # Queries that don't depend on the current user are safe to cache publicly.
   def cache_publicly?
     if type == :tag_query
-      !metatag&.name&.to_sym.in?(USER_METATAGS + PRIVATE_METATAGS)
+      # Completing a user name depends on the current user, because the current user is listed first.
+      !metatag&.name.in?(PostQuery::USER_METATAGS + PRIVATE_METATAGS)
     else
       type.in?(%i[tag artist wiki_page pool emoji opensearch])
     end

@@ -13,6 +13,12 @@ class PostQuery
     ratio score upvotes downvotes favcount embedded tagcount pixiv_id pixiv
   ]
 
+  # Metatags that take a user name. XXX `reacted:` is left out on purpose because reactions are disabled.
+  USER_METATAGS = %w[
+    user approver commenter comm noter noteupdater commentaryupdater artcomm fav ordfav ordvote appealer flagger upvote
+    downvote
+  ]
+
   # Metatags that define the order of search results. These metatags can't be used more than once per query.
   ORDER_METATAGS = %w[order ordfav ordvote ordfavgroup ordpool]
 
@@ -217,6 +223,22 @@ class PostQuery
   def replace_aliases
     return self if aliases.empty?
     build(ast.replace_tags(aliases))
+  end
+
+  # Return a new PostQuery with pool names replaced by pool IDs, like `pool:foo` => `pool:123`. Wildcards, special
+  # values like `pool:any`, and pools that don't exist are left as they are.
+  def replace_pools #: PostQuery
+    new_ast = ast.rewrite do |node|
+      case node
+      in [:metatag, "pool" | "ordpool" => name, value, _quoted]
+        pool = Pool.find_by_name(value)
+        pool.present? ? AST.metatag(name, pool.id.to_s) : node
+      else
+        node
+      end
+    end
+
+    build(new_ast)
   end
 
   # Return a new PostQuery with implicit metatags (rating:safe and -status:deleted) added.

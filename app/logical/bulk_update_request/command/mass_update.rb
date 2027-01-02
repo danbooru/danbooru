@@ -42,7 +42,13 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
   end
 
   def process!(approved_at: nil, **)
-    self.class.mass_update(@first_search, @second_search, approved_at: approved_at)
+    # Use pool IDs instead of names, so that renaming a pool while the update runs doesn't change which pools it uses.
+    query = PostQuery.normalize(@first_search).replace_pools
+    consequent = tag_edit.normalized_tag_string
+
+    # The edited pools are only checked here, not before each batch, because updating the posts changes them.
+    self.class.validate_unmodified!(query.metatags + tag_edit.metatag_terms, approved_at) if approved_at.present?
+    self.class.mass_update(query, consequent, approved_at: approved_at)
   end
 
   def to_dtext
@@ -76,7 +82,8 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       errors.add(:base, "Can't #{to_dtext} ('#{metatag}:' metatag has an unclosed quote)")
     end
 
-    from_query.select_metatags(*PostQuery::ORDER_METATAGS, :limit, :random).map(&:name).uniq.each do |name|
+    # Updates search as an anonymous user, who can't see anyone's downvotes or saved searches, so these match nothing.
+    from_query.select_metatags(*PostQuery::ORDER_METATAGS, :limit, :random, :downvote, :search).map(&:name).uniq.each do |name|
       errors.add(:base, "Can't #{to_dtext} ('#{name}:' metatag is not allowed in the search)")
     end
 
@@ -95,6 +102,25 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
       if FavoriteGroup.visible(User.anonymous).find_by_name_or_id(metatag.value, User.anonymous).nil?
         errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
       end
+    end
+
+    # Searches for a missing user, or private favorites or votes, match nothing, so excluding them wouldn't exclude anything.
+    from_query.select_metatags(*PostQuery::USER_METATAGS).each do |metatag|
+      next if metatag.value.downcase.in?(%w[any none]) && metatag.name != "fav"
+
+      user = User.find_by_name(metatag.value)
+      if user.nil?
+        errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} does not exist)")
+      elsif metatag.name.in?(%w[fav upvote]) && !user.policy(User.anonymous).can_see_favorites?
+        errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} is private)")
+      end
+    end
+
+    # Anonymous users can't see who flagged or disapproved a post either, so these match nothing when they name a user.
+    from_query.select_metatags(:flagger, :disapproved).each do |metatag|
+      next if metatag.value.downcase.in?((metatag.name == "flagger") ? %w[any none] : PostDisapproval::REASONS)
+
+      errors.add(:base, "Can't #{to_dtext} ({{#{metatag}}} is private)")
     end
 
     # Post edits look up pools by wildcard, so `pool:cute_*` would add posts to whichever pool matched first.
@@ -145,12 +171,12 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
   end
 
   def self.mass_update(antecedent, consequent, user: User.system, approved_at: nil)
-    query = antecedent.is_a?(PostQuery) ? antecedent : PostQuery.normalize(antecedent) if approved_at.present?
+    query = antecedent.is_a?(PostQuery) ? antecedent : PostQuery.normalize(antecedent)
 
     CurrentUser.scoped(user) do
       # Each batch is limited to the IDs found before the check, so posts added to a pool mid-update aren't updated.
-      Post.anon_tag_match(antecedent).reorder(nil).in_batches(use_ranges: false).each_with_index do |batch, i|
-        validate_unmodified!(query, approved_at) if approved_at.present?
+      query.posts.reorder(nil).in_batches(use_ranges: false).each_with_index do |batch, i|
+        validate_unmodified!(query.metatags, approved_at) if approved_at.present?
 
         # Update the first post by itself, so any new tags are created before the other posts are updated in
         # parallel. Otherwise the parallel updates race to create the same tags, and all but one of them fail.
@@ -176,18 +202,35 @@ class BulkUpdateRequest::Command::MassUpdate < BulkUpdateRequest::Command
     end
   end
 
-  def self.validate_unmodified!(query, approved_at)
-    query.select_metatags(:pool).each do |metatag|
-      pool = Pool.find_by_name(metatag.value)
-      if pool.present? && pool.updated_at > approved_at
-        raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} was modified after approval"
-      end
-    end
+  # Fail if a pool or favgroup in a search or tag edit was modified after approval, or if a pool, favgroup, or user can't
+  # be found anymore.
+  #
+  # @rbs metatags: Array[PostQuery::AST | PostEdit::Metatag] -- The metatags in the search or tag edit.
+  # @rbs approved_at: ActiveSupport::TimeWithZone -- When the request was approved.
+  def self.validate_unmodified!(metatags, approved_at)
+    # Jobs run with the query cache on, which would hide edits made since the last check.
+    ApplicationRecord.uncached do
+      metatags.each do |metatag|
+        case metatag.name
+        when "pool", "-pool", "newpool"
+          record = Pool.find_by_name(metatag.value)
+          # The pool may have been created after approval by an earlier line, or by this line if the request was rerun.
+          next if metatag.name == "newpool" && (record.nil? || record.created_at > approved_at)
+        when "favgroup"
+          record = FavoriteGroup.visible(User.anonymous).find_by_name_or_id(metatag.value, User.anonymous)
+        when *PostQuery::USER_METATAGS
+          next if metatag.value.downcase.in?(%w[any none])
 
-    query.select_metatags(:favgroup).each do |metatag|
-      favgroup = FavoriteGroup.visible(User.anonymous).find_by_name_or_id(metatag.value, User.anonymous)
-      if favgroup.present? && favgroup.updated_at > approved_at
-        raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} was modified after approval"
+          user = User.find_by_name(metatag.value)
+          raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} does not exist" if user.nil?
+          raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} is private" if metatag.name.in?(%w[fav upvote]) && !user.policy(User.anonymous).can_see_favorites?
+          next
+        else
+          next
+        end
+
+        raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} does not exist" if record.nil?
+        raise BulkUpdateRequest::Processor::Error, "{{#{metatag}}} was modified after approval" if record.updated_at > approved_at
       end
     end
   end

@@ -109,27 +109,37 @@ class BulkUpdateRequest::Command::Convert < BulkUpdateRequest::Command
   end
 
   def convert_pool_to_tag(approved_at: nil)
-    pool = self.pool
+    # Search by pool ID, so that the pool isn't deleted without tagging its posts if it's renamed while this runs.
+    query = from_query.replace_pools
+    pool = query.pool
     raise BulkUpdateRequest::Processor::Error, "Can't #{to_dtext} ({{#{@antecedent}}} does not exist)" if pool.nil?
 
-    apply_tag_update(approved_at: approved_at)
+    apply_tag_update(query, approved_at: approved_at)
 
-    wiki_page = WikiPage.find_by_title(consequent_query) || WikiPage.new(title: consequent_query.tag_name)
-    wiki_page.is_deleted = false
-    wiki_page.body = pool.description if wiki_page.body.blank?
-    wiki_page.save
+    pool.with_lock do
+      # Interrupted requests are rerun from the start, so the pool may have already been converted by this request.
+      next if pool.is_deleted? && pool.post_ids.empty? && approved_at.present? && pool.updated_at > approved_at
 
-    pool.update(is_deleted: true, description: "This pool has been moved to [[#{tag_name}]].", post_ids: [])
+      # Check again, because posts added after the last batch wouldn't be tagged, and empty pools don't have any batches.
+      BulkUpdateRequest::Command::MassUpdate.validate_unmodified!(query.metatags, approved_at) if approved_at.present?
+
+      wiki_page = WikiPage.find_by_title(consequent_query) || WikiPage.new(title: consequent_query.tag_name)
+      wiki_page.is_deleted = false
+      wiki_page.body = pool.description if wiki_page.body.blank?
+      wiki_page.save
+
+      pool.update(is_deleted: true, description: "This pool has been moved to [[#{tag_name}]].", post_ids: [])
+    end
   end
 
   def convert_favgroup_to_tag(approved_at: nil)
     raise BulkUpdateRequest::Processor::Error, "Can't #{to_dtext} ({{#{@antecedent}}} does not exist)" if from_query.favgroup.nil?
 
-    apply_tag_update(approved_at: approved_at)
+    apply_tag_update(from_query, approved_at: approved_at)
   end
 
-  def apply_tag_update(approved_at: nil)
-    BulkUpdateRequest::Command::MassUpdate.mass_update(from_query, consequent_query, approved_at: approved_at)
+  def apply_tag_update(query, approved_at: nil)
+    BulkUpdateRequest::Command::MassUpdate.mass_update(query, consequent_query, approved_at: approved_at)
     Tag.find_or_create_by_name(consequent_query.tag_name, category: category_term.name, current_user: User.system, is_bulk_update_request: true) if category_term.present?
   end
 end
