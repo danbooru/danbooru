@@ -4,7 +4,7 @@
 <div id="c-dmails">
   <div id="a-index">
     <% if params[:search][:folder].present? %>
-      <h1><%= params[:search][:folder].titleize %> Messages</h1>
+      <h1><%= params[:search][:folder].to_s.titleize %> Messages</h1>
     <% else %>
       <h1>Messages</h1>
     <% end %>

@@ -102,14 +102,16 @@ class Dmail < ApplicationRecord
         active.sent
       when "deleted"
         deleted
-      else
+      when "all", nil
         all
+      else
+        none
       end
     end
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, message_matches: :string, folder: :string)
+      parsed = parse_search_params!(params, message_matches: :string, folder: :enum)
       q = q.where_text_matches([:title, :body], parsed[:message_matches])
 
       q = q.folder_matches(parsed[:folder])

@@ -11,9 +11,10 @@ class TagVersion < ApplicationRecord
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
+    parsed = parse_search_params!(params, name_matches: :string)
 
-    if params[:name_matches].present?
-      q = q.name_matches(params[:name_matches])
+    if parsed[:name_matches]
+      q = q.name_matches(parsed[:name_matches])
     end
 
     case params[:order]

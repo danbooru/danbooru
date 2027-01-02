@@ -36,9 +36,10 @@ class FavoriteGroup < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
+      parsed = parse_search_params!(params, name_contains: :string)
 
-      if params[:name_contains].present?
-        q = q.name_contains(params[:name_contains])
+      if parsed[:name_contains]
+        q = q.name_contains(parsed[:name_contains])
       end
 
       case params[:order]

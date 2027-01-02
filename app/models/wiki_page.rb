@@ -83,23 +83,23 @@ class WikiPage < ApplicationRecord
 
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
-      parsed = parse_search_params!(params, title_or_body_matches: :string, other_names_match: [:string, { split: false }], embedded_post_id: :integer, embedded_media_asset_id: :integer, hide_deleted: :boolean, other_names_present: :boolean, has_embedded_media: :boolean)
+      parsed = parse_search_params!(params, title_or_body_matches: :string, title_normalize: :string, other_names_match: [:string, { split: false }], linked_to: :string, not_linked_to: :string, embedded_post_id: :integer, embedded_media_asset_id: :integer, hide_deleted: :boolean, other_names_present: :boolean, has_embedded_media: :boolean)
       q = q.where_text_matches([:title, :body], parsed[:title_or_body_matches])
 
-      if params[:title_normalize].present?
-        q = q.where_like(:title, normalize_title(params[:title_normalize]))
+      if parsed[:title_normalize]
+        q = q.where_like(:title, normalize_title(parsed[:title_normalize]))
       end
 
       if parsed[:other_names_match]
         q = q.other_names_match(parsed[:other_names_match])
       end
 
-      if params[:linked_to].present?
-        q = q.linked_to(params[:linked_to])
+      if parsed[:linked_to]
+        q = q.linked_to(parsed[:linked_to])
       end
 
-      if params[:not_linked_to].present?
-        q = q.not_linked_to(params[:not_linked_to])
+      if parsed[:not_linked_to]
+        q = q.not_linked_to(parsed[:not_linked_to])
       end
 
       if parsed[:embedded_post_id]

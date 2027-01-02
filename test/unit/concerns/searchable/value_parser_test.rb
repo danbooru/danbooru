@@ -200,6 +200,9 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_equal(["a b", "c"], Searchable::ValueParser.parse_param("a b,c", [:string, { split: "," }]))
       assert_equal(["a b", "c"], Searchable::ValueParser.parse_param(["a b", "c"], [:string, { split: "," }]))
       assert_equal(["a b,c"], Searchable::ValueParser.parse_param("a b,c", [:string, { split: false }]))
+      assert_equal(["a", "b"], Searchable::ValueParser.parse_param("a|B", [:enum, { split: ->(string) { string.split("|") }}]))
+      assert_equal(["a", "b"], Searchable::ValueParser.parse_param(["", "a", " ", "B"], [:enum]))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param([""], [:enum]) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(",", [:string, { split: "," }]) }
       assert_raises(Searchable::ValueParser::ListTooLongError) { Searchable::ValueParser.parse_param("a,b,c", [:string, { split: "," }], max_items: 2) }
     end
@@ -209,6 +212,14 @@ class ValueParserTest < ActiveSupport::TestCase
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param("a", :hash) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(["a"], :hash) }
       assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(false, :hash) }
+    end
+
+    should "parse comparisons" do
+      assert_equal([:gt, 5], Searchable::ValueParser.parse_param("5", { gt: :integer }))
+      assert_equal([:lteq, 1.5], Searchable::ValueParser.parse_param(1.5, { lteq: :float }))
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(">5", { gt: :integer }) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(["5"], { gt: :integer }) }
+      assert_raises(Searchable::ValueParser::ParseError) { Searchable::ValueParser.parse_param(true, { gt: :integer }) }
     end
 
     should "raise ListTooLongError for lists with more than `max_items` items" do

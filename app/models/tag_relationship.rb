@@ -57,29 +57,25 @@ class TagRelationship < ApplicationRecord
       where_like(:antecedent_name, normalize_value_for(:antecedent_name, name))
     end
 
-    def status_matches(status)
-      where(status: Array.wrap(status).map { |value| value.to_s.downcase })
-    end
-
     def search(params, current_user)
       q = search_attributes(params, current_user: current_user)
 
-      parsed = parse_search_params!(params, name_matches: :string, category: [:integer])
+      parsed = parse_search_params!(params, name_matches: :string, consequent_name_matches: :string, antecedent_name_matches: :string, status: [:enum], category: [:integer])
 
       if parsed[:name_matches]
         q = q.name_matches(parsed[:name_matches])
       end
 
-      if params[:consequent_name_matches].present?
-        q = q.consequent_name_matches(params[:consequent_name_matches])
+      if parsed[:consequent_name_matches]
+        q = q.consequent_name_matches(parsed[:consequent_name_matches])
       end
 
-      if params[:antecedent_name_matches].present?
-        q = q.antecedent_name_matches(params[:antecedent_name_matches])
+      if parsed[:antecedent_name_matches]
+        q = q.antecedent_name_matches(parsed[:antecedent_name_matches])
       end
 
-      if params[:status].present?
-        q = q.status_matches(params[:status])
+      if parsed[:status]
+        q = q.where(status: parsed[:status])
       end
 
       if parsed[:category]

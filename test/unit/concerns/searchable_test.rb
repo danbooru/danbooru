@@ -47,6 +47,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, source_array: ["a1", "blah"])
         assert_search_equals([@p2, @p1], source_comma: "a1,b2")
         assert_search_equals([@p2, @p1], source_space: "a1 b2")
+        assert_search_equals([@p2, @p1], source_space: "a1\u3000b2")
         assert_search_equals(@p2, score: 2)
         assert_search_equals(@p2, score_eq: 2)
       end
@@ -102,7 +103,6 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ md5_eq: { a: @p1.md5 }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ md5_not_eq: { a: @p1.md5 }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ md5_array: { a: @p1.md5 }}, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ md5_comma: [@p1.md5] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ md5: [@p1.md5] }, User.anonymous).load }
       end
 
@@ -112,6 +112,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, md5: @p1.md5)
         assert_search_equals(@p1, md5_array: [@p1.md5])
         assert_search_equals(@p1, md5_comma: @p1.md5)
+        assert_search_equals(@p1, md5_comma: [@p1.md5])
       end
     end
 
@@ -239,9 +240,11 @@ class SearchableTest < ActiveSupport::TestCase
         assert_search_equals(@p1, source_array: ["a1", "blah"])
         assert_search_equals(@p1, source_comma: "a1,blah")
         assert_search_equals(@p1, source_space: "a1 blah")
+        assert_search_equals(@p1, source_space: "a1\u3000blah")
         assert_search_equals(@p1, source_lower_array: ["a1", "BLAH"])
         assert_search_equals(@p1, source_lower_comma: "a1,BLAH")
         assert_search_equals(@p1, source_lower_space: "a1 BLAH")
+        assert_search_equals(@p1, source_lower_space: "a1\u3000BLAH")
 
         assert_search_equals([@p3, @p2], source_not_eq: "a1")
         assert_search_equals([@p3, @p2], source_not_like: "a*")
@@ -326,7 +329,7 @@ class SearchableTest < ActiveSupport::TestCase
       end
 
       should "return nil for missing or blank params" do
-        params = { name: "", category: [] }.with_indifferent_access
+        params = { name: "", category: " " }.with_indifferent_access
 
         assert_equal({ min_level: nil, name: nil, category: nil }, Post.parse_search_params!(params, min_level: :integer, name: :string, category: [:integer]))
       end
@@ -383,8 +386,6 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ created_at_eq: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Comment.search({ body_matches: ["a"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level: { "x" => "1" }}, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level: ["a", "b"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { ForumTopic.search({ min_level_not: ["a"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ ip_addr: { "x" => "1" }}, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: "abc" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata: false }, User.anonymous).load }
@@ -397,6 +398,11 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { ModerationReport.search({ Comment: "abc" }, User.anonymous).load }
       end
 
+      should "say what number searches accept" do
+        error = assert_raises(Searchable::SearchError) { Post.search({ id: [1, 2] }, User.anonymous).load }
+        assert_equal("id must be a single value, a comma-separated list, or a range", error.message)
+      end
+
       should "raise a search error for lists sent to operators that take a single value" do
         assert_raises(Searchable::SearchError) { Post.search({ source_like: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_ilike: ["a1"] }, User.anonymous).load }
@@ -404,10 +410,6 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ source_not_ilike: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_regex: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_not_regex: ["a1"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ source_comma: ["a1"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ source_space: ["a1"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ source_lower_comma: ["a1"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { Post.search({ source_lower_space: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_present: ["true"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ score: ["1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ score_eq: ["1"] }, User.anonymous).load }
@@ -415,10 +417,63 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ score_present: ["true"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ created_at_eq: ["x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { PostFlag.search({ status_id_eq: ["0"] }, User.anonymous).load }
-        assert_raises(Searchable::SearchError) { WikiPage.search({ other_names_include_any: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { WikiPage.search({ any_other_name_matches_regex: ["a1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { WikiPage.search({ other_name_count: ["1"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { UserEvent.search({ metadata_has_key: ["a"] }, User.anonymous).load }
+      end
+
+      should "accept arrays for operators that take a list" do
+        wiki_page = create(:wiki_page, other_names: ["a1"])
+
+        assert_search_equals([@p2, @p1], source_comma: ["a1", "b2"])
+        assert_search_equals([@p2, @p1], source_space: ["a1", "b2"])
+        assert_search_equals([@p2, @p1], source_lower_comma: ["A1", "B2"])
+        assert_search_equals([@p2, @p1], source_lower_space: ["A1", "B2"])
+        assert_equal([wiki_page], WikiPage.search({ other_names_include_any: ["a1", "b2"] }, User.anonymous).to_a)
+      end
+
+      should "raise a search error for separated lists without any items" do
+        assert_raises(Searchable::SearchError) { Post.search({ source_comma: "," }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_lower_comma: "," }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ status: "," }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ status_not: "," }, User.anonymous).load }
+      end
+
+      should "raise a search error for params handled by the model" do
+        assert_raises(Searchable::SearchError) { Artist.search({ url_count: ["1"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { BulkUpdateRequest.search({ score: ["1"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ name_contains: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ForumTopic.search({ status: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ metadata: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ ai_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { MediaAsset.search({ min_score: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ModerationReport.search({ recipient_id: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { ModerationReport.search({ recipient_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ name_contains: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ post_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ linked_to: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ not_linked_to: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Pool.search({ category: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ tags: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ uploader_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostApproval.search({ post_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ category: ["normal"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { SavedSearch.search({ label: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_normalize: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Tag.search({ name_or_alias_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ antecedent_name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ consequent_name_matches: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagImplication.search({ implied_from: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagImplication.search({ implied_to: { a: 1 }}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagVersion.search({ name_matches: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Upload.search({ ai_tags_match: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Upload.search({ min_score: "abc" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserNameChangeRequest.search({ old_name: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { UserNameChangeRequest.search({ new_name: ["a"] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { WikiPage.search({ title_normalize: false }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { WikiPage.search({ linked_to: false }, User.anonymous).load }
       end
 
       should "raise a search error for nested lists and hashes" do
@@ -428,6 +483,30 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { Post.search({ source_lower_array: [["a1"]] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { Post.search({ source_lower_array: [nil] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { WikiPage.search({ other_names_include_any_array: [["a1"]] }, User.anonymous).load }
+      end
+
+      should "raise a search error for empty lists" do
+        assert_raises(Searchable::SearchError) { Post.search({ id: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ id_gt: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ md5: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source_like: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ is_deleted: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ uploader: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ tags: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { PostFlag.search({ status: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any_array: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: [] }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Comment.search({ post: { id: [] }}, User.anonymous).load }
+      end
+
+      should "raise a search error for empty hashes, except in nested searches" do
+        assert_raises(Searchable::SearchError) { Post.search({ id: {}}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { Post.search({ source: {}}, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: {}}, User.anonymous).load }
+
+        assert_search_equals([@p3, @p2, @p1], uploader: {})
+        assert_search_equals([@p3, @p2, @p1], uploader: ActionController::Parameters.new)
       end
 
       should "accept numbers and booleans from JSON request bodies" do
@@ -463,6 +542,7 @@ class SearchableTest < ActiveSupport::TestCase
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all_array: ["1", "x"] }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "x" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: "1 x" }, User.anonymous).load }
+        assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "1_000" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any_array: "1 2" }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_any: "," }, User.anonymous).load }
         assert_raises(Searchable::SearchError) { FavoriteGroup.search({ post_ids_include_all: ", ," }, User.anonymous).load }
@@ -597,7 +677,10 @@ class SearchableTest < ActiveSupport::TestCase
 
         assert_search_equals(@pf1, status: "pending")
         assert_search_equals(@pf1, status: "pending,blah")
+        assert_search_equals(@pf1, status: ["Pending", "blah"])
+        assert_search_equals(@pf1, status: ["", "Pending"])
         assert_search_equals(@pf1, status: "pending blah")
+        assert_search_equals(@pf1, status: "pending\u3000blah")
         assert_search_equals(@pf1, status: "Pending")
         assert_search_equals(@pf1, status: "PENDING,blah")
         assert_search_equals(@pf1, status: "blah Pending")
@@ -650,6 +733,7 @@ class SearchableTest < ActiveSupport::TestCase
 
         assert_search_equals(@bugs, category: "Bugs & Features")
         assert_search_equals(@bugs, category: "bugs & features")
+        assert_search_equals(@bugs, category: "Bugs\u3000&\u3000Features")
         assert_search_equals([@bugs, @general], category: "General,Bugs & Features")
         assert_search_equals(@general, category_not: "Bugs & Features")
       end
@@ -788,6 +872,7 @@ class SearchableTest < ActiveSupport::TestCase
           assert_search_equals(@mr1, model_type: "Comment", model_id: @mr1.model.id)
           assert_search_equals(@mr2, model_type: "ForumPost", model_id: @mr2.model.id)
           assert_search_equals(@mr3, model_type: "Dmail", model_id: @mr3.model.id)
+          assert_search_equals(@mr1, model_type: ["Comment"], Comment: { id: @mr1.model.id })
 
           assert_search_equals([@mr2, @mr1], model_type_not_eq: "Dmail")
           assert_search_equals([], model_type: "Dmail", model_id_not_eq: @mr3.model_id)

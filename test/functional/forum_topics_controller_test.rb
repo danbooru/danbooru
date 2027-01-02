@@ -641,6 +641,15 @@ class ForumTopicsControllerTest < ActionDispatch::IntegrationTest
 
           get_auth forum_topics_path(search: { status: "rejected" }), @user, as: :json
           assert_equal([rejected_topic.id], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { status: "foo" }), @user, as: :json
+          assert_equal([], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { status: "Approved" }), @user, as: :json
+          assert_equal([approved_topic.id], response.parsed_body.pluck("id"))
+
+          get_auth forum_topics_path(search: { status: "approved,rejected,foo" }), @user, as: :json
+          assert_equal([approved_topic.id, rejected_topic.id].sort, response.parsed_body.pluck("id").sort)
         end
 
         should "keep ignored topics ignored after marking all as read" do

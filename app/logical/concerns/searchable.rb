@@ -50,17 +50,6 @@ module Searchable
   # stops using indexes for long lists, which makes the search slow.
   MAX_SEARCH_LIST_ITEMS = 500
 
-  # Raise an error if a list search param has too many items.
-  #
-  # @rbs name: String | Symbol -- The name of the param, for the error message.
-  # @rbs items: Array[untyped] -- The items in the list.
-  # @rbs return: Array[untyped] -- The items.
-  # @raise [SearchError] If there are more than MAX_SEARCH_LIST_ITEMS items.
-  def limit_search_list!(name, items)
-    raise SearchError, "#{name} can't have more than #{MAX_SEARCH_LIST_ITEMS} items" if items.size > MAX_SEARCH_LIST_ITEMS
-    items
-  end
-
   def negate_relation
     relation = unscoped
     relation = relation.from(all.from_clause.value) if all.from_clause.value.present?
@@ -289,18 +278,6 @@ module Searchable
     attribute_matches(value, attribute, type)
   end
 
-  def where_boolean_matches(attribute, value)
-    value = value.to_s
-
-    if value.truthy?
-      where(attribute => true)
-    elsif value.falsy?
-      where(attribute => false)
-    else
-      raise SearchError, "#{attribute} must be true or false"
-    end
-  end
-
   def where_text_matches(columns, query)
     columns = Array.wrap(columns)
 
@@ -380,18 +357,23 @@ module Searchable
     SearchContext.new(all, params, current_user).search_attributes(policy(current_user).search_modes)
   end
 
-  # Parse search params that aren't handled by `search_attributes`, like `search[min_level]=20`.
+  # Parse search params by type, like `search[min_level]=20`.
   #
   # @rbs params: Hash[untyped, untyped] -- The search params.
   # @rbs **types: untyped -- The type of each param (see ValueParser.parse_param). For example, `:integer` for
-  #   `search[min_level]=20`, or `[:integer]` for `search[category]=1,4` or `search[category][]=1`.
-  # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing or blank.
+  #   `search[min_level]=20`, `[:integer]` for `search[category]=1,4` or `search[category][]=1`, or `{ gt: :integer }`
+  #   for `search[score_gt]=5`.
+  # @rbs return: Hash[Symbol, untyped] -- The parsed value of each param, or nil if the param is missing, a blank
+  #   string, or an empty nested search like `search[post]={}`.
   #   Integers can be too large for the database, so search for them with `where` or the `where_*` methods, not raw SQL.
-  # @raise [SearchError] If a param doesn't have the right type, like `search[min_level][]=20` or `search[min_level]=abc`.
+  # @raise [SearchError] If a param doesn't have the right type, like `search[min_level][]=20` or `search[min_level]=abc`, or
+  #   is an empty list.
   def parse_search_params!(params, **types)
     types.to_h do |name, type|
       value = params[name]
-      next [name, nil] if value.blank? && value != false
+      # Only ignore what an empty form field sends. Ignoring an empty list would return records the user didn't ask for.
+      next [name, nil] if value.nil? || (value.is_a?(String) && value.blank?)
+      next [name, nil] if type == :hash && value.respond_to?(:each_value) && value.empty?
 
       [name, ValueParser.parse_param(value, type, max_items: MAX_SEARCH_LIST_ITEMS)]
     rescue ValueParser::ListTooLongError => e
@@ -480,8 +462,6 @@ module Searchable
         type = column.type
       end
 
-      validate_value_types!(name, type)
-
       case type
       when :string # :string is for columns of type `character varying` in the database
         search_string_attribute(name)
@@ -512,215 +492,149 @@ module Searchable
         raise SearchError, "#{attr} only allows exact matches (#{attr}#{operator} isn't allowed)" unless params[:"#{attr}#{operator}"].nil?
       end
 
-      %W[#{attr} #{attr}_eq #{attr}_not_eq #{attr}_comma #{attr}_space].each do |key|
-        raise SearchError, "#{key} must be a string" unless params[key].nil? || (params[key] in String | Integer)
-      end
-      raise SearchError, "#{attr}_array must be a list of strings" unless Array.wrap(params[:"#{attr}_array"]).all? { it in String | Integer }
+      parsed = parse_params(
+        attr => :string,
+        "#{attr}_eq": :string,
+        "#{attr}_not_eq": :string,
+        "#{attr}_array": [:string, { split: false }],
+        "#{attr}_comma": [:string, { split: "," }],
+        "#{attr}_space": [:string],
+      ).compact
 
       # Reject values the attribute can't hold, like "abc" for an integer or an invalid email address. They're cast to
       # nil, so they would search for NULL instead of matching nothing.
       type = relation.type_for_attribute(attr)
-      {
-        attr => [params[attr]],
-        "#{attr}_eq" => [params[:"#{attr}_eq"]],
-        "#{attr}_not_eq" => [params[:"#{attr}_not_eq"]],
-        "#{attr}_array" => Array.wrap(params[:"#{attr}_array"]),
-        "#{attr}_comma" => params[:"#{attr}_comma"].to_s.split(","),
-        "#{attr}_space" => params[:"#{attr}_space"].to_s.split,
-      }.each do |key, values|
-        raise SearchError, "#{key} has an invalid value" if values.compact_blank.any? { |value| type.serialize(type.cast(value.to_s)).nil? }
+      parsed.each do |key, value|
+        raise SearchError, "#{key} has an invalid value" if Array.wrap(value).compact_blank.any? { type.serialize(type.cast(it)).nil? }
       end
 
-      relation = self.relation
-      relation = visible(relation, attr).where(attr => params[attr].to_s) if params[attr].present?
-      relation = visible(relation, attr).where(attr => params[:"#{attr}_eq"].to_s) if params[:"#{attr}_eq"].present?
-      relation = visible(relation, attr).where.not(attr => params[:"#{attr}_not_eq"].to_s) if params[:"#{attr}_not_eq"].present?
-      relation = visible(relation, attr).where(attr => Array.wrap(params[:"#{attr}_array"]).map(&:to_s)) if params[:"#{attr}_array"].present?
-      relation = visible(relation, attr).where(attr => list_param(:"#{attr}_comma", params[:"#{attr}_comma"].to_s.split(","))) if params[:"#{attr}_comma"].present?
-      relation = visible(relation, attr).where(attr => list_param(:"#{attr}_space", params[:"#{attr}_space"].to_s.split)) if params[:"#{attr}_space"].present?
-      relation
-    end
-
-    # Raise an error for search params with the wrong type, like `search[name][x]=1` or `search[name_like][]=a`. Most
-    # operators take a single value, and some take either a single value or a list of values.
-    def validate_value_types!(name, type)
-      numeric_operators = ["", "_not", "_present", "_eq", "_not_eq", "_gt", "_gteq", "_lt", "_lteq"]
-      singular_name = name.to_s.singularize
-
-      case type
-      when :string, :text
-        list_keys = ["", "_eq", "_not_eq", "_array", "_lower_array"].map { "#{name}#{it}" }
-        single_keys = %w[_present _like _ilike _not_like _not_ilike _regex _not_regex _comma _space _lower_comma _lower_space].map { "#{name}#{it}" }
-        single_keys << "#{name}_matches" if type == :text
-      when :uuid
-        list_keys = ["", "_eq", "_not_eq"].map { "#{name}#{it}" }
-      when :boolean
-        single_keys = [name.to_s]
-      when :integer, :float, :datetime, :interval
-        single_keys = numeric_operators.map { "#{name}#{it}" }
-      when :enum
-        single_keys = [name.to_s, "#{name}_not", *numeric_operators.map { "#{name}_id#{it}" }]
-      when :jsonb
-        single_keys = ["#{name}_has_key", "has_#{name}"]
-      when :array
-        list_keys = %w[_include_any_array _include_all_array _include_any_lower_array _include_all_lower_array].map { "#{name}#{it}" }
-        single_keys = [*%w[_include_any _include_all _include_any_lower _include_all_lower].map { "#{name}#{it}" }, "any_#{singular_name}_matches_regex", "#{singular_name}_count"]
-      end
-
-      # JSON request bodies can contain numbers and booleans, which are converted to strings where needed. Booleans are
-      # only allowed for true/false params, so `search[id_eq]=true` isn't cast to `id = 1`.
-      boolean_keys = ["#{name}_present", "has_#{name}"]
-      boolean_keys << name.to_s if type == :boolean
-      boolean_keys << "#{name}_id_present" if type == :enum
-      single_value = ->(value, key = nil) { (value in String | Integer | Float) || (key.in?(boolean_keys) && (value in true | false)) }
-
-      Array(single_keys).each do |key|
-        raise SearchError, "#{key} must be a string or integer" unless params[key].nil? || single_value.call(params[key], key)
-      end
-
-      Array(list_keys).each do |key|
-        value = params[key]
-        next if value.nil? || single_value.call(value) || (value.is_a?(Array) && value.all?(&single_value))
-        raise SearchError, "#{key} must be a string or integer, or a list of them"
+      parsed.reduce(relation) do |relation, (key, value)|
+        if key == :"#{attr}_not_eq"
+          visible(relation, attr).where.not(attr => value)
+        else
+          visible(relation, attr).where(attr => value)
+        end
       end
     end
 
     def search_numeric_attribute(attr, key: attr, type: :integer)
       relation = self.relation
+      operators = %i[eq not_eq gt gteq lt lteq]
 
-      if params[key].present?
-        relation = visible(relation, attr).where_numeric_matches(attr, params[key], type)
+      parsed = parse_params(
+        key => :expression,
+        "#{key}_not": :expression,
+        "#{key}_present": :boolean,
+        **operators.to_h { |operator| [:"#{key}_#{operator}", { operator => type }] },
+      )
+
+      if parsed[key]
+        relation = visible(relation, attr).where_numeric_matches(attr, parsed[key], type)
       end
 
-      if params[:"#{key}_not"].present?
+      if parsed[:"#{key}_not"]
         # WHERE NOT (score = 1) OR score IS NULL. Not `id NOT IN (...)`, which doesn't work for composite primary keys.
-        matches = relation.unscoped.where_numeric_matches(attr, params[:"#{key}_not"], type)
+        matches = relation.unscoped.where_numeric_matches(attr, parsed[:"#{key}_not"], type)
         relation = visible(relation, attr).where(matches.where_clause.ast.not.or(relation.arel_table[attr].eq(nil)))
       end
 
-      present = boolean_param(:"#{key}_present")
-
-      if present == true
+      if parsed[:"#{key}_present"] == true
         relation = visible(relation, attr).where.not(attr => nil)
-      end
-
-      if present == false
+      elsif parsed[:"#{key}_present"] == false
         relation = visible(relation, attr).where(attr => nil)
       end
 
-      if params[:"#{key}_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_eq", :eq, type))
+      parsed.values_at(*operators.map { |operator| :"#{key}_#{operator}" }).compact.reduce(relation) do |relation, (operator, value)|
+        visible(relation, attr).where_operator(attr, operator, value)
       end
-
-      if params[:"#{key}_not_eq"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_not_eq", :not_eq, type))
-      end
-
-      if params[:"#{key}_gt"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_gt", :gt, type))
-      end
-
-      if params[:"#{key}_gteq"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_gteq", :gteq, type))
-      end
-
-      if params[:"#{key}_lt"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_lt", :lt, type))
-      end
-
-      if params[:"#{key}_lteq"].present?
-        relation = visible(relation, attr).where_operator(attr, *comparison(:"#{key}_lteq", :lteq, type))
-      end
-
-      relation
-    end
-
-    # Parse a param like `search[id_gt]=1234` into the operator and value for `where_operator`. Don't use the raw param,
-    # because Rails silently casts invalid values, like `foo` to `0`.
-    #
-    # @rbs key: Symbol -- The name of the param, like `:created_at_gt`
-    # @rbs operator: Symbol -- The comparison (:eq, :not_eq, :gt, :gteq, :lt, or :lteq)
-    # @rbs type: Symbol -- The type of the attribute (:integer, :float, :datetime, or :interval)
-    # @rbs return: [Symbol, untyped] -- The operator name and the value
-    # @raise [SearchError] If the value can't be parsed, like `abc` for an integer.
-    def comparison(key, operator, type)
-      ValueParser.parse_comparison(operator, params[key], type)
-    rescue ValueParser::ParseError
-      expected = { interval: "a duration, like 1d or 2 weeks", integer: "an integer", float: "a number", datetime: "a date, like 2021-11-05" }
-      raise SearchError, "#{key} must be #{expected.fetch(type)}"
     end
 
     def search_string_attribute(attr)
       relation = self.relation
 
-      if params[attr].present?
-        relation = visible(relation, attr).where(attr => params[attr])
+      parsed = parse_params(
+        attr => [:string, { split: false }],
+        "#{attr}_present": :boolean,
+        "#{attr}_eq": [:string, { split: false }],
+        "#{attr}_not_eq": [:string, { split: false }],
+        "#{attr}_like": :string,
+        "#{attr}_ilike": :string,
+        "#{attr}_not_like": :string,
+        "#{attr}_not_ilike": :string,
+        "#{attr}_regex": :string,
+        "#{attr}_not_regex": :string,
+        "#{attr}_array": [:string, { split: false }],
+        "#{attr}_comma": [:string, { split: "," }],
+        "#{attr}_space": [:string],
+        "#{attr}_lower_array": [:string, { split: false }],
+        "#{attr}_lower_comma": [:string, { split: "," }],
+        "#{attr}_lower_space": [:string],
+      )
+
+      if parsed[attr]
+        relation = visible(relation, attr).where(attr => parsed[attr])
       end
 
-      present = boolean_param(:"#{attr}_present")
-
-      if present == true
+      if parsed[:"#{attr}_present"] == true
         relation = visible(relation, attr).where.not(attr => "")
-      end
-
-      if present == false
+      elsif parsed[:"#{attr}_present"] == false
         relation = visible(relation, attr).where(attr => "")
       end
 
-      if params[:"#{attr}_eq"].present?
-        relation = visible(relation, attr).where(attr => params[:"#{attr}_eq"])
+      if parsed[:"#{attr}_eq"]
+        relation = visible(relation, attr).where(attr => parsed[:"#{attr}_eq"])
       end
 
-      if params[:"#{attr}_not_eq"].present?
-        relation = visible(relation, attr).where.not(attr => params[:"#{attr}_not_eq"])
+      if parsed[:"#{attr}_not_eq"]
+        relation = visible(relation, attr).where.not(attr => parsed[:"#{attr}_not_eq"])
       end
 
-      if params[:"#{attr}_like"].present?
-        relation = visible(relation, attr).where_like(attr, params[:"#{attr}_like"].to_s)
+      if parsed[:"#{attr}_like"]
+        relation = visible(relation, attr).where_like(attr, parsed[:"#{attr}_like"])
       end
 
-      if params[:"#{attr}_ilike"].present?
-        relation = visible(relation, attr).where_ilike(attr, params[:"#{attr}_ilike"].to_s)
+      if parsed[:"#{attr}_ilike"]
+        relation = visible(relation, attr).where_ilike(attr, parsed[:"#{attr}_ilike"])
       end
 
-      if params[:"#{attr}_not_like"].present?
-        relation = visible(relation, attr).where_not_like(attr, params[:"#{attr}_not_like"].to_s)
+      if parsed[:"#{attr}_not_like"]
+        relation = visible(relation, attr).where_not_like(attr, parsed[:"#{attr}_not_like"])
       end
 
-      if params[:"#{attr}_not_ilike"].present?
-        relation = visible(relation, attr).where_not_ilike(attr, params[:"#{attr}_not_ilike"].to_s)
+      if parsed[:"#{attr}_not_ilike"]
+        relation = visible(relation, attr).where_not_ilike(attr, parsed[:"#{attr}_not_ilike"])
       end
 
-      if params[:"#{attr}_regex"].present?
-        relation = visible(relation, attr).where_regex(attr, params[:"#{attr}_regex"].to_s)
+      if parsed[:"#{attr}_regex"]
+        relation = visible(relation, attr).where_regex(attr, parsed[:"#{attr}_regex"])
       end
 
-      if params[:"#{attr}_not_regex"].present?
-        relation = visible(relation, attr).where_not_regex(attr, params[:"#{attr}_not_regex"].to_s)
+      if parsed[:"#{attr}_not_regex"]
+        relation = visible(relation, attr).where_not_regex(attr, parsed[:"#{attr}_not_regex"])
       end
 
-      if params[:"#{attr}_array"].present?
-        relation = visible(relation, attr).where(attr => params[:"#{attr}_array"])
+      if parsed[:"#{attr}_array"]
+        relation = visible(relation, attr).where(attr => parsed[:"#{attr}_array"])
       end
 
-      if params[:"#{attr}_comma"].present?
-        relation = visible(relation, attr).where(attr => list_param(:"#{attr}_comma", params[:"#{attr}_comma"].to_s.split(",")))
+      if parsed[:"#{attr}_comma"]
+        relation = visible(relation, attr).where(attr => parsed[:"#{attr}_comma"])
       end
 
-      if params[:"#{attr}_space"].present?
-        relation = visible(relation, attr).where(attr => list_param(:"#{attr}_space", params[:"#{attr}_space"].to_s.split))
+      if parsed[:"#{attr}_space"]
+        relation = visible(relation, attr).where(attr => parsed[:"#{attr}_space"])
       end
 
-      if params[:"#{attr}_lower_array"].present?
-        relation = visible(relation, attr).where_text_includes_lower(attr, Array.wrap(params[:"#{attr}_lower_array"]))
+      if parsed[:"#{attr}_lower_array"]
+        relation = visible(relation, attr).where_text_includes_lower(attr, parsed[:"#{attr}_lower_array"])
       end
 
-      if params[:"#{attr}_lower_comma"].present?
-        relation = visible(relation, attr).where_text_includes_lower(attr, list_param(:"#{attr}_lower_comma", params[:"#{attr}_lower_comma"].to_s.split(",")))
+      if parsed[:"#{attr}_lower_comma"]
+        relation = visible(relation, attr).where_text_includes_lower(attr, parsed[:"#{attr}_lower_comma"])
       end
 
-      if params[:"#{attr}_lower_space"].present?
-        relation = visible(relation, attr).where_text_includes_lower(attr, list_param(:"#{attr}_lower_space", params[:"#{attr}_lower_space"].to_s.split))
+      if parsed[:"#{attr}_lower_space"]
+        relation = visible(relation, attr).where_text_includes_lower(attr, parsed[:"#{attr}_lower_space"])
       end
 
       relation
@@ -728,40 +642,36 @@ module Searchable
 
     def search_text_attribute(attr)
       relation = search_string_attribute(attr)
+      query = parse_params("#{attr}_matches": :string).values.sole
+      return relation if query.nil?
 
-      if params[:"#{attr}_matches"].present?
-        relation = visible(relation, attr).where_text_matches(attr, params[:"#{attr}_matches"].to_s)
-      end
-
-      relation
+      visible(relation, attr).where_text_matches(attr, query)
     end
 
     def search_uuid_attribute(attr)
       relation = self.relation
+      parsed = parse_params(attr => [:string, { split: false }], "#{attr}_eq": [:string, { split: false }], "#{attr}_not_eq": [:string, { split: false }])
 
-      if params[attr].present?
-        relation = visible(relation, attr).where(attr => params[attr])
+      if parsed[attr]
+        relation = visible(relation, attr).where(attr => parsed[attr])
       end
 
-      if params[:"#{attr}_eq"].present?
-        relation = visible(relation, attr).where(attr => params[:"#{attr}_eq"])
+      if parsed[:"#{attr}_eq"]
+        relation = visible(relation, attr).where(attr => parsed[:"#{attr}_eq"])
       end
 
-      if params[:"#{attr}_not_eq"].present?
-        relation = visible(relation, attr).where.not(attr => params[:"#{attr}_not_eq"])
+      if parsed[:"#{attr}_not_eq"]
+        relation = visible(relation, attr).where.not(attr => parsed[:"#{attr}_not_eq"])
       end
 
       relation
     end
 
     def search_boolean_attribute(attr)
-      relation = self.relation
+      value = parse_params(attr => :boolean)[attr]
+      return relation if value.nil?
 
-      if params[attr].present? || params[attr] == false
-        relation = visible(relation, attr).where_boolean_matches(attr, params[attr])
-      end
-
-      relation
+      visible(relation, attr).where(attr => value)
     end
 
     def search_inet_attribute(attr)
@@ -773,22 +683,19 @@ module Searchable
 
     def search_jsonb_attribute(name)
       relation = self.relation
+      parsed = parse_params(name => :hash, "#{name}_has_key": :string, "has_#{name}": :boolean)
 
-      json_params = parse_params(name => :hash)[name]
-
-      if json_params
-        relation = visible(relation, name).where_json_contains(name, json_params)
+      if parsed[name]
+        relation = visible(relation, name).where_json_contains(name, parsed[name])
       end
 
-      if params["#{name}_has_key"]
-        relation = visible(relation, name).where_json_has_key(name, params["#{name}_has_key"].to_s)
+      if parsed[:"#{name}_has_key"]
+        relation = visible(relation, name).where_json_has_key(name, parsed[:"#{name}_has_key"])
       end
 
-      has_value = boolean_param(:"has_#{name}")
-
-      if has_value == true
+      if parsed[:"has_#{name}"] == true
         relation = visible(relation, name).where.not(name => "{}")
-      elsif has_value == false
+      elsif parsed[:"has_#{name}"] == false
         relation = visible(relation, name).where(name => "{}")
       end
 
@@ -797,94 +704,93 @@ module Searchable
 
     def search_enum_attribute(name)
       relation = self.relation
-
-      # Split on commas, then on spaces unless the value is an enum name with spaces (e.g. "Bugs & Features"). Drop
-      # unknown names, because Rails would turn them into `IS NULL`.
       enum_names = relation.defined_enums[name.to_s].keys.index_by(&:downcase)
-      parse_values = lambda do |key|
-        values = params[key].to_s.split(",").map(&:strip).flat_map { |v| enum_names.key?(v.downcase) ? [v] : v.split }
-        list_param(key, values).filter_map { |v| enum_names.fetch(v.downcase) { v if v.match?(/\A[0-9]+\z/) } }
+
+      # Split on commas, then on spaces unless the value is an enum name with spaces (e.g. "Bugs & Features").
+      split = ->(string) { string.normalize_spaces.split(",").map(&:strip).flat_map { |v| enum_names.key?(v.downcase) ? [v] : v.split } }
+      parsed = parse_params(name => [:enum, { split: }], "#{name}_not": [:enum, { split: }])
+
+      # Drop unknown names, because Rails would turn them into `IS NULL`.
+      known_values = ->(values) { values.filter_map { |v| enum_names.fetch(v) { v if v.match?(/\A[0-9]+\z/) } } }
+
+      if parsed[name]
+        relation = visible(relation, name).where(name => known_values.call(parsed[name]))
       end
 
-      if params[name].present?
-        relation = visible(relation, name).where(name => parse_values.call(name))
+      if parsed[:"#{name}_not"]
+        relation = visible(relation, name).where.not(name => known_values.call(parsed[:"#{name}_not"]))
       end
 
-      if params[:"#{name}_not"].present?
-        relation = visible(relation, name).where.not(name => parse_values.call(:"#{name}_not"))
-      end
-
-      relation = search_context(relation).search_numeric_attribute(name, key: :"#{name}_id")
-
-      relation
+      search_context(relation).search_numeric_attribute(name, key: :"#{name}_id")
     end
 
     def search_array_attribute(name, type)
       relation = self.relation
       singular_name = name.to_s.singularize
 
-      if params[:"#{name}_include_any"].present?
-        relation = visible(relation, name).where_array_includes_any(name, array_items(name, :"#{name}_include_any", type))
+      # Convert the items to the column's type, because Postgres can't compare arrays of different types.
+      item_type = (type == :integer) ? :integer : :string
+
+      parsed = parse_params(
+        "#{name}_include_any": [item_type],
+        "#{name}_include_all": [item_type],
+        "#{name}_include_any_array": [item_type, { split: false }],
+        "#{name}_include_all_array": [item_type, { split: false }],
+        "#{name}_include_any_lower": [:string],
+        "#{name}_include_all_lower": [:string],
+        "#{name}_include_any_lower_array": [:string, { split: false }],
+        "#{name}_include_all_lower_array": [:string, { split: false }],
+        "any_#{singular_name}_matches_regex": :string,
+        "#{singular_name}_count": :expression,
+      )
+
+      if parsed[:"#{name}_include_any"]
+        relation = visible(relation, name).where_array_includes_any(name, parsed[:"#{name}_include_any"])
       end
 
-      if params[:"#{name}_include_all"].present?
-        relation = visible(relation, name).where_array_includes_all(name, array_items(name, :"#{name}_include_all", type))
+      if parsed[:"#{name}_include_all"]
+        relation = visible(relation, name).where_array_includes_all(name, parsed[:"#{name}_include_all"])
       end
 
-      if params[:"#{name}_include_any_array"].present?
-        relation = visible(relation, name).where_array_includes_any(name, array_items(name, :"#{name}_include_any_array", type))
+      if parsed[:"#{name}_include_any_array"]
+        relation = visible(relation, name).where_array_includes_any(name, parsed[:"#{name}_include_any_array"])
       end
 
-      if params[:"#{name}_include_all_array"].present?
-        relation = visible(relation, name).where_array_includes_all(name, array_items(name, :"#{name}_include_all_array", type))
+      if parsed[:"#{name}_include_all_array"]
+        relation = visible(relation, name).where_array_includes_all(name, parsed[:"#{name}_include_all_array"])
       end
 
-      if params[:"#{name}_include_any_lower"].present?
-        relation = visible(relation, name).where_array_includes_any_lower(name, list_param(:"#{name}_include_any_lower", params[:"#{name}_include_any_lower"].to_s.scan(/[^[:space:]]+/)))
+      if parsed[:"#{name}_include_any_lower"]
+        relation = visible(relation, name).where_array_includes_any_lower(name, parsed[:"#{name}_include_any_lower"])
       end
 
-      if params[:"#{name}_include_all_lower"].present?
-        relation = visible(relation, name).where_array_includes_all_lower(name, list_param(:"#{name}_include_all_lower", params[:"#{name}_include_all_lower"].to_s.scan(/[^[:space:]]+/)))
+      if parsed[:"#{name}_include_all_lower"]
+        relation = visible(relation, name).where_array_includes_all_lower(name, parsed[:"#{name}_include_all_lower"])
       end
 
-      if params[:"#{name}_include_any_lower_array"].present?
-        relation = visible(relation, name).where_array_includes_any_lower(name, Array.wrap(params[:"#{name}_include_any_lower_array"]))
+      if parsed[:"#{name}_include_any_lower_array"]
+        relation = visible(relation, name).where_array_includes_any_lower(name, parsed[:"#{name}_include_any_lower_array"])
       end
 
-      if params[:"#{name}_include_all_lower_array"].present?
-        relation = visible(relation, name).where_array_includes_all_lower(name, Array.wrap(params[:"#{name}_include_all_lower_array"]))
+      if parsed[:"#{name}_include_all_lower_array"]
+        relation = visible(relation, name).where_array_includes_all_lower(name, parsed[:"#{name}_include_all_lower_array"])
       end
 
-      if params[:"any_#{singular_name}_matches_regex"].present?
-        relation = visible(relation, name).where_any_in_array_matches_regex(name, params[:"any_#{singular_name}_matches_regex"].to_s)
+      if parsed[:"any_#{singular_name}_matches_regex"]
+        relation = visible(relation, name).where_any_in_array_matches_regex(name, parsed[:"any_#{singular_name}_matches_regex"])
       end
 
-      if params[:"#{singular_name}_count"].present?
-        relation = visible(relation, name).where_array_count(name, params[:"#{singular_name}_count"])
+      if parsed[:"#{singular_name}_count"]
+        relation = visible(relation, name).where_array_count(name, parsed[:"#{singular_name}_count"])
       end
 
       relation
     end
 
-    # Parse the items of an array search, like `search[post_ids_include_any]=1 2` (a space-separated list) or
-    # `search[post_ids_include_any_array][]=1` (an array). Integer lists may also be comma-separated, like
-    # `search[post_ids_include_any]=1,2`. The items are converted to the column's type, because Postgres can't
-    # compare arrays of different types.
-    def array_items(name, key, type)
-      item = (type == :integer) ? /[^[:space:],]+/ : /[^[:space:]]+/
-      items = key.end_with?("_array") ? Array.wrap(params[key]) : list_param(key, params[key].to_s.scan(item))
-      return items.map(&:to_s) unless type == :integer
-
-      raise SearchError, "#{key} must be a list of integers" if items.empty?
-
-      items = items.map { Integer(it.to_s, 10, exception: false) || raise(SearchError, "#{key} must be a list of integers") }
-      relation.clamp_to_column_range(items, name)
-    end
-
     def search_association_attribute(attr)
       association = relation.reflect_on_association(attr)
       relation = self.relation
-      association_params = parse_params(attr => :hash)[attr]
+      parsed = parse_params(attr => :hash, "has_#{attr}": :boolean)
 
       if association.polymorphic?
         return search_polymorphic_attribute(attr)
@@ -895,14 +801,15 @@ module Searchable
       end
 
       model = association.klass
-      if model == User && params["#{attr}_name"].present?
-        name = relation.parse_search_params!(params, "#{attr}_name": :string).values.sole
+      name = parse_params("#{attr}_name": :string).values.sole if model == User
+      if name
         # Load the user first, because a subquery can keep Postgres from using an index to sort the results.
         relation = where_association(visible(relation, attr), association, [User.visible(current_user).find_by_name(name)].compact)
       end
 
-      if model == Post && params["#{attr}_tags_match"].present?
-        posts = Post.user_tag_match(params["#{attr}_tags_match"], current_user).reorder(nil)
+      tags = parse_params("#{attr}_tags_match": :string).values.sole if model == Post
+      if tags
+        posts = Post.user_tag_match(tags, current_user).reorder(nil)
 
         if association.through_reflection? && !association.through_reflection.through_reflection?
           relation = visible(relation, attr).includes(association.through_reflection.name).where(association.through_reflection.name => { attr => posts })
@@ -911,14 +818,12 @@ module Searchable
         end
       end
 
-      has_value = boolean_param(:"has_#{attr}")
-
-      if !has_value.nil?
-        relation = search_context(relation).search_has_include(attr, has_value, model)
+      if !parsed[:"has_#{attr}"].nil?
+        relation = search_context(relation).search_has_include(attr, parsed[:"has_#{attr}"], model)
       end
 
-      if association_params
-        subquery = model.visible(current_user).search(association_params, current_user).reorder(nil)
+      if parsed[attr]
+        subquery = model.visible(current_user).search(parsed[attr], current_user).reorder(nil)
         relation = where_association(visible(relation, attr), association, subquery)
       end
 
@@ -956,7 +861,9 @@ module Searchable
 
       if model_params
         # Returning none here for the same reason specified above
-        return relation.none if params["#{attr}_type"].present? && params["#{attr}_type"] != model_key
+        model_types = parse_params("#{attr}_type": [:string, { split: false }]).values.sole
+        return relation.none if model_types&.exclude?(model_key)
+
         model = Kernel.const_get(model_key)
         relation = visible(relation, attr).where(attr => model.visible(current_user).search(model_params, current_user))
       end
@@ -972,10 +879,6 @@ module Searchable
     # @see Searchable#parse_search_params!
     def parse_params(**types)
       relation.parse_search_params!(params, **types)
-    end
-
-    def boolean_param(name)
-      relation.parse_search_params!(params, name => :boolean)[name]
     end
 
     def search_has_include(name, exists, model)
@@ -1003,15 +906,11 @@ module Searchable
     def validate_array_sizes!(params)
       params.each do |key, value|
         if value.is_a?(Array)
-          list_param(key, value.flatten)
+          raise SearchError, "#{key} can't have more than #{MAX_SEARCH_LIST_ITEMS} items" if value.flatten.size > MAX_SEARCH_LIST_ITEMS
         elsif parameter_hash?(value)
           validate_array_sizes!(value)
         end
       end
-    end
-
-    def list_param(name, items)
-      relation.limit_search_list!(name, items)
     end
 
     def parameter_depth(params)
@@ -1102,6 +1001,8 @@ module Searchable
   # varchar[] column. Cast the array instead of the column so that indexes on the column can be used.
   #: (untyped attr, Array[untyped] array) -> Arel::Nodes::SqlLiteral
   def sql_array_for(attr, array)
+    array = clamp_to_column_range(array, attr)
+
     if has_attribute?(attr) && column_for_attribute(attr).sql_type == "character varying"
       Arel.sql("#{sql_array(array)}::character varying[]")
     else

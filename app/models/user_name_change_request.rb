@@ -16,13 +16,14 @@ class UserNameChangeRequest < ApplicationRecord
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
+    parsed = parse_search_params!(params, old_name: :string, new_name: :string)
 
-    if params[:old_name].present?
-      q = q.where("lower(original_name) = ?", User.normalize_name(params[:old_name]))
+    if parsed[:old_name]
+      q = q.where("lower(original_name) = ?", User.normalize_name(parsed[:old_name]))
     end
 
-    if params[:new_name].present?
-      q = q.where("lower(desired_name) = ?", User.normalize_name(params[:new_name]))
+    if parsed[:new_name]
+      q = q.where("lower(desired_name) = ?", User.normalize_name(parsed[:new_name]))
     end
 
     q.apply_default_order(params)

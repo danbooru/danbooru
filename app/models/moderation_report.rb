@@ -71,11 +71,12 @@ class ModerationReport < ApplicationRecord
 
   def self.search(params, current_user)
     q = search_attributes(params, current_user: current_user)
+    parsed = parse_search_params!(params, recipient_id: :expression, recipient_name: :string)
 
-    if params[:recipient_id].present?
-      q = q.received_by(User.search({ id: params[:recipient_id] }, current_user))
-    elsif params[:recipient_name].present?
-      q = q.received_by(User.search({ name_matches: params[:recipient_name] }, current_user))
+    if parsed[:recipient_id]
+      q = q.received_by(User.search({ id: parsed[:recipient_id] }, current_user))
+    elsif parsed[:recipient_name]
+      q = q.received_by(User.search({ name_matches: parsed[:recipient_name] }, current_user))
     end
 
     q.apply_default_order(params)

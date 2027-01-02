@@ -25,7 +25,9 @@ class TagAliasTest < ActiveSupport::TestCase
         @deleted = create(:tag_alias, status: "deleted")
 
         assert_equal([@deleted.id, @active.id], TagAlias.search({ status: ["Active", "deleted"] }, User.anonymous).ids)
-        assert_equal([], TagAlias.search({ status: { x: "1" }}, User.anonymous).ids)
+        assert_equal([@deleted.id, @active.id], TagAlias.search({ status: "active,deleted" }, User.anonymous).ids)
+        assert_equal([@active.id], TagAlias.search({ status: ["", "active"] }, User.anonymous).ids)
+        assert_raises(Searchable::SearchError) { TagAlias.search({ status: { x: "1" }}, User.anonymous).load }
       end
     end
 

@@ -267,14 +267,16 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
         end
 
         should "not show non-string params in the search form" do
-          get_auth report_path("posts", search: { tags: ["touhou"], mode: ["table"], group: ["uploader"] }), @user
+          get_auth report_path("posts", search: { mode: ["table"], group: ["uploader"] }), @user
 
           assert_response :success
-          assert_select "#search_tags:not([value])"
           assert_select "#search_mode:not([value])"
 
           get_auth report_path("posts", search: { from: ["2020-01-01"], to: { a: 1 }}), @user
           assert_response :success
+
+          get_auth report_path("posts", search: { tags: ["touhou"] }), @user
+          assert_response 422
         end
 
         should "count the whole first day when given a date and time" do
