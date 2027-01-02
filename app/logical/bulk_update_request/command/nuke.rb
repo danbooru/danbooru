@@ -10,18 +10,24 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
     @tag_or_pool = params[:tag_or_pool]
   end
 
-  def query
-    PostQuery.normalize(@tag_or_pool)
+  # The name of the tag to nuke, with aliases applied, or nil if the request isn't a plain tag (e.g. `~foo` or `(foo)`).
+  def tag_name #: String?
+    query = PostQuery.normalize(@tag_or_pool, apply_aliases: false)
+    query.replace_aliases.tag_name if query.is_simple_tag? && query.tag_name == Tag.normalize_name(@tag_or_pool)
+  end
+
+  # The name or ID of the pool to nuke, or nil if the request isn't a plain pool (e.g. `~pool:foo` or `(pool:foo)`).
+  def pool_name #: String?
+    query = PostQuery.normalize(@tag_or_pool)
+    query.find_metatag(:pool) if query.is_metatag?(:pool) && @tag_or_pool.downcase.start_with?("pool:")
   end
 
   def affected_pool
-    pool_name = query.find_metatag(:pool)
-    return nil unless pool_name
     Pool.find_by_name(pool_name)
   end
 
   def affected_tags
-    query.tag_names
+    [tag_name].compact
   end
 
   def edited_pools
@@ -29,21 +35,17 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
   end
 
   def process!(**)
-    if query.is_simple_tag?
-      tag_name = TagAlias.to_aliased(Tag.normalize_name(@tag_or_pool)).sole
+    if pool_name.present?
+      affected_pool&.update(is_deleted: true, post_ids: [])
+    elsif tag_name.present?
       TagImplication.active.where(consequent_name: tag_name).find_each(&:reject!)
       TagImplication.active.where(antecedent_name: tag_name).find_each(&:reject!)
-    end
-
-    if query.is_metatag?(:pool)
-      affected_pool&.update(is_deleted: true, post_ids: [])
-    else
-      BulkUpdateRequest::Command::MassUpdate.mass_update(@tag_or_pool, "-#{@tag_or_pool}")
+      BulkUpdateRequest::Command::MassUpdate.mass_update(tag_name, "-#{tag_name}")
     end
   end
 
   def to_dtext
-    if query.is_simple_tag?
+    if tag_name.present?
       "nuke [[#{@tag_or_pool}]]"
     else
       "nuke {{#{@tag_or_pool}}}"
@@ -51,10 +53,10 @@ class BulkUpdateRequest::Command::Nuke < BulkUpdateRequest::Command
   end
 
   def validate(errors:, **)
-    if query.is_metatag?(:pool) && affected_pool.nil?
-      errors.add(:base, "Can't nuke {{#{query}}} (pool doesn't exist)")
-    elsif !query.is_metatag?(:pool) && !query.is_simple_tag?
+    if tag_name.nil? && pool_name.nil?
       errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (must be a tag or a pool)")
+    elsif pool_name && affected_pool.nil?
+      errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (pool doesn't exist)")
     elsif @tag_or_pool.starts_with?("/")
       errors.add(:base, "Can't nuke {{#{@tag_or_pool}}} (use the full tag name instead of an abbreviation)")
     end

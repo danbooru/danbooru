@@ -46,6 +46,37 @@ class NukeCommandTest < ActiveSupport::TestCase
           errors: ["Can't nuke {{rating:g}} (must be a tag or a pool)"],
         )
       end
+
+      should "raise an error when trying to nuke a tag with a search operator" do
+        assert_invalid_bur(
+          script: "nuke ~foo",
+          errors: ["Can't nuke {{~foo}} (must be a tag or a pool)"],
+        )
+
+        assert_invalid_bur(
+          script: "nuke (foo)",
+          errors: ["Can't nuke {{(foo)}} (must be a tag or a pool)"],
+        )
+
+        assert_invalid_bur(
+          script: "nuke (/fb)",
+          errors: ["Can't nuke {{(/fb)}} (must be a tag or a pool)"],
+        )
+      end
+
+      should "raise an error when trying to nuke a pool with a search operator" do
+        create(:pool, name: "cute_pool")
+
+        assert_invalid_bur(
+          script: "nuke ~pool:cute_pool",
+          errors: ["Can't nuke {{~pool:cute_pool}} (must be a tag or a pool)"],
+        )
+
+        assert_invalid_bur(
+          script: "nuke (pool:cute_pool)",
+          errors: ["Can't nuke {{(pool:cute_pool)}} (must be a tag or a pool)"],
+        )
+      end
     end
 
     context "on approval" do
@@ -55,6 +86,13 @@ class NukeCommandTest < ActiveSupport::TestCase
 
         assert_equal("foo", @post.reload.tag_string)
         assert_equal(User.system, @post.versions.last.updater)
+      end
+
+      should "remove tags with parentheses in their name" do
+        post = create(:post, tag_string: "foo_(bar) zzz")
+        create_bur!("nuke foo_(bar)", @admin)
+
+        assert_equal("zzz", post.reload.tag_string)
       end
 
       should "not allow abbreviations" do
@@ -115,6 +153,14 @@ class NukeCommandTest < ActiveSupport::TestCase
 
         assert_equal([], @pool.post_ids)
         assert_equal(User.system, @pool.versions.last.updater)
+      end
+
+      should "remove pools when the pool: prefix is in capital letters" do
+        pool = create(:pool, name: "asd", post_ids: [create(:post).id])
+        create_bur!("nuke Pool:asd", @admin)
+
+        assert_equal([], pool.reload.post_ids)
+        assert_equal(true, pool.is_deleted?)
       end
 
       should "remove pools by name" do
